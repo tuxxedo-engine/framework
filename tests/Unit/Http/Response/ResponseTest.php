@@ -134,6 +134,32 @@ class ResponseTest extends TestCase
         self::assertSame('application/json', $response->headers[0]->value);
     }
 
+    public function testJsonKeepsPassedContentType(): void
+    {
+        $response = Response::json(
+            json: [],
+            headers: [
+                new Header('Content-Type', 'application/problem+json'),
+            ],
+        );
+
+        self::assertCount(1, $response->headers);
+        self::assertSame('application/problem+json', $response->headers[0]->value);
+    }
+
+    public function testJsonKeepsPassedContentTypeCaseInsensitively(): void
+    {
+        $response = Response::json(
+            json: [],
+            headers: [
+                new Header('content-type', 'application/ld+json'),
+            ],
+        );
+
+        self::assertCount(1, $response->headers);
+        self::assertSame('application/ld+json', $response->headers[0]->value);
+    }
+
     public function testJsonPrettyPrint(): void
     {
         $response = Response::json(
@@ -212,6 +238,19 @@ class ResponseTest extends TestCase
         self::assertSame('text/html', $response->headers[0]->value);
     }
 
+    public function testHtmlKeepsPassedContentType(): void
+    {
+        $response = Response::html(
+            html: '',
+            headers: [
+                new Header('Content-Type', 'text/html; charset=utf-8'),
+            ],
+        );
+
+        self::assertCount(1, $response->headers);
+        self::assertSame('text/html; charset=utf-8', $response->headers[0]->value);
+    }
+
     public function testHtmlWithResponseCode(): void
     {
         $response = Response::html(
@@ -235,6 +274,19 @@ class ResponseTest extends TestCase
 
         self::assertSame('Content-Type', $response->headers[0]->name);
         self::assertSame('text/plain', $response->headers[0]->value);
+    }
+
+    public function testTextKeepsPassedContentType(): void
+    {
+        $response = Response::text(
+            text: '',
+            headers: [
+                new Header('Content-Type', 'text/csv'),
+            ],
+        );
+
+        self::assertCount(1, $response->headers);
+        self::assertSame('text/csv', $response->headers[0]->value);
     }
 
     public function testRedirectSetsLocationHeader(): void

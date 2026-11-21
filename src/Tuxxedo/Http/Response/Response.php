@@ -59,6 +59,18 @@ class Response implements ResponseInterface, ResponsableInterface
         $this->responseResolver = $responseResolver;
     }
 
+    private function withDefaultContentType(
+        string $contentType,
+    ): static {
+        if ($this->hasHeader('Content-Type')) {
+            return $this;
+        }
+
+        return $this->withHeader(
+            header: new Header('Content-Type', $contentType),
+        );
+    }
+
     public function toResponse(
         ContainerInterface $container,
     ): ResponseInterface {
@@ -106,9 +118,8 @@ class Response implements ResponseInterface, ResponsableInterface
             headers: $headers,
             responseCode: $responseCode,
             body: $body,
-        )->withHeader(
-            header: new Header('Content-Type', 'application/json'),
-            replace: true,
+        )->withDefaultContentType(
+            contentType: 'application/json',
         );
     }
 
@@ -144,9 +155,8 @@ class Response implements ResponseInterface, ResponsableInterface
             headers: $headers,
             responseCode: $responseCode,
             body: $html,
-        )->withHeader(
-            header: new Header('Content-Type', 'text/html'),
-            replace: true,
+        )->withDefaultContentType(
+            contentType: 'text/html',
         );
     }
 
@@ -163,9 +173,8 @@ class Response implements ResponseInterface, ResponsableInterface
             headers: $headers,
             responseCode: $responseCode,
             body: $text,
-        )->withHeader(
-            header: new Header('Content-Type', 'text/plain'),
-            replace: true,
+        )->withDefaultContentType(
+            contentType: 'text/plain',
         );
     }
 
