@@ -29,6 +29,9 @@ use Tuxxedo\Database\ConnectionManagerInterface;
 use Tuxxedo\File\Storage\Local\Config\LocalStorageConfigInterface;
 use Tuxxedo\File\Storage\Local\LocalStorage;
 use Tuxxedo\File\Storage\StorageInterface;
+use Tuxxedo\Http\Client\HttpClientConfigurator;
+use Tuxxedo\Http\Client\HttpClientConfiguratorInterface;
+use Tuxxedo\Http\Client\HttpClientInterface;
 use Tuxxedo\Logger\Config\LoggerConfigInterface;
 use Tuxxedo\Logger\LoggerInterface;
 use Tuxxedo\Mail\MailConfigurator;
@@ -66,6 +69,14 @@ abstract class AbstractConfigurator implements AbstractConfiguratorInterface
      * @var (\Closure(MailConfiguratorInterface $configurator): mixed)|null
      */
     public private(set) ?\Closure $mailManagerCustomizer = null;
+
+    public private(set) ?HttpClientInterface $httpClient = null;
+    public private(set) bool $useDefaultHttpClient = false;
+
+    /**
+     * @var (\Closure(HttpClientConfiguratorInterface $configurator): mixed)|null
+     */
+    public private(set) ?\Closure $httpClientCustomizer = null;
 
     public private(set) ?CacheManagerInterface $cacheManager = null;
     public private(set) bool $useDefaultCache = false;
@@ -177,6 +188,29 @@ abstract class AbstractConfigurator implements AbstractConfiguratorInterface
         $this->useDefaultMailManager = true;
         $this->mailManagerCustomizer = $customizer;
         $this->mailManager = null;
+
+        return $this;
+    }
+
+    public function withHttpClient(
+        HttpClientInterface $httpClient,
+    ): static {
+        $this->httpClient = $httpClient;
+        $this->useDefaultHttpClient = false;
+        $this->httpClientCustomizer = null;
+
+        return $this;
+    }
+
+    /**
+     * @param (\Closure(HttpClientConfiguratorInterface $configurator): mixed)|null $customizer
+     */
+    public function withDefaultHttpClient(
+        ?\Closure $customizer = null,
+    ): static {
+        $this->useDefaultHttpClient = true;
+        $this->httpClientCustomizer = $customizer;
+        $this->httpClient = null;
 
         return $this;
     }
@@ -361,6 +395,40 @@ abstract class AbstractConfigurator implements AbstractConfiguratorInterface
             MailManagerInterface::class,
             static function (ContainerInterface $container) use ($customizer): MailManagerInterface {
                 $configurator = MailConfigurator::fromConfig($container);
+
+                if ($customizer !== null) {
+                    $customizer($configurator);
+                }
+
+                return $configurator->build();
+            },
+        );
+    }
+
+    protected function registerHttpClient(
+        ContainerInterface $container,
+    ): void {
+        if ($this->httpClient !== null) {
+            $httpClient = $this->httpClient;
+
+            $container->singletonLazy(
+                HttpClientInterface::class,
+                static fn (): HttpClientInterface => $httpClient,
+            );
+
+            return;
+        }
+
+        if (!$this->useDefaultHttpClient) {
+            return;
+        }
+
+        $customizer = $this->httpClientCustomizer;
+
+        $container->singletonLazy(
+            HttpClientInterface::class,
+            static function (ContainerInterface $container) use ($customizer): HttpClientInterface {
+                $configurator = HttpClientConfigurator::fromConfig($container);
 
                 if ($customizer !== null) {
                     $customizer($configurator);

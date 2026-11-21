@@ -20,11 +20,13 @@ use Support\Cache\InMemoryCacheDriverConfig;
 use Support\Database\StubConnectionManager;
 use Support\Env\Source\StubEnvSource;
 use Support\File\Storage\StubStorage;
+use Support\Http\Client\ScriptedTransport;
 use Support\Http\Kernel\RecordingErrorHandler;
 use Support\Http\Kernel\StubDispatcher;
 use Support\Http\Request\Middleware\RecordingMiddleware;
 use Support\Http\Response\StubResponseEmitter;
 use Support\Mail\Transport\RecordingMailTransport;
+use Support\Serializer\SerializerManagerFactory;
 use Tuxxedo\Application\ApplicationConfigurator;
 use Tuxxedo\Application\Environment;
 use Tuxxedo\Cache\Cache;
@@ -44,6 +46,10 @@ use Tuxxedo\Env\EnvInterface;
 use Tuxxedo\File\Storage\Local\Config\LocalStorageConfig;
 use Tuxxedo\File\Storage\Local\LocalStorage;
 use Tuxxedo\File\Storage\StorageInterface;
+use Tuxxedo\Http\Client\Config\HttpClientConfig;
+use Tuxxedo\Http\Client\HttpClient;
+use Tuxxedo\Http\Client\HttpClientConfiguratorInterface;
+use Tuxxedo\Http\Client\HttpClientInterface;
 use Tuxxedo\Http\Kernel\DispatcherInterface;
 use Tuxxedo\Http\Kernel\ErrorHandlerInterface;
 use Tuxxedo\Http\Kernel\KernelInterface;
@@ -1842,6 +1848,94 @@ class ApplicationConfiguratorTest extends TestCase
         $container = $configurator->container;
 
         self::assertFalse($container->isBound(MailManagerInterface::class));
+    }
+
+    public function testBuildRegistersHttpClientFromUserSuppliedInstance(): void
+    {
+        $httpClient = new HttpClient(
+            serializerManager: SerializerManagerFactory::create(),
+            transport: new ScriptedTransport(),
+        );
+
+        $configurator = $this->makeMinimalConfigurator()
+            ->withHttpClient(
+                httpClient: $httpClient,
+            );
+
+        $configurator->build();
+
+        /** @var Container $container */
+        $container = $configurator->container;
+
+        self::assertTrue($container->isBound(HttpClientInterface::class));
+        self::assertSame(
+            $httpClient,
+            $container->resolve(HttpClientInterface::class),
+        );
+    }
+
+    public function testBuildRegistersHttpClientFromDefault(): void
+    {
+        $configurator = $this->makeMinimalConfigurator()
+            ->withDefaultHttpClient();
+
+        /** @var Container $container */
+        $container = $configurator->container;
+
+        $container->singleton(SerializerManagerFactory::create());
+        $container->singleton(
+            new HttpClientConfig(
+                transport: new ScriptedTransport(),
+            ),
+        );
+
+        $configurator->build();
+
+        self::assertTrue($container->isBound(HttpClientInterface::class));
+        self::assertInstanceOf(
+            HttpClient::class,
+            $container->resolve(HttpClientInterface::class),
+        );
+    }
+
+    public function testBuildRegistersHttpClientWithCustomizer(): void
+    {
+        $customizerCalls = 0;
+
+        $configurator = $this->makeMinimalConfigurator()
+            ->withDefaultHttpClient(
+                customizer: static function (HttpClientConfiguratorInterface $httpClientConfigurator) use (&$customizerCalls): void {
+                    $customizerCalls++;
+                },
+            );
+
+        /** @var Container $container */
+        $container = $configurator->container;
+
+        $container->singleton(SerializerManagerFactory::create());
+        $container->singleton(
+            new HttpClientConfig(
+                transport: new ScriptedTransport(),
+            ),
+        );
+
+        $configurator->build();
+
+        $container->resolve(HttpClientInterface::class);
+
+        self::assertSame(1, $customizerCalls);
+    }
+
+    public function testBuildDoesNotRegisterHttpClientWhenNotConfigured(): void
+    {
+        $configurator = $this->makeMinimalConfigurator();
+
+        $configurator->build();
+
+        /** @var Container $container */
+        $container = $configurator->container;
+
+        self::assertFalse($container->isBound(HttpClientInterface::class));
     }
 
     public function testWithRouteFileAppendsToRouteFiles(): void

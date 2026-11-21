@@ -13,8 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Http\Client;
 
-use Tuxxedo\Container\ContainerInterface;
-use Tuxxedo\Container\DefaultInitializer;
+use Tuxxedo\Container\DefaultFactory;
 use Tuxxedo\File\FileException;
 use Tuxxedo\File\LocalFile;
 use Tuxxedo\File\Storage\StorageException;
@@ -23,6 +22,7 @@ use Tuxxedo\Http\Client\Auth\AuthInterface;
 use Tuxxedo\Http\Client\Auth\RefreshableAuthInterface;
 use Tuxxedo\Http\Client\Body\RawBody;
 use Tuxxedo\Http\Client\Body\RequestBodyInterface;
+use Tuxxedo\Http\Client\Config\HttpClientConfigInterface;
 use Tuxxedo\Http\Client\Decoder\JsonDecoder;
 use Tuxxedo\Http\Client\Decoder\ResponseDecoderInterface;
 use Tuxxedo\Http\Client\Decoder\XmlDecoder;
@@ -61,13 +61,7 @@ use Tuxxedo\Temporal\DurationInterface;
 use Tuxxedo\Validator\ValidationException;
 use Tuxxedo\Version;
 
-#[DefaultInitializer(
-    static function (ContainerInterface $container): HttpClientInterface {
-        return new HttpClient(
-            serializerManager: $container->resolve(SerializerManagerInterface::class),
-        );
-    },
-)]
+#[DefaultFactory(HttpClient::createFromConfig(...))]
 class HttpClient implements HttpClientInterface
 {
     private const array IDEMPOTENT_METHODS = [
@@ -182,6 +176,47 @@ class HttpClient implements HttpClientInterface
         };
 
         $this->transport = $transport ?? new CurlTransport($serializerManager);
+    }
+
+    /**
+     * @throws HttpClientException
+     * @throws UrlException
+     */
+    public static function createFromConfig(
+        SerializerManagerInterface $serializerManager,
+        HttpClientConfigInterface $config,
+    ): self {
+        return new self(
+            serializerManager: $serializerManager,
+            baseUrl: $config->baseUrl,
+            headers: $config->headers,
+            query: $config->query,
+            auth: $config->auth,
+            rules: $config->rules,
+            middleware: $config->middleware,
+            connectTimeout: $config->connectTimeout,
+            timeout: $config->timeout,
+            idleTimeout: $config->idleTimeout,
+            maxResponseSize: $config->maxResponseSize,
+            maxDownloadSize: $config->maxDownloadSize,
+            httpVersion: $config->httpVersion,
+            proxy: $config->proxy,
+            clientCertificate: $config->clientCertificate,
+            certificateAuthority: $config->certificateAuthority,
+            redirects: $config->redirects,
+            retry: $config->retry,
+            cookieJar: $config->cookieJar,
+            decoder: $config->decoder,
+            skipUnknownKeys: $config->skipUnknownKeys,
+            skipValidation: $config->skipValidation,
+            bracketQueryArrays: $config->bracketQueryArrays,
+            strictBaseUrl: $config->strictBaseUrl,
+            concurrency: $config->concurrency,
+            progress: $config->progress,
+            userAgent: $config->userAgent,
+            exposeEngineVersion: $config->exposeEngineVersion,
+            transport: $config->transport,
+        );
     }
 
     /**

@@ -18,6 +18,8 @@ use Tuxxedo\Config\ConfigInterface;
 use Tuxxedo\Container\ContainerInterface;
 use Tuxxedo\Database\ConnectionManagerInterface;
 use Tuxxedo\File\Storage\StorageInterface;
+use Tuxxedo\Http\Client\HttpClientConfiguratorInterface;
+use Tuxxedo\Http\Client\HttpClientInterface;
 use Tuxxedo\Logger\LoggerInterface;
 use Tuxxedo\Mail\MailConfiguratorInterface;
 use Tuxxedo\Mail\MailManagerInterface;
@@ -86,6 +88,21 @@ interface AbstractConfiguratorInterface
         get;
     }
 
+    public ?HttpClientInterface $httpClient {
+        get;
+    }
+
+    public bool $useDefaultHttpClient {
+        get;
+    }
+
+    /**
+     * @var (\Closure(HttpClientConfiguratorInterface $configurator): mixed)|null
+     */
+    public ?\Closure $httpClientCustomizer {
+        get;
+    }
+
     public ?CacheManagerInterface $cacheManager {
         get;
     }
@@ -145,6 +162,17 @@ interface AbstractConfiguratorInterface
      * @param (\Closure(MailConfiguratorInterface $configurator): mixed)|null $customizer
      */
     public function withDefaultMailManager(
+        ?\Closure $customizer = null,
+    ): static;
+
+    public function withHttpClient(
+        HttpClientInterface $httpClient,
+    ): static;
+
+    /**
+     * @param (\Closure(HttpClientConfiguratorInterface $configurator): mixed)|null $customizer
+     */
+    public function withDefaultHttpClient(
         ?\Closure $customizer = null,
     ): static;
 

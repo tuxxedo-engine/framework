@@ -396,6 +396,7 @@ class ConsoleConfigurator extends AbstractConfigurator implements ConsoleConfigu
         $this->registerConnectionManager($container);
         $this->registerStorage($container);
         $this->registerMailManager($container);
+        $this->registerHttpClient($container);
         $this->registerCache($container);
         $this->registerLogger($container);
         $this->loadServiceFiles($container);

@@ -296,6 +296,7 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
         $this->registerConnectionManager($container);
         $this->registerStorage($container);
         $this->registerMailManager($container);
+        $this->registerHttpClient($container);
         $this->registerCache($container);
         $this->registerLogger($container);
 

@@ -32,6 +32,7 @@ use Tuxxedo\Http\Client\Body\JsonBody;
 use Tuxxedo\Http\Client\Body\RawBody;
 use Tuxxedo\Http\Client\ClientCertificate;
 use Tuxxedo\Http\Client\ClientProgressInterface;
+use Tuxxedo\Http\Client\Config\HttpClientConfig;
 use Tuxxedo\Http\Client\Decoder\CsvDecoder;
 use Tuxxedo\Http\Client\Decoder\JsonDecoder;
 use Tuxxedo\Http\Client\HttpClient;
@@ -249,6 +250,30 @@ class HttpClientTest extends TestCase
 
         self::assertInstanceOf(HttpClient::class, $client);
         self::assertSame($client, $container->resolve(HttpClientInterface::class));
+    }
+
+    public function testCreateFromConfig(): void
+    {
+        $transport = new ScriptedTransport(
+            [
+                self::response(),
+            ],
+        );
+
+        $client = HttpClient::createFromConfig(
+            serializerManager: SerializerManagerFactory::create(),
+            config: new HttpClientConfig(
+                baseUrl: 'https://api.example/v1',
+                timeout: Duration::fromSeconds(5),
+                userAgent: 'Shop/1.0',
+                transport: $transport,
+            ),
+        );
+
+        $client->get('/users');
+
+        self::assertSame(5, $transport->options[0]->timeout->seconds);
+        self::assertSame('Shop/1.0', self::header($transport->requests[0], 'User-Agent'));
     }
 
     /**
