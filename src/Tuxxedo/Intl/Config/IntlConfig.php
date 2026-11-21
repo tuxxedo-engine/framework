@@ -14,19 +14,14 @@ declare(strict_types=1);
 namespace Tuxxedo\Intl\Config;
 
 use Tuxxedo\Config\Attribute\ConfigNamespace;
-use Tuxxedo\Container\DefaultInitializer;
+use Tuxxedo\Container\DefaultFactory;
 use Tuxxedo\Intl\Locale;
 use Tuxxedo\Intl\LocaleInterface;
 use Tuxxedo\Intl\MissingKeyMode;
+use Tuxxedo\Intl\TranslationException;
 
 #[ConfigNamespace('intl')]
-#[DefaultInitializer(
-    static function (): IntlConfigInterface {
-        return new IntlConfig(
-            defaultLocale: Locale::parse('en-US'),
-        );
-    },
-)]
+#[DefaultFactory(IntlConfig::createDefault(...))]
 readonly class IntlConfig implements IntlConfigInterface
 {
     /**
@@ -38,5 +33,15 @@ readonly class IntlConfig implements IntlConfigInterface
         public array $supportedLocales = [],
         public MissingKeyMode $missingKeyMode = MissingKeyMode::PASSTHROUGH,
     ) {
+    }
+
+    /**
+     * @throws TranslationException
+     */
+    public static function createDefault(): self
+    {
+        return new self(
+            defaultLocale: Locale::parse('en-US'),
+        );
     }
 }
