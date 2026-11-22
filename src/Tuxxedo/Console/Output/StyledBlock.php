@@ -38,7 +38,7 @@ class StyledBlock
         $maxWidth = 0;
 
         foreach ($this->lines as $line) {
-            $length = \strlen($line);
+            $length = \mb_strwidth($line);
 
             if ($length > $maxWidth) {
                 $maxWidth = $length;
@@ -47,7 +47,7 @@ class StyledBlock
 
         foreach ($this->lines as $line) {
             $output->styled(
-                bytes: $pad . \str_pad($line, $maxWidth) . $pad,
+                bytes: $pad . $line . \str_repeat(' ', $maxWidth - \mb_strwidth($line)) . $pad,
                 style: $this->style,
             );
             $output->line();

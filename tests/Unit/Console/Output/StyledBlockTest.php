@@ -86,6 +86,31 @@ class StyledBlockTest extends TestCase
         self::assertSame($expected, $stream->bytes);
     }
 
+    public function testPadsMultibyteLinesByDisplayWidth(): void
+    {
+        $stream = new BufferedOutputStream();
+
+        (new StyledBlock(
+            lines: [
+                'abc',
+                'æø',
+                '日本',
+            ],
+            style: Style::info(),
+        ))->render(
+            output: $this->makeOutput(
+                stream: $stream,
+                decorationMode: DecorationMode::NEVER,
+            ),
+        );
+
+        $expected = ' abc  ' . \PHP_EOL
+            . ' æø   ' . \PHP_EOL
+            . ' 日本 ' . \PHP_EOL;
+
+        self::assertSame($expected, $stream->bytes);
+    }
+
     public function testCustomPaddingIsApplied(): void
     {
         $stream = new BufferedOutputStream();
