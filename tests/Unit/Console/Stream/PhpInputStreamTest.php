@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Unit\Console\Stream;
 
 use PHPUnit\Framework\TestCase;
+use Support\Console\Input\ScriptedKeyReader;
 use Support\Console\Terminal\StubTerminal;
 use Tuxxedo\Console\ConsoleException;
 use Tuxxedo\Console\Stream\PhpInputStream;
@@ -196,6 +197,49 @@ class PhpInputStreamTest extends TestCase
         $this->expectException(ConsoleException::class);
 
         $stream->hiddenKeys()->current();
+    }
+
+    public function testKeysComeFromTerminal(): void
+    {
+        $reader = new ScriptedKeyReader();
+        $stream = new PhpInputStream(
+            resource: $this->memoryResourceContaining(bytes: ''),
+            terminal: new StubTerminal(
+                keyReader: $reader,
+            ),
+        );
+
+        self::assertSame(
+            $reader,
+            $stream->keys(),
+        );
+    }
+
+    public function testKeysThrowWithoutTerminal(): void
+    {
+        $stream = new PhpInputStream(
+            resource: $this->memoryResourceContaining(bytes: ''),
+        );
+
+        $this->expectException(ConsoleException::class);
+
+        $stream->keys();
+    }
+
+    public function testKeysAfterCloseThrows(): void
+    {
+        $stream = new PhpInputStream(
+            resource: $this->memoryResourceContaining(bytes: ''),
+            terminal: new StubTerminal(
+                keyReader: new ScriptedKeyReader(),
+            ),
+        );
+
+        $stream->close();
+
+        $this->expectException(ConsoleException::class);
+
+        $stream->keys();
     }
 
     /**

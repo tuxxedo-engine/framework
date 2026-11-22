@@ -39,6 +39,11 @@ interface InputInterface
     /**
      * @throws ConsoleException
      */
+    public function keys(): KeyReaderInterface;
+
+    /**
+     * @throws ConsoleException
+     */
     public function prompt(
         string $question,
         ?string $default = null,

@@ -422,6 +422,14 @@ class ConsoleException extends Exception implements ExitCodeInterface, ExitCodeE
         );
     }
 
+    public static function fromKeyInputUnavailable(): self
+    {
+        return new self(
+            exitCode: ExitCode::IO_ERROR,
+            message: 'Key input is not available on this terminal',
+        );
+    }
+
     public static function fromEmptyChoiceList(): self
     {
         return new self(

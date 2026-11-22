@@ -51,7 +51,7 @@ class LocalDate implements LocalDateInterface
     public static function parse(
         string $input,
     ): self {
-        if (\preg_match(pattern: '/^(-?\d{4,})-(\d{2})-(\d{2})$/', subject: $input, matches: $matches) !== 1) {
+        if (\preg_match('/^(-?\d{4,})-(\d{2})-(\d{2})$/', $input, $matches) !== 1) {
             throw TemporalException::fromMalformedLocalDate(input: $input);
         }
 

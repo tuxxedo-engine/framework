@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Support\Console\Stream;
 
+use Tuxxedo\Console\ConsoleException;
+use Tuxxedo\Console\Input\KeyReaderInterface;
 use Tuxxedo\Console\Stream\InputStreamInterface;
 
 class ScriptedInputStream implements InputStreamInterface
@@ -30,6 +32,7 @@ class ScriptedInputStream implements InputStreamInterface
     public function __construct(
         array $lines = [],
         public readonly bool $isTerminal = false,
+        private readonly ?KeyReaderInterface $keyReader = null,
     ) {
         $this->lines = $lines;
     }
@@ -78,6 +81,11 @@ class ScriptedInputStream implements InputStreamInterface
         foreach (\mb_str_split(\array_shift($this->lines)) as $key) {
             yield $key;
         }
+    }
+
+    public function keys(): KeyReaderInterface
+    {
+        return $this->keyReader ?? throw ConsoleException::fromKeyInputUnavailable();
     }
 
     public function close(): void

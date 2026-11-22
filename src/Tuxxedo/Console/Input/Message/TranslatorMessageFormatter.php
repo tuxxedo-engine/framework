@@ -110,13 +110,13 @@ class TranslatorMessageFormatter implements MessageFormatterInterface
     private function acceptedAnswers(
         string $key,
     ): array {
-        if (!$this->translator->has(key: $key)) {
+        if (!$this->translator->has($key)) {
             return [];
         }
 
         $answers = [];
 
-        foreach (\explode(',', $this->translator->translate(key: $key)) as $answer) {
+        foreach (\explode(',', $this->translator->translate($key)) as $answer) {
             $normalized = self::normalize(
                 answer: $answer,
             );

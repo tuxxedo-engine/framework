@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Console\Stream;
 
 use Tuxxedo\Console\ConsoleException;
+use Tuxxedo\Console\Input\KeyReaderInterface;
 use Tuxxedo\Console\Terminal\TerminalInterface;
 
 class PhpInputStream implements InputStreamInterface
@@ -88,6 +89,15 @@ class PhpInputStream implements InputStreamInterface
         }
 
         yield from $this->terminal->hiddenKeys($this->requireResource());
+    }
+
+    public function keys(): KeyReaderInterface
+    {
+        if ($this->terminal === null) {
+            throw ConsoleException::fromKeyInputUnavailable();
+        }
+
+        return $this->terminal->keys($this->requireResource());
     }
 
     public function close(): void

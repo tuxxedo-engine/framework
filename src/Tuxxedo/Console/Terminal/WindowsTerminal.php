@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Console\Terminal;
 
 use Tuxxedo\Console\ConsoleException;
+use Tuxxedo\Console\Input\KeyReaderInterface;
 
 class WindowsTerminal extends AbstractTerminal
 {
@@ -111,6 +112,61 @@ class WindowsTerminal extends AbstractTerminal
         }
 
         throw ConsoleException::fromHiddenInputUnavailable();
+    }
+
+    /**
+     * @param resource $input
+     *
+     * @throws ConsoleException
+     *
+     * @codeCoverageIgnore
+     */
+    public function keys(
+        mixed $input,
+    ): KeyReaderInterface {
+        if (!\stream_isatty($input)) {
+            throw ConsoleException::fromKeyInputUnavailable();
+        }
+
+        $pipes = [];
+        $process = @\proc_open(
+            [
+                'powershell',
+                '-NoProfile',
+                '-NonInteractive',
+                '-Command',
+                \join(
+                    '; ',
+                    [
+                        '$out = [Console]::Out',
+                        'while ($true) { $key = [Console]::ReadKey($true); $out.Write("$([int] $key.KeyChar) $($key.Key)" + [char] 10); $out.Flush() }',
+                    ],
+                ),
+            ],
+            [
+                0 => $input,
+                1 => [
+                    'pipe',
+                    'w',
+                ],
+                2 => [
+                    'pipe',
+                    'w',
+                ],
+            ],
+            $pipes,
+        );
+
+        if ($process === false) {
+            throw ConsoleException::fromKeyInputUnavailable();
+        }
+
+        return new WindowsKeyReader(
+            process: $process,
+            output: $pipes[1],
+            errors: $pipes[2],
+            decoder: new KeyDecoder(),
+        );
     }
 
     /**

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Console\Stream;
 
 use Tuxxedo\Console\ConsoleException;
+use Tuxxedo\Console\Input\KeyReaderInterface;
 
 interface InputStreamInterface
 {
@@ -46,6 +47,11 @@ interface InputStreamInterface
      * @throws ConsoleException
      */
     public function hiddenKeys(): \Generator;
+
+    /**
+     * @throws ConsoleException
+     */
+    public function keys(): KeyReaderInterface;
 
     public function close(): void;
 }

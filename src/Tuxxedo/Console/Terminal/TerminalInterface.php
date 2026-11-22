@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Console\Terminal;
 
 use Tuxxedo\Console\ConsoleException;
+use Tuxxedo\Console\Input\KeyReaderInterface;
 
 interface TerminalInterface
 {
@@ -40,4 +41,13 @@ interface TerminalInterface
     public function hiddenKeys(
         mixed $input,
     ): \Generator;
+
+    /**
+     * @param resource $input
+     *
+     * @throws ConsoleException
+     */
+    public function keys(
+        mixed $input,
+    ): KeyReaderInterface;
 }

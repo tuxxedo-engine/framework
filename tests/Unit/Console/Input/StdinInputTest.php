@@ -18,6 +18,7 @@ use Fixture\Console\Input\ChoiceUnitEnum;
 use Fixture\Console\Input\StringableChoice;
 use Fixture\Console\Input\UnknownQuestion;
 use PHPUnit\Framework\TestCase;
+use Support\Console\Input\ScriptedKeyReader;
 use Support\Console\Stream\BufferedOutputStream;
 use Support\Console\Stream\ScriptedInputStream;
 use Tuxxedo\Console\ConsoleException;
@@ -81,6 +82,24 @@ class StdinInputTest extends TestCase
         self::assertSame(
             'one' . "\n" . 'two',
             $input->readAll(),
+        );
+    }
+
+    public function testKeysDelegateToStream(): void
+    {
+        $reader = new ScriptedKeyReader();
+        $input = new StdinInput(
+            stream: new ScriptedInputStream(
+                isTerminal: true,
+                keyReader: $reader,
+            ),
+            output: $this->makeOutput(),
+            messageFormatter: $this->makeMessageFormatter(),
+        );
+
+        self::assertSame(
+            $reader,
+            $input->keys(),
         );
     }
 

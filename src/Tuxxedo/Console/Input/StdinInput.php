@@ -43,6 +43,11 @@ class StdinInput implements InputInterface
         return $this->stream->readAll();
     }
 
+    public function keys(): KeyReaderInterface
+    {
+        return $this->stream->keys();
+    }
+
     public function prompt(
         string $question,
         ?string $default = null,
@@ -222,7 +227,7 @@ class StdinInput implements InputInterface
 
             $trimmed = \trim($answer);
 
-            if ($trimmed === '' || \preg_match(pattern: '/^[1-9]\d*$/', subject: $trimmed) !== 1) {
+            if ($trimmed === '' || \preg_match('/^[1-9]\d*$/', $trimmed) !== 1) {
                 $this->output->line($this->messageFormatter->forInvalidChoice());
 
                 continue;

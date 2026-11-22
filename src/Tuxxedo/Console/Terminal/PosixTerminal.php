@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Console\Terminal;
 
 use Tuxxedo\Console\ConsoleException;
+use Tuxxedo\Console\Input\KeyReaderInterface;
 
 class PosixTerminal extends AbstractTerminal
 {
@@ -100,6 +101,57 @@ class PosixTerminal extends AbstractTerminal
                 ],
             );
         }
+    }
+
+    /**
+     * @param resource $input
+     *
+     * @throws ConsoleException
+     *
+     * @codeCoverageIgnore
+     */
+    public function keys(
+        mixed $input,
+    ): KeyReaderInterface {
+        $saved = self::stty(
+            terminal: $input,
+            arguments: [
+                '-g',
+            ],
+        );
+
+        if ($saved === null) {
+            throw ConsoleException::fromKeyInputUnavailable();
+        }
+
+        $raw = self::stty(
+            terminal: $input,
+            arguments: [
+                '-echo',
+                '-icanon',
+                'min',
+                '1',
+                'time',
+                '0',
+            ],
+        );
+
+        if ($raw === null) {
+            throw ConsoleException::fromKeyInputUnavailable();
+        }
+
+        return new PosixKeyReader(
+            input: $input,
+            decoder: new KeyDecoder(),
+            restore: static function () use ($input, $saved): void {
+                self::stty(
+                    terminal: $input,
+                    arguments: [
+                        \trim($saved),
+                    ],
+                );
+            },
+        );
     }
 
     /**

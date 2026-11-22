@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Support\Console\Terminal;
 
+use Tuxxedo\Console\ConsoleException;
+use Tuxxedo\Console\Input\KeyReaderInterface;
 use Tuxxedo\Console\Terminal\TerminalInterface;
 use Tuxxedo\Console\Terminal\TerminalSizeInterface;
 
@@ -25,6 +27,7 @@ class StubTerminal implements TerminalInterface
         private readonly ?TerminalSizeInterface $size = null,
         private readonly array $keys = [],
         private readonly bool $virtualTerminal = true,
+        private readonly ?KeyReaderInterface $keyReader = null,
     ) {
     }
 
@@ -44,5 +47,11 @@ class StubTerminal implements TerminalInterface
         mixed $input,
     ): \Generator {
         yield from $this->keys;
+    }
+
+    public function keys(
+        mixed $input,
+    ): KeyReaderInterface {
+        return $this->keyReader ?? throw ConsoleException::fromKeyInputUnavailable();
     }
 }
