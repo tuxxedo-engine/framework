@@ -21,6 +21,7 @@ use Tuxxedo\Console\Output\ProgressBar;
 use Tuxxedo\Console\Output\ProgressBarTheme;
 use Tuxxedo\Console\Output\StreamOutput;
 use Tuxxedo\Console\Output\Style\Style;
+use Tuxxedo\Console\Terminal\TerminalSize;
 
 class ProgressBarTest extends TestCase
 {
@@ -297,6 +298,90 @@ class ProgressBarTest extends TestCase
         );
         self::assertStringContainsString(
             'halfway',
+            $stream->bytes,
+        );
+    }
+
+    public function testInteractiveMessageIsCutToTerminalWidth(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+            terminalSize: new TerminalSize(
+                columns: 60,
+                rows: 24,
+            ),
+        );
+
+        $bar = new ProgressBar(
+            output: new StreamOutput(
+                stream: $stream,
+                decorationMode: DecorationMode::NEVER,
+            ),
+            total: 1,
+        );
+
+        $bar->setMessage(\str_repeat('x', 40));
+
+        self::assertStringContainsString(
+            ' ' . \str_repeat('x', 21),
+            $stream->bytes,
+        );
+
+        self::assertStringNotContainsString(
+            \str_repeat('x', 22),
+            $stream->bytes,
+        );
+    }
+
+    public function testInteractiveMessageIsDroppedWhenTerminalIsTooNarrow(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+            terminalSize: new TerminalSize(
+                columns: 30,
+                rows: 24,
+            ),
+        );
+
+        $bar = new ProgressBar(
+            output: new StreamOutput(
+                stream: $stream,
+                decorationMode: DecorationMode::NEVER,
+            ),
+            total: 1,
+        );
+
+        $bar->setMessage('working');
+
+        self::assertStringNotContainsString(
+            'working',
+            $stream->bytes,
+        );
+    }
+
+    public function testNonInteractiveMessageIgnoresTerminalSize(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: false,
+            terminalSize: new TerminalSize(
+                columns: 30,
+                rows: 24,
+            ),
+        );
+
+        $bar = new ProgressBar(
+            output: new StreamOutput(
+                stream: $stream,
+                decorationMode: DecorationMode::NEVER,
+            ),
+            total: 1,
+        );
+
+        $bar->setMessage(\str_repeat('x', 40));
+        $bar->finish();
+
+        self::assertStringContainsString(
+            \str_repeat('x', 40),
             $stream->bytes,
         );
     }

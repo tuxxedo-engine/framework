@@ -27,6 +27,7 @@ class ProgressBar implements ProgressBarInterface
     private string $message = '';
 
     private readonly ProgressBarThemeInterface $theme;
+    private readonly ?int $columns;
 
     public function __construct(
         private readonly OutputInterface $output,
@@ -34,6 +35,9 @@ class ProgressBar implements ProgressBarInterface
         ?ProgressBarThemeInterface $theme = null,
     ) {
         $this->theme = $theme ?? ProgressBarTheme::default();
+        $this->columns = $output->isInteractive
+            ? $output->terminalSize()?->columns
+            : null;
 
         $this->draw();
     }
@@ -123,6 +127,22 @@ class ProgressBar implements ProgressBarInterface
             ? 1
             : 0;
 
+        $filledBytes = \str_repeat($this->theme->filledSegment, $filled) . ($showHead
+            ? $this->theme->head
+            : '');
+
+        $emptyBytes = \str_repeat(
+            $this->theme->emptySegment,
+            \max(0, $this->theme->width - $filled - $headWidth),
+        );
+
+        $percentageBytes = \sprintf(' %3d%%', $percent);
+        $message = $this->message !== ''
+            ? $this->fitMessage(
+                usedWidth: \mb_strwidth($this->theme->leadingCap . $filledBytes . $emptyBytes . $this->theme->trailingCap . $percentageBytes),
+            )
+            : '';
+
         if ($this->output->isInteractive) {
             $this->output->write("\r\033[2K");
         }
@@ -133,17 +153,12 @@ class ProgressBar implements ProgressBarInterface
         );
 
         $this->writePart(
-            bytes: \str_repeat($this->theme->filledSegment, $filled) . ($showHead
-                ? $this->theme->head
-                : ''),
+            bytes: $filledBytes,
             style: $this->theme->filledStyle,
         );
 
         $this->writePart(
-            bytes: \str_repeat(
-                $this->theme->emptySegment,
-                \max(0, $this->theme->width - $filled - $headWidth),
-            ),
+            bytes: $emptyBytes,
             style: $this->theme->emptyStyle,
         );
 
@@ -153,13 +168,13 @@ class ProgressBar implements ProgressBarInterface
         );
 
         $this->writePart(
-            bytes: \sprintf(' %3d%%', $percent),
+            bytes: $percentageBytes,
             style: $this->theme->percentageStyle,
         );
 
-        if ($this->message !== '') {
+        if ($message !== '') {
             $this->writePart(
-                bytes: ' ' . $this->message,
+                bytes: ' ' . $message,
                 style: $this->theme->messageStyle,
             );
         }
@@ -167,6 +182,20 @@ class ProgressBar implements ProgressBarInterface
         if (!$this->output->isInteractive) {
             $this->output->line();
         }
+    }
+
+    private function fitMessage(
+        int $usedWidth,
+    ): string {
+        if ($this->columns === null) {
+            return $this->message;
+        }
+
+        $available = $this->columns - $usedWidth - 2;
+
+        return $available > 0
+            ? \mb_strimwidth($this->message, 0, $available)
+            : '';
     }
 
     private function writePart(

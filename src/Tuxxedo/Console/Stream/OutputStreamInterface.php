@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Console\Stream;
 
 use Tuxxedo\Console\ConsoleException;
+use Tuxxedo\Console\Terminal\TerminalSizeInterface;
 
 interface OutputStreamInterface
 {
@@ -27,6 +28,8 @@ interface OutputStreamInterface
     public function write(
         string $bytes,
     ): void;
+
+    public function terminalSize(): ?TerminalSizeInterface;
 
     public function close(): void;
 }

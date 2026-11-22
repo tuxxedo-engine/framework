@@ -35,6 +35,9 @@ use Tuxxedo\Console\Middleware\CommandMiddlewareInterface;
 use Tuxxedo\Console\Output\ConsoleOutput;
 use Tuxxedo\Console\Output\OutputInterface;
 use Tuxxedo\Console\Stream\PhpInputStream;
+use Tuxxedo\Console\Terminal\PosixTerminal;
+use Tuxxedo\Console\Terminal\TerminalInterface;
+use Tuxxedo\Console\Terminal\WindowsTerminal;
 use Tuxxedo\Container\Container;
 use Tuxxedo\Container\ContainerInterface;
 use Tuxxedo\Env\EnvInterface;
@@ -75,6 +78,7 @@ class ConsoleConfigurator extends AbstractConfigurator implements ConsoleConfigu
     public private(set) ?SuggestionPolicy $suggestionPolicyOverride = null;
     public private(set) ?HelpConfig $helpConfigOverride = null;
     public private(set) ?HelpFormatterInterface $helpFormatter = null;
+    public private(set) ?TerminalInterface $terminal = null;
     public private(set) bool $appNameHeaderEnabled = false;
     public private(set) ?string $appNameHeaderLabel = null;
 
@@ -264,6 +268,14 @@ class ConsoleConfigurator extends AbstractConfigurator implements ConsoleConfigu
         return $this;
     }
 
+    public function withTerminal(
+        TerminalInterface $terminal,
+    ): self {
+        $this->terminal = $terminal;
+
+        return $this;
+    }
+
     public function withAppNameHeader(
         ?string $label = null,
     ): self {
@@ -352,18 +364,26 @@ class ConsoleConfigurator extends AbstractConfigurator implements ConsoleConfigu
 
     public function build(): KernelInterface
     {
-        $output = ConsoleOutput::createFromStandardStreams();
+        $terminal = $this->terminal ?? (\PHP_OS_FAMILY === 'Windows' ? new WindowsTerminal() : new PosixTerminal());
+        $output = ConsoleOutput::createFromStandardStreams(
+            terminal: $terminal,
+        );
+
         $stdin = \fopen('php://stdin', 'rb');
 
         if ($stdin === false) {
             throw ConsoleException::fromStreamNotOpen(); // @codeCoverageIgnore
         }
 
-        $inputStream = new PhpInputStream($stdin);
+        $inputStream = new PhpInputStream(
+            resource: $stdin,
+            terminal: $terminal,
+        );
 
         $container = $this->container ?? new Container();
 
         $container->singleton($container);
+        $container->singleton($terminal);
         $container->singleton($this->config ?? Config::class);
         $container->singleton($output);
         $container->singletonLazy(

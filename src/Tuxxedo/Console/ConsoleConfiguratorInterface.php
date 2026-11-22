@@ -21,6 +21,7 @@ use Tuxxedo\Console\Kernel\ConsoleErrorHandlerInterface;
 use Tuxxedo\Console\Kernel\HelpFormatterInterface;
 use Tuxxedo\Console\Kernel\KernelInterface;
 use Tuxxedo\Console\Middleware\CommandMiddlewareInterface;
+use Tuxxedo\Console\Terminal\TerminalInterface;
 
 interface ConsoleConfiguratorInterface extends AbstractConfiguratorInterface
 {
@@ -60,6 +61,10 @@ interface ConsoleConfiguratorInterface extends AbstractConfiguratorInterface
     }
 
     public ?HelpFormatterInterface $helpFormatter {
+        get;
+    }
+
+    public ?TerminalInterface $terminal {
         get;
     }
 
@@ -157,6 +162,10 @@ interface ConsoleConfiguratorInterface extends AbstractConfiguratorInterface
 
     public function withHelpFormatter(
         HelpFormatterInterface $formatter,
+    ): self;
+
+    public function withTerminal(
+        TerminalInterface $terminal,
     ): self;
 
     public function withAppNameHeader(

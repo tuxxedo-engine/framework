@@ -22,6 +22,7 @@ use Tuxxedo\Console\Output\Spinner;
 use Tuxxedo\Console\Output\SpinnerTheme;
 use Tuxxedo\Console\Output\StreamOutput;
 use Tuxxedo\Console\Output\Style\Style;
+use Tuxxedo\Console\Terminal\TerminalSize;
 use Tuxxedo\Temporal\Duration;
 
 class SpinnerTest extends TestCase
@@ -312,6 +313,75 @@ class SpinnerTest extends TestCase
 
         self::assertStringContainsString(
             'halfway',
+            $stream->bytes,
+        );
+    }
+
+    public function testInteractiveMessageIsCutToTerminalWidth(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+            terminalSize: new TerminalSize(
+                columns: 20,
+                rows: 24,
+            ),
+        );
+
+        new Spinner(
+            output: new StreamOutput(
+                stream: $stream,
+                decorationMode: DecorationMode::NEVER,
+            ),
+            theme: new SpinnerTheme(
+                frames: FrameSequence::of(
+                    frames: [
+                        '.',
+                    ],
+                    interval: Duration::fromMilliseconds(10),
+                ),
+            ),
+            message: \str_repeat('x', 30),
+        );
+
+        self::assertStringContainsString(
+            '. ' . \str_repeat('x', 17),
+            $stream->bytes,
+        );
+
+        self::assertStringNotContainsString(
+            \str_repeat('x', 18),
+            $stream->bytes,
+        );
+    }
+
+    public function testInteractiveMessageIsDroppedWhenTerminalIsTooNarrow(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+            terminalSize: new TerminalSize(
+                columns: 3,
+                rows: 24,
+            ),
+        );
+
+        new Spinner(
+            output: new StreamOutput(
+                stream: $stream,
+                decorationMode: DecorationMode::NEVER,
+            ),
+            theme: new SpinnerTheme(
+                frames: FrameSequence::of(
+                    frames: [
+                        '.',
+                    ],
+                    interval: Duration::fromMilliseconds(10),
+                ),
+            ),
+            message: 'working',
+        );
+
+        self::assertStringNotContainsString(
+            'working',
             $stream->bytes,
         );
     }

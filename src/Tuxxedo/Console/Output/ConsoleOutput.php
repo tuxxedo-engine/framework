@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Console\Output;
 
 use Tuxxedo\Console\Stream\PhpOutputStream;
+use Tuxxedo\Console\Terminal\TerminalInterface;
 
 class ConsoleOutput implements ConsoleOutputInterface
 {
@@ -23,17 +24,20 @@ class ConsoleOutput implements ConsoleOutputInterface
     ) {
     }
 
-    public static function createFromStandardStreams(): self
-    {
+    public static function createFromStandardStreams(
+        ?TerminalInterface $terminal = null,
+    ): self {
         return new self(
             stdout: new StreamOutput(
                 stream: new PhpOutputStream(
                     resource: \STDOUT,
+                    terminal: $terminal,
                 ),
             ),
             stderr: new StreamOutput(
                 stream: new PhpOutputStream(
                     resource: \STDERR,
+                    terminal: $terminal,
                 ),
             ),
         );

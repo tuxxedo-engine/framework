@@ -414,9 +414,6 @@ class ConsoleException extends Exception implements ExitCodeInterface, ExitCodeE
         );
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public static function fromHiddenInputUnavailable(): self
     {
         return new self(

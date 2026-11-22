@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Support\Console\Stream;
 
 use Tuxxedo\Console\Stream\OutputStreamInterface;
+use Tuxxedo\Console\Terminal\TerminalSizeInterface;
 
 class BufferedOutputStream implements OutputStreamInterface
 {
@@ -22,7 +23,13 @@ class BufferedOutputStream implements OutputStreamInterface
 
     public function __construct(
         public readonly bool $isTerminal = false,
+        private readonly ?TerminalSizeInterface $terminalSize = null,
     ) {
+    }
+
+    public function terminalSize(): ?TerminalSizeInterface
+    {
+        return $this->terminalSize;
     }
 
     public function write(

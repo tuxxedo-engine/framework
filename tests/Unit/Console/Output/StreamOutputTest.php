@@ -20,6 +20,7 @@ use Tuxxedo\Console\Output\DecorationMode;
 use Tuxxedo\Console\Output\StreamOutput;
 use Tuxxedo\Console\Output\Style\Decoration;
 use Tuxxedo\Console\Output\Style\Style;
+use Tuxxedo\Console\Terminal\TerminalSize;
 
 class StreamOutputTest extends TestCase
 {
@@ -283,5 +284,22 @@ class StreamOutputTest extends TestCase
 
         self::assertTrue($terminal->isInteractive);
         self::assertFalse($piped->isInteractive);
+    }
+
+    public function testTerminalSizeComesFromStream(): void
+    {
+        $size = new TerminalSize(
+            columns: 80,
+            rows: 24,
+        );
+
+        $output = new StreamOutput(
+            stream: new BufferedOutputStream(
+                isTerminal: true,
+                terminalSize: $size,
+            ),
+        );
+
+        self::assertSame($size, $output->terminalSize());
     }
 }

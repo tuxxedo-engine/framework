@@ -14,6 +14,9 @@ declare(strict_types=1);
 namespace Tuxxedo\Console\Stream;
 
 use Tuxxedo\Console\ConsoleException;
+use Tuxxedo\Console\Terminal\TerminalInterface;
+use Tuxxedo\Console\Terminal\TerminalSize;
+use Tuxxedo\Console\Terminal\TerminalSizeInterface;
 
 class PhpOutputStream implements OutputStreamInterface
 {
@@ -32,6 +35,7 @@ class PhpOutputStream implements OutputStreamInterface
      */
     public function __construct(
         private mixed $resource,
+        private readonly ?TerminalInterface $terminal = null,
     ) {
     }
 
@@ -50,6 +54,30 @@ class PhpOutputStream implements OutputStreamInterface
 
             $remaining = \substr($remaining, $written);
         }
+    }
+
+    public function terminalSize(): ?TerminalSizeInterface
+    {
+        $columns = \getenv('COLUMNS');
+        $rows = \getenv('LINES');
+
+        if (
+            \is_string($columns) &&
+            \is_string($rows) &&
+            \preg_match('/^[1-9][0-9]*$/', $columns) === 1 &&
+            \preg_match('/^[1-9][0-9]*$/', $rows) === 1
+        ) {
+            return new TerminalSize(
+                columns: (int) $columns,
+                rows: (int) $rows,
+            );
+        }
+
+        if ($this->terminal === null || !\is_resource($this->resource)) {
+            return null;
+        }
+
+        return $this->terminal->size($this->resource);
     }
 
     public function close(): void

@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Support\Cache\InMemoryCacheDriverConfig;
 use Support\Console\Kernel\RecordingErrorHandler;
 use Support\Console\Middleware\RecordingCommandMiddleware;
+use Support\Console\Terminal\StubTerminal;
 use Support\Env\Source\StubEnvSource;
 use Tuxxedo\Application\Environment;
 use Tuxxedo\Cache\CacheManager;
@@ -40,6 +41,9 @@ use Tuxxedo\Console\Kernel\Kernel;
 use Tuxxedo\Console\Kernel\KernelInterface;
 use Tuxxedo\Console\Output\ConsoleOutputInterface;
 use Tuxxedo\Console\Output\OutputInterface;
+use Tuxxedo\Console\Terminal\PosixTerminal;
+use Tuxxedo\Console\Terminal\TerminalInterface;
+use Tuxxedo\Console\Terminal\WindowsTerminal;
 use Tuxxedo\Container\Container;
 use Tuxxedo\Container\ContainerInterface;
 use Tuxxedo\Env\Env;
@@ -781,5 +785,39 @@ class ConsoleConfiguratorTest extends TestCase
         self::assertTrue($kernel->appNameHeaderEnabled);
         self::assertSame('my-cli', $kernel->appNameHeaderLabel);
         self::assertSame('engine-demo', $kernel->appName);
+    }
+
+    public function testWithTerminalStoresTerminal(): void
+    {
+        $terminal = new StubTerminal();
+
+        $configurator = ConsoleConfigurator::create()
+            ->withTerminal($terminal);
+
+        self::assertSame($terminal, $configurator->terminal);
+    }
+
+    public function testBuildBindsGivenTerminal(): void
+    {
+        $container = $this->makeLoggerContainer();
+        $terminal = new StubTerminal();
+
+        ConsoleConfigurator::create($container)
+            ->withTerminal($terminal)
+            ->build();
+
+        self::assertSame($terminal, $container->resolve(TerminalInterface::class));
+    }
+
+    public function testBuildBindsPlatformTerminalByDefault(): void
+    {
+        $container = $this->makeLoggerContainer();
+
+        ConsoleConfigurator::create($container)->build();
+
+        self::assertInstanceOf(
+            \PHP_OS_FAMILY === 'Windows' ? WindowsTerminal::class : PosixTerminal::class,
+            $container->resolve(TerminalInterface::class),
+        );
     }
 }

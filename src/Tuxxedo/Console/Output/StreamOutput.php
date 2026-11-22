@@ -15,6 +15,7 @@ namespace Tuxxedo\Console\Output;
 
 use Tuxxedo\Console\Output\Style\Style;
 use Tuxxedo\Console\Stream\OutputStreamInterface;
+use Tuxxedo\Console\Terminal\TerminalSizeInterface;
 
 class StreamOutput implements OutputInterface
 {
@@ -91,6 +92,11 @@ class StreamOutput implements OutputInterface
         string $bytes,
     ): void {
         $this->styled($bytes, Style::info());
+    }
+
+    public function terminalSize(): ?TerminalSizeInterface
+    {
+        return $this->stream->terminalSize();
     }
 
     private function decorate(

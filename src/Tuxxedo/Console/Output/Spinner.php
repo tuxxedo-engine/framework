@@ -24,6 +24,7 @@ class Spinner implements SpinnerInterface
     private float $lastTickTime = 0;
 
     private string $message;
+    private readonly ?int $columns;
 
     public function __construct(
         private readonly OutputInterface $output,
@@ -33,6 +34,9 @@ class Spinner implements SpinnerInterface
         $this->theme = $theme ?? SpinnerTheme::default();
         $this->throttleSeconds = $this->theme->frames->interval->seconds + $this->theme->frames->interval->nanoseconds / 1_000_000_000;
         $this->message = $message;
+        $this->columns = $output->isInteractive
+            ? $output->terminalSize()?->columns
+            : null;
 
         $this->draw();
     }
@@ -85,19 +89,40 @@ class Spinner implements SpinnerInterface
             return;
         }
 
+        $frame = $this->theme->frames->frames[$this->frame];
+        $message = $this->message !== ''
+            ? $this->fitMessage(
+                usedWidth: \mb_strwidth($frame),
+            )
+            : '';
+
         $this->output->write("\r\033[2K");
 
         $this->writePart(
-            bytes: $this->theme->frames->frames[$this->frame],
+            bytes: $frame,
             style: $this->theme->frameStyle,
         );
 
-        if ($this->message !== '') {
+        if ($message !== '') {
             $this->writePart(
-                bytes: ' ' . $this->message,
+                bytes: ' ' . $message,
                 style: $this->theme->messageStyle,
             );
         }
+    }
+
+    private function fitMessage(
+        int $usedWidth,
+    ): string {
+        if ($this->columns === null) {
+            return $this->message;
+        }
+
+        $available = $this->columns - $usedWidth - 2;
+
+        return $available > 0
+            ? \mb_strimwidth($this->message, 0, $available)
+            : '';
     }
 
     private function writePart(
