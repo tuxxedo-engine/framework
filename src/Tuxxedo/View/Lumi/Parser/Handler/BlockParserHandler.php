@@ -37,6 +37,7 @@ class BlockParserHandler implements ParserHandlerInterface
         TokenStreamInterface $stream,
     ): array {
         $body = [];
+        $closed = false;
         $block = $stream->expect($this->tokenClassName);
 
         while (!$stream->eof()) {
@@ -47,10 +48,19 @@ class BlockParserHandler implements ParserHandlerInterface
                     line: $token->line,
                 );
             } elseif ($token instanceof EndBlockToken) {
+                $closed = true;
+
                 break;
             }
 
             $body[] = $token;
+        }
+
+        if (!$closed) {
+            throw ParserException::fromUnterminatedBlock(
+                line: $block->line,
+                name: $block->op1,
+            );
         }
 
         return [

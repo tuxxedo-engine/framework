@@ -165,4 +165,52 @@ class BlockParserHandlerTest extends TestCase
         self::assertInstanceOf(TextToken::class, $stream->current());
         self::assertSame('after', $stream->current()->op1);
     }
+
+    public function testThrowsOnUnterminatedBlock(): void
+    {
+        $parser = Parser::createWithoutDefaultHandlers(
+            handlers: [
+                new TextParserHandler(),
+            ],
+        );
+
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 3: block "sidebar" has no matching "endblock"');
+
+        $this->handler->parse(
+            parser: $parser,
+            stream: new TokenStream(
+                tokens: [
+                    new BlockToken(
+                        line: 3,
+                        op1: 'sidebar',
+                    ),
+                    new TextToken(
+                        line: 4,
+                        op1: 'links',
+                    ),
+                ],
+            ),
+        );
+    }
+
+    public function testThrowsOnUnterminatedEmptyBlock(): void
+    {
+        $parser = Parser::createWithoutDefaultHandlers();
+
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 1: block "sidebar" has no matching "endblock"');
+
+        $this->handler->parse(
+            parser: $parser,
+            stream: new TokenStream(
+                tokens: [
+                    new BlockToken(
+                        line: 1,
+                        op1: 'sidebar',
+                    ),
+                ],
+            ),
+        );
+    }
 }

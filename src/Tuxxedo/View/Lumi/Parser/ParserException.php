@@ -56,6 +56,20 @@ class ParserException extends LumiException
         );
     }
 
+    public static function fromUnterminatedBlock(
+        int $line,
+        string $name,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: block %s has no matching %s',
+                self::formatLocation($line),
+                self::formatQuoted($name),
+                self::formatQuoted('endblock'),
+            ),
+        );
+    }
+
     public static function fromUnterminatedIf(
         int $line,
     ): self {
