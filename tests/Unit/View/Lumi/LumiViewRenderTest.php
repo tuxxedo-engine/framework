@@ -522,7 +522,7 @@ class LumiViewRenderTest extends TestCase
         }
     }
 
-    public function testRenderDisablesErrorReportingWhenFlagIsTrue(): void
+    public function testRenderKeepsOnlyFatalErrorReportingWhenFlagIsTrue(): void
     {
         $this->writeView('reporting');
         $this->writeCachedFile(
@@ -532,7 +532,7 @@ class LumiViewRenderTest extends TestCase
 
         $render = $this->createRender();
 
-        $previous = \error_reporting();
+        $previous = \error_reporting(\E_ALL);
 
         try {
             $output = $render->render(
@@ -541,8 +541,37 @@ class LumiViewRenderTest extends TestCase
                 ),
             );
 
-            self::assertSame('0', $output);
-            self::assertSame($previous, \error_reporting());
+            self::assertSame(
+                (string) (\E_ERROR | \E_PARSE | \E_CORE_ERROR | \E_COMPILE_ERROR | \E_USER_ERROR | \E_RECOVERABLE_ERROR),
+                $output,
+            );
+
+            self::assertSame(\E_ALL, \error_reporting());
+        } finally {
+            \error_reporting($previous);
+        }
+    }
+
+    public function testRenderDoesNotTurnOnFatalErrorsTheCallerTurnedOff(): void
+    {
+        $this->writeView('reporting');
+        $this->writeCachedFile(
+            'reporting',
+            '<?php echo (string) \error_reporting(); ?>',
+        );
+
+        $render = $this->createRender();
+
+        $previous = \error_reporting(\E_ERROR | \E_WARNING);
+
+        try {
+            $output = $render->render(
+                view: new View(
+                    name: 'reporting',
+                ),
+            );
+
+            self::assertSame((string) \E_ERROR, $output);
         } finally {
             \error_reporting($previous);
         }

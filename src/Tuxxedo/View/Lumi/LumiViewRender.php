@@ -20,6 +20,8 @@ use Tuxxedo\View\ViewInterface;
 
 class LumiViewRender implements LumiViewRenderInterface
 {
+    private const int FATAL_ERRORS = \E_ERROR | \E_PARSE | \E_CORE_ERROR | \E_COMPILE_ERROR | \E_USER_ERROR | \E_RECOVERABLE_ERROR;
+
     /**
      * @var \Closure(string, mixed[]): string
      */
@@ -39,7 +41,7 @@ class LumiViewRender implements LumiViewRenderInterface
 
                 \ob_start();
 
-                $__lumiErrorReporting = \error_reporting(0);
+                $__lumiErrorReporting = \error_reporting(\error_reporting() & self::FATAL_ERRORS);
 
                 try {
                     require $__lumiViewFileName;
