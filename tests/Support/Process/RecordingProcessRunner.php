@@ -51,6 +51,8 @@ class RecordingProcessRunner implements ProcessRunnerInterface
 
     public function run(
         ProcessCommandInterface $command,
+        ?\Closure $onStdout = null,
+        ?\Closure $onStderr = null,
     ): ProcessResultInterface {
         $this->commands[] = $command;
 
@@ -63,6 +65,8 @@ class RecordingProcessRunner implements ProcessRunnerInterface
 
     public function start(
         ProcessCommandInterface $command,
+        ?\Closure $onStdout = null,
+        ?\Closure $onStderr = null,
     ): ProcessHandleInterface {
         throw new \LogicException('RecordingProcessRunner: start() not implemented');
     }

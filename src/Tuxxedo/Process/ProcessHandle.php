@@ -43,12 +43,16 @@ class ProcessHandle implements ProcessHandleInterface
     /**
      * @param resource $process
      * @param array{1?: resource, 2?: resource} $pipes
+     * @param (\Closure(string $chunk): mixed)|null $onStdout
+     * @param (\Closure(string $chunk): mixed)|null $onStderr
      */
     public function __construct(
         $process,
         array $pipes,
         private readonly ProcessCommandInterface $command,
         private readonly ?string $stdinFile = null,
+        private readonly ?\Closure $onStdout = null,
+        private readonly ?\Closure $onStderr = null,
     ) {
         $this->process = $process;
         $this->pipes = $pipes;
@@ -183,9 +187,17 @@ class ProcessHandle implements ProcessHandleInterface
                 continue;
             }
 
-            if (isset($this->pipes[1]) && $stream === $this->pipes[1]) {
+            $fd = isset($this->pipes[1]) && $stream === $this->pipes[1]
+                ? 1
+                : 2;
+
+            if ($this->dispatchChunk($fd, $data)) {
+                continue;
+            }
+
+            if ($fd === 1) {
                 $this->stdout .= $data;
-            } elseif (isset($this->pipes[2]) && $stream === $this->pipes[2]) {
+            } else {
                 $this->stderr .= $data;
             }
 
@@ -204,6 +216,23 @@ class ProcessHandle implements ProcessHandleInterface
                 );
             }
         }
+    }
+
+    private function dispatchChunk(
+        int $fd,
+        string $data,
+    ): bool {
+        $callback = $fd === 1
+            ? $this->onStdout
+            : $this->onStderr;
+
+        if ($callback === null) {
+            return false;
+        }
+
+        $callback($data);
+
+        return true;
     }
 
     private function captureExitIfSettled(): void
@@ -242,6 +271,10 @@ class ProcessHandle implements ProcessHandleInterface
 
                 if ($data === false || $data === '') {
                     break;
+                }
+
+                if ($this->dispatchChunk($fd, $data)) {
+                    continue;
                 }
 
                 if ($fd === 1) {

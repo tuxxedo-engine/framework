@@ -22,6 +22,8 @@ class ProcessRunnerIntegrationTest extends TestCase
 {
     /**
      * @param array<string, string>|null $environment
+     * @param (\Closure(string $chunk): mixed)|null $onStdout
+     * @param (\Closure(string $chunk): mixed)|null $onStderr
      */
     private function runPhp(
         string $script,
@@ -30,6 +32,8 @@ class ProcessRunnerIntegrationTest extends TestCase
         ?int $maxOutputBytes = null,
         ?string $workingDirectory = null,
         ?array $environment = null,
+        ?\Closure $onStdout = null,
+        ?\Closure $onStderr = null,
     ): \Tuxxedo\Process\ProcessResultInterface {
         $command = new ProcessCommand(
             binary: \PHP_BINARY,
@@ -44,7 +48,11 @@ class ProcessRunnerIntegrationTest extends TestCase
             maxOutputBytes: $maxOutputBytes,
         );
 
-        return (new ProcessRunner())->run($command);
+        return (new ProcessRunner())->run(
+            command: $command,
+            onStdout: $onStdout,
+            onStderr: $onStderr,
+        );
     }
 
     public function testRunCapturesStdout(): void
@@ -203,6 +211,54 @@ class ProcessRunnerIntegrationTest extends TestCase
         );
 
         self::assertSame('no-stdin', $result->stdout);
+        self::assertSame(0, $result->exitCode);
+    }
+
+    public function testRunStreamsStdoutToCallbackInsteadOfBuffering(): void
+    {
+        $chunks = [];
+
+        $result = $this->runPhp(
+            script: "echo 'first'; fwrite(STDOUT, 'second');",
+            onStdout: static function (string $chunk) use (&$chunks): void {
+                $chunks[] = $chunk;
+            },
+        );
+
+        self::assertSame('firstsecond', \join('', $chunks));
+        self::assertSame('', $result->stdout);
+        self::assertSame(0, $result->exitCode);
+    }
+
+    public function testRunStreamsStderrToItsOwnCallback(): void
+    {
+        $chunks = [];
+
+        $result = $this->runPhp(
+            script: "echo 'out'; fwrite(STDERR, 'oops');",
+            onStderr: static function (string $chunk) use (&$chunks): void {
+                $chunks[] = $chunk;
+            },
+        );
+
+        self::assertSame('oops', \join('', $chunks));
+        self::assertSame('', $result->stderr);
+        self::assertSame('out', $result->stdout);
+    }
+
+    public function testStreamedOutputDoesNotCountTowardsMaxOutputBytes(): void
+    {
+        $bytes = 0;
+
+        $result = $this->runPhp(
+            script: "echo str_repeat('x', 10000);",
+            maxOutputBytes: 100,
+            onStdout: static function (string $chunk) use (&$bytes): void {
+                $bytes += \strlen($chunk);
+            },
+        );
+
+        self::assertSame(10000, $bytes);
         self::assertSame(0, $result->exitCode);
     }
 }

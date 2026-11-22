@@ -215,4 +215,33 @@ class ProcessHandleIntegrationTest extends TestCase
         self::assertSame('', $result->stdout);
         self::assertSame('', $result->stderr);
     }
+
+    public function testStartStreamsOutputWhileRunning(): void
+    {
+        $chunks = [];
+
+        $handle = $this->runner()->start(
+            command: new ProcessCommand(
+                binary: \PHP_BINARY,
+                arguments: [
+                    '-r',
+                    "echo 'early'; sleep(5);",
+                ],
+            ),
+            onStdout: static function (string $chunk) use (&$chunks): void {
+                $chunks[] = $chunk;
+            },
+        );
+
+        $deadline = \microtime(true) + 3;
+
+        while ($chunks === [] && \microtime(true) < $deadline) {
+            $handle->poll();
+        }
+
+        self::assertSame('early', \join('', $chunks));
+        self::assertTrue($handle->isRunning);
+
+        $handle->terminate();
+    }
 }

@@ -17,12 +17,20 @@ class ProcessRunner implements ProcessRunnerInterface
 {
     public function run(
         ProcessCommandInterface $command,
+        ?\Closure $onStdout = null,
+        ?\Closure $onStderr = null,
     ): ProcessResultInterface {
-        return $this->start($command)->wait();
+        return $this->start(
+            command: $command,
+            onStdout: $onStdout,
+            onStderr: $onStderr,
+        )->wait();
     }
 
     public function start(
         ProcessCommandInterface $command,
+        ?\Closure $onStdout = null,
+        ?\Closure $onStderr = null,
     ): ProcessHandleInterface {
         $stdinFile = self::materializeStdin($command->stdin);
 
@@ -76,6 +84,8 @@ class ProcessRunner implements ProcessRunnerInterface
             pipes: $pipes,
             command: $command,
             stdinFile: $stdinFile,
+            onStdout: $onStdout,
+            onStderr: $onStderr,
         );
     }
 

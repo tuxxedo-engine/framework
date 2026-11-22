@@ -20,16 +20,26 @@ use Tuxxedo\Container\Lifecycle;
 interface ProcessRunnerInterface
 {
     /**
+     * @param (\Closure(string $chunk): mixed)|null $onStdout
+     * @param (\Closure(string $chunk): mixed)|null $onStderr
+     *
      * @throws ProcessException
      */
     public function run(
         ProcessCommandInterface $command,
+        ?\Closure $onStdout = null,
+        ?\Closure $onStderr = null,
     ): ProcessResultInterface;
 
     /**
+     * @param (\Closure(string $chunk): mixed)|null $onStdout
+     * @param (\Closure(string $chunk): mixed)|null $onStderr
+     *
      * @throws ProcessException
      */
     public function start(
         ProcessCommandInterface $command,
+        ?\Closure $onStdout = null,
+        ?\Closure $onStderr = null,
     ): ProcessHandleInterface;
 }
