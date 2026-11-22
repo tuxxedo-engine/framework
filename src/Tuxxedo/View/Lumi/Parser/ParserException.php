@@ -56,6 +56,45 @@ class ParserException extends LumiException
         );
     }
 
+    public static function fromUnterminatedIf(
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s has no matching %s',
+                self::formatLocation($line),
+                self::formatQuoted('if'),
+                self::formatQuoted('endif'),
+            ),
+        );
+    }
+
+    public static function fromElseIfAfterElse(
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s after %s',
+                self::formatLocation($line),
+                self::formatQuoted('elseif'),
+                self::formatQuoted('else'),
+            ),
+        );
+    }
+
+    public static function fromDuplicateElse(
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s has more than one %s',
+                self::formatLocation($line),
+                self::formatQuoted('if'),
+                self::formatQuoted('else'),
+            ),
+        );
+    }
+
     public static function fromUnterminatedDoWhile(
         int $line,
     ): self {

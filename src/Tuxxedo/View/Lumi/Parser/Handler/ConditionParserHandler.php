@@ -37,7 +37,7 @@ class ConditionParserHandler implements ParserHandlerInterface
         ParserInterface $parser,
         TokenStreamInterface $stream,
     ): array {
-        $stream->consume();
+        $opener = $stream->expect(IfToken::class);
 
         if ($stream->currentIs(EndToken::class)) {
             throw ParserException::fromEmptyExpression(
@@ -116,6 +116,12 @@ class ConditionParserHandler implements ParserHandlerInterface
                     continue;
                 }
 
+                if ($parsingElse) {
+                    throw ParserException::fromElseIfAfterElse(
+                        line: $stream->current()->line,
+                    );
+                }
+
                 $stream->consume();
 
                 $branchTokens = [];
@@ -139,11 +145,14 @@ class ConditionParserHandler implements ParserHandlerInterface
                 $branchDepth = 0;
 
                 while (
-                    $branchDepth > 0 ||
+                    !$stream->eof() &&
                     (
-                        !$stream->currentIs(ElseIfToken::class) &&
-                        !$stream->currentIs(ElseToken::class) &&
-                        !$stream->currentIs(EndIfToken::class)
+                        $branchDepth > 0 ||
+                        (
+                            !$stream->currentIs(ElseIfToken::class) &&
+                            !$stream->currentIs(ElseToken::class) &&
+                            !$stream->currentIs(EndIfToken::class)
+                        )
                     )
                 ) {
                     if ($stream->currentIs(IfToken::class)) {
@@ -182,6 +191,12 @@ class ConditionParserHandler implements ParserHandlerInterface
                     continue;
                 }
 
+                if ($parsingElse) {
+                    throw ParserException::fromDuplicateElse(
+                        line: $stream->current()->line,
+                    );
+                }
+
                 $stream->expect(ElseToken::class);
 
                 $parsingElse = true;
@@ -196,6 +211,12 @@ class ConditionParserHandler implements ParserHandlerInterface
             }
 
             $stream->consume();
+        }
+
+        if ($depth > 0) {
+            throw ParserException::fromUnterminatedIf(
+                line: $opener->line,
+            );
         }
 
         if (\sizeof($bodyTokens) > 0) {

@@ -1177,4 +1177,194 @@ class ConditionParserHandlerTest extends TestCase
             expectedText: 'tail',
         );
     }
+
+    public function testThrowsOnUnterminatedIf(): void
+    {
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 1: "if" has no matching "endif"');
+
+        $this->handler->parse(
+            parser: $this->nestingParser(),
+            stream: new TokenStream(
+                tokens: [
+                    ...$this->header(
+                        tokenClassName: IfToken::class,
+                        condition: 'a',
+                        line: 1,
+                    ),
+                    $this->text(
+                        text: 'body',
+                        line: 2,
+                    ),
+                ],
+            ),
+        );
+    }
+
+    public function testThrowsOnUnterminatedIfWithElseIfBranch(): void
+    {
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 1: "if" has no matching "endif"');
+
+        $this->handler->parse(
+            parser: $this->nestingParser(),
+            stream: new TokenStream(
+                tokens: [
+                    ...$this->header(
+                        tokenClassName: IfToken::class,
+                        condition: 'a',
+                        line: 1,
+                    ),
+                    $this->text(
+                        text: 'body',
+                        line: 2,
+                    ),
+                    ...$this->header(
+                        tokenClassName: ElseIfToken::class,
+                        condition: 'b',
+                        line: 3,
+                    ),
+                    $this->text(
+                        text: 'branch',
+                        line: 4,
+                    ),
+                ],
+            ),
+        );
+    }
+
+    public function testThrowsOnUnterminatedIfWithElseBranch(): void
+    {
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 1: "if" has no matching "endif"');
+
+        $this->handler->parse(
+            parser: $this->nestingParser(),
+            stream: new TokenStream(
+                tokens: [
+                    ...$this->header(
+                        tokenClassName: IfToken::class,
+                        condition: 'a',
+                        line: 1,
+                    ),
+                    $this->text(
+                        text: 'body',
+                        line: 2,
+                    ),
+                    new ElseToken(
+                        line: 3,
+                    ),
+                    $this->text(
+                        text: 'else',
+                        line: 4,
+                    ),
+                ],
+            ),
+        );
+    }
+
+    public function testThrowsOnUnterminatedOuterIfAroundNestedIf(): void
+    {
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 1: "if" has no matching "endif"');
+
+        $this->handler->parse(
+            parser: $this->nestingParser(),
+            stream: new TokenStream(
+                tokens: [
+                    ...$this->header(
+                        tokenClassName: IfToken::class,
+                        condition: 'a',
+                        line: 1,
+                    ),
+                    ...$this->header(
+                        tokenClassName: IfToken::class,
+                        condition: 'b',
+                        line: 2,
+                    ),
+                    $this->text(
+                        text: 'inner',
+                        line: 3,
+                    ),
+                    new EndIfToken(
+                        line: 4,
+                    ),
+                ],
+            ),
+        );
+    }
+
+    public function testThrowsOnElseIfAfterElse(): void
+    {
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 4: "elseif" after "else"');
+
+        $this->handler->parse(
+            parser: $this->nestingParser(),
+            stream: new TokenStream(
+                tokens: [
+                    ...$this->header(
+                        tokenClassName: IfToken::class,
+                        condition: 'a',
+                        line: 1,
+                    ),
+                    new ElseToken(
+                        line: 2,
+                    ),
+                    $this->text(
+                        text: 'x',
+                        line: 3,
+                    ),
+                    ...$this->header(
+                        tokenClassName: ElseIfToken::class,
+                        condition: 'b',
+                        line: 4,
+                    ),
+                    $this->text(
+                        text: 'y',
+                        line: 5,
+                    ),
+                    new EndIfToken(
+                        line: 6,
+                    ),
+                ],
+            ),
+        );
+    }
+
+    public function testThrowsOnSecondElse(): void
+    {
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 4: "if" has more than one "else"');
+
+        $this->handler->parse(
+            parser: $this->nestingParser(),
+            stream: new TokenStream(
+                tokens: [
+                    ...$this->header(
+                        tokenClassName: IfToken::class,
+                        condition: 'a',
+                        line: 1,
+                    ),
+                    new ElseToken(
+                        line: 2,
+                    ),
+                    $this->text(
+                        text: 'x',
+                        line: 3,
+                    ),
+                    new ElseToken(
+                        line: 4,
+                    ),
+                    $this->text(
+                        text: 'y',
+                        line: 5,
+                    ),
+                    new EndIfToken(
+                        line: 6,
+                    ),
+                ],
+            ),
+        );
+    }
 }
