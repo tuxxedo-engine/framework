@@ -15,7 +15,6 @@ namespace Unit\View\Lumi\Parser\Handler;
 
 use PHPUnit\Framework\TestCase;
 use Support\View\Lumi\Parser\NodeAssertionsTrait;
-use Tuxxedo\View\Lumi\Lexer\LexerException;
 use Tuxxedo\View\Lumi\Lexer\TokenStream;
 use Tuxxedo\View\Lumi\Parser\Handler\DoWhileParserHandler;
 use Tuxxedo\View\Lumi\Parser\Handler\TextParserHandler;
@@ -467,7 +466,8 @@ class WhileParserHandlerTest extends TestCase
 
     public function testThrowsOnUnterminatedOuterWhileLoopAroundNestedLoop(): void
     {
-        self::expectException(LexerException::class);
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 1: "while" has no matching "endwhile"');
 
         $this->handler->parse(
             parser: $this->nestingParser(),
@@ -491,7 +491,8 @@ class WhileParserHandlerTest extends TestCase
 
     public function testThrowsOnUnclosedDoInsideWhile(): void
     {
-        self::expectException(LexerException::class);
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 2: "do" has no matching "while"');
 
         $this->handler->parse(
             parser: $this->nestingParser(),
@@ -514,7 +515,8 @@ class WhileParserHandlerTest extends TestCase
 
     public function testThrowsOnUnterminatedWhileLoop(): void
     {
-        self::expectException(LexerException::class);
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 1: "while" has no matching "endwhile"');
 
         $this->handler->parse(
             parser: $this->nestingParser(),

@@ -56,6 +56,32 @@ class ParserException extends LumiException
         );
     }
 
+    public static function fromUnterminatedDoWhile(
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s has no matching %s',
+                self::formatLocation($line),
+                self::formatQuoted('do'),
+                self::formatQuoted('while'),
+            ),
+        );
+    }
+
+    public static function fromUnterminatedWhile(
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s has no matching %s',
+                self::formatLocation($line),
+                self::formatQuoted('while'),
+                self::formatQuoted('endwhile'),
+            ),
+        );
+    }
+
     public static function fromNodeStreamEof(): self
     {
         return new self(
