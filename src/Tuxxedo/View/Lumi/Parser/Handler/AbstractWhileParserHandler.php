@@ -148,8 +148,9 @@ abstract class AbstractWhileParserHandler implements ParserHandlerInterface
                 $top = \array_pop($open);
 
                 if ($top === null) {
-                    $this->deadEnd ??= ParserException::fromUnexpectedToken(
-                        tokenName: $token::syntax(),
+                    $this->deadEnd ??= ParserException::fromUnmatchedClosingTag(
+                        tag: $token::syntax(),
+                        opener: WhileToken::syntax(),
                         line: $token->line,
                     );
 

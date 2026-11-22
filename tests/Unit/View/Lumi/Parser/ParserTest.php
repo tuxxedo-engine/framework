@@ -21,6 +21,7 @@ use Fixture\View\Lumi\Parser\Parser\FooNode;
 use Fixture\View\Lumi\Parser\Parser\FooToken;
 use Fixture\View\Lumi\Parser\Parser\MultiNodeHandler;
 use Fixture\View\Lumi\Parser\Parser\NestingDepthRecordingHandler;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\View\Lumi\Lexer\TokenStream;
 use Tuxxedo\View\Lumi\Parser\Expression\ExpressionParser;
@@ -28,10 +29,16 @@ use Tuxxedo\View\Lumi\Parser\Handler\ParserHandlerInterface;
 use Tuxxedo\View\Lumi\Parser\Parser;
 use Tuxxedo\View\Lumi\Parser\ParserException;
 use Tuxxedo\View\Lumi\Parser\ParserState;
+use Tuxxedo\View\Lumi\Syntax\Token\ElseIfToken;
+use Tuxxedo\View\Lumi\Syntax\Token\ElseToken;
 use Tuxxedo\View\Lumi\Syntax\Token\EndBlockToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EndForEachToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EndForToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EndIfToken;
 use Tuxxedo\View\Lumi\Syntax\Token\EndToken;
 use Tuxxedo\View\Lumi\Syntax\Token\EndWhileToken;
 use Tuxxedo\View\Lumi\Syntax\Token\IdentifierToken;
+use Tuxxedo\View\Lumi\Syntax\Token\TokenInterface;
 use Tuxxedo\View\Lumi\Syntax\Token\WhileToken;
 
 class ParserTest extends TestCase
@@ -303,5 +310,79 @@ class ParserTest extends TestCase
 
         self::assertSame(0, $parser->state->loopDepth);
         self::assertSame(0, $parser->state->nestingDepth);
+    }
+
+    /**
+     * @return \Generator<string, array{0: TokenInterface, 1: string}>
+     */
+    public static function unmatchedClosingTagDataProvider(): \Generator
+    {
+        yield 'endwhile' => [
+            new EndWhileToken(
+                line: 2,
+            ),
+            'Syntax error on line 2: "endwhile" without an open "while"',
+        ];
+
+        yield 'endif' => [
+            new EndIfToken(
+                line: 2,
+            ),
+            'Syntax error on line 2: "endif" without an open "if"',
+        ];
+
+        yield 'else' => [
+            new ElseToken(
+                line: 2,
+            ),
+            'Syntax error on line 2: "else" without an open "if"',
+        ];
+
+        yield 'elseif' => [
+            new ElseIfToken(
+                line: 2,
+            ),
+            'Syntax error on line 2: "elseif" without an open "if"',
+        ];
+
+        yield 'endfor' => [
+            new EndForToken(
+                line: 2,
+            ),
+            'Syntax error on line 2: "endfor" without an open "for"',
+        ];
+
+        yield 'endforeach' => [
+            new EndForEachToken(
+                line: 2,
+            ),
+            'Syntax error on line 2: "endforeach" without an open "foreach"',
+        ];
+
+        yield 'endblock' => [
+            new EndBlockToken(
+                line: 2,
+            ),
+            'Syntax error on line 2: "endblock" without an open "block"',
+        ];
+    }
+
+    #[DataProvider('unmatchedClosingTagDataProvider')]
+    public function testUnmatchedClosingTagNamesItsOpener(
+        TokenInterface $token,
+        string $expectedMessage,
+    ): void {
+        $parser = Parser::createWithoutDefaultHandlers();
+
+        $this->expectException(ParserException::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        $parser->parse(
+            stream: new TokenStream(
+                tokens: [
+                    $token,
+                ],
+            ),
+        );
     }
 }

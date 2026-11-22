@@ -35,6 +35,7 @@ use Tuxxedo\View\Lumi\Parser\Handler\TextParserHandler;
 use Tuxxedo\View\Lumi\Parser\Handler\VoidParserHandler;
 use Tuxxedo\View\Lumi\Parser\Handler\WhileParserHandler;
 use Tuxxedo\View\Lumi\Parser\Handler\YieldParserHandler;
+use Tuxxedo\View\Lumi\Syntax\Token\ClosingTokenInterface;
 use Tuxxedo\View\Lumi\Syntax\Token\ElseIfToken;
 use Tuxxedo\View\Lumi\Syntax\Token\ElseToken;
 use Tuxxedo\View\Lumi\Syntax\Token\EndBlockToken;
@@ -165,6 +166,14 @@ class Parser implements ParserInterface
             $token = $stream->current();
 
             if (!\array_key_exists($token::class, $this->handlers)) {
+                if ($token instanceof ClosingTokenInterface) {
+                    throw ParserException::fromUnmatchedClosingTag(
+                        tag: $token::syntax(),
+                        opener: $token::opener(),
+                        line: $token->line,
+                    );
+                }
+
                 throw ParserException::fromUnexpectedToken(
                     tokenName: $token::syntax(),
                     line: $token->line,

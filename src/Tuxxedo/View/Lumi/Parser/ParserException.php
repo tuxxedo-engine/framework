@@ -32,6 +32,21 @@ class ParserException extends LumiException
         );
     }
 
+    public static function fromUnmatchedClosingTag(
+        string $tag,
+        string $opener,
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s without an open %s',
+                self::formatLocation($line),
+                self::formatQuoted($tag),
+                self::formatQuoted($opener),
+            ),
+        );
+    }
+
     /**
      * @param string[] $expectedTokenNames
      */

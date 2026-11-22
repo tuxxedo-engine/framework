@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\View\Lumi\Syntax\Token;
 
-readonly class EndBlockToken extends AbstractToken
+readonly class EndBlockToken extends AbstractToken implements ClosingTokenInterface
 {
     public null $op1;
     public null $op2;
@@ -23,5 +23,10 @@ readonly class EndBlockToken extends AbstractToken
     ) {
         $this->op1 = null;
         $this->op2 = null;
+    }
+
+    public static function opener(): string
+    {
+        return 'block';
     }
 }
