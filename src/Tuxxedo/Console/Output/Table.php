@@ -33,7 +33,11 @@ class Table implements TableInterface
     public function render(
         OutputInterface $output,
     ): void {
-        $widths = $this->computeColumnWidths();
+        $widths = $this->fitColumnWidths(
+            widths: $this->computeColumnWidths(),
+            output: $output,
+        );
+
         $chars = $this->characters ?? ($output->isInteractive ? TableCharacterSet::unicode() : TableCharacterSet::ascii());
 
         $this->writeBorder(
@@ -92,16 +96,68 @@ class Table implements TableInterface
         $widths = [];
 
         foreach ($this->headers as $index => $header) {
-            $widths[$index] = \strlen(self::cellValue($header));
+            $widths[$index] = \mb_strwidth(self::cellValue($header));
         }
 
         foreach ($this->rows as $row) {
             foreach ($row as $index => $cell) {
-                $widths[$index] = \max($widths[$index] ?? 0, \strlen(self::cellValue($cell)));
+                $widths[$index] = \max($widths[$index] ?? 0, \mb_strwidth(self::cellValue($cell)));
             }
         }
 
         return \array_values($widths);
+    }
+
+    /**
+     * @param list<int> $widths
+     * @return list<int>
+     */
+    private function fitColumnWidths(
+        array $widths,
+        OutputInterface $output,
+    ): array {
+        $size = $output->isInteractive
+            ? $output->terminalSize()
+            : null;
+
+        if ($size === null || $widths === []) {
+            return $widths;
+        }
+
+        $available = $size->columns - (3 * \sizeof($widths)) - 1;
+
+        if (\array_sum($widths) <= $available) {
+            return $widths;
+        }
+
+        $low = 1;
+        $high = \max($widths);
+
+        while ($low < $high) {
+            $cap = \intdiv($low + $high + 1, 2);
+
+            if (self::cappedWidth(widths: $widths, cap: $cap) <= $available) {
+                $low = $cap;
+            } else {
+                $high = $cap - 1;
+            }
+        }
+
+        $spare = $available - self::cappedWidth(widths: $widths, cap: $low);
+        $fitted = [];
+
+        foreach ($widths as $width) {
+            $columnWidth = \min($width, $low);
+
+            if ($width > $low && $spare > 0) {
+                $columnWidth++;
+                $spare--;
+            }
+
+            $fitted[] = $columnWidth;
+        }
+
+        return $fitted;
     }
 
     /**
@@ -149,14 +205,14 @@ class Table implements TableInterface
             );
 
             $cell = $cells[$index] ?? '';
-            $value = self::cellValue($cell);
+            $value = \mb_strimwidth(self::cellValue($cell), 0, $width);
             $cellStyle = $cell instanceof StyledCell
                 ? $cell->style
                 : $rowStyle;
 
             $this->writeStyled(
                 output: $output,
-                bytes: ' ' . \str_pad($value, $width) . ' ',
+                bytes: ' ' . $value . \str_repeat(' ', $width - \mb_strwidth($value)) . ' ',
                 style: $cellStyle,
             );
         }
@@ -182,6 +238,22 @@ class Table implements TableInterface
         }
 
         $output->styled($bytes, $style);
+    }
+
+    /**
+     * @param list<int> $widths
+     */
+    private static function cappedWidth(
+        array $widths,
+        int $cap,
+    ): int {
+        $total = 0;
+
+        foreach ($widths as $width) {
+            $total += \min($width, $cap);
+        }
+
+        return $total;
     }
 
     private static function cellValue(

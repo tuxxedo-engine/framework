@@ -22,6 +22,7 @@ use Tuxxedo\Console\Output\Style\Style;
 use Tuxxedo\Console\Output\StyledCell;
 use Tuxxedo\Console\Output\Table;
 use Tuxxedo\Console\Output\TableCharacterSet;
+use Tuxxedo\Console\Terminal\TerminalSize;
 
 class TableTest extends TestCase
 {
@@ -340,6 +341,245 @@ class TableTest extends TestCase
 
         self::assertStringNotContainsString(
             '+---+',
+            $stream->bytes,
+        );
+    }
+
+    public function testMultibyteCellsAlignByDisplayWidth(): void
+    {
+        $stream = new BufferedOutputStream();
+        $output = new StreamOutput(
+            stream: $stream,
+            decorationMode: DecorationMode::NEVER,
+        );
+
+        $table = new Table(
+            headers: [
+                'abc',
+            ],
+            rows: [
+                [
+                    'æø',
+                ],
+                [
+                    '日本',
+                ],
+            ],
+            characters: TableCharacterSet::ascii(),
+        );
+
+        $table->render($output);
+
+        $expected = "+------+" . \PHP_EOL
+            . "| abc  |" . \PHP_EOL
+            . "+------+" . \PHP_EOL
+            . "| æø   |" . \PHP_EOL
+            . "| 日本 |" . \PHP_EOL
+            . "+------+" . \PHP_EOL;
+
+        self::assertSame($expected, $stream->bytes);
+    }
+
+    public function testShrinksTheWidestColumnToFitTheTerminal(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+            terminalSize: new TerminalSize(
+                columns: 20,
+                rows: 10,
+            ),
+        );
+
+        $output = new StreamOutput(
+            stream: $stream,
+            decorationMode: DecorationMode::NEVER,
+        );
+
+        $table = new Table(
+            headers: [
+                'id',
+                'description',
+            ],
+            rows: [
+                [
+                    '1',
+                    'a very long description',
+                ],
+            ],
+            characters: TableCharacterSet::ascii(),
+        );
+
+        $table->render($output);
+
+        $expected = "+----+-------------+" . \PHP_EOL
+            . "| id | description |" . \PHP_EOL
+            . "+----+-------------+" . \PHP_EOL
+            . "| 1  | a very long |" . \PHP_EOL
+            . "+----+-------------+" . \PHP_EOL;
+
+        self::assertSame($expected, $stream->bytes);
+    }
+
+    public function testKeepsWidthsWhenTheTableFitsTheTerminal(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+            terminalSize: new TerminalSize(
+                columns: 80,
+                rows: 10,
+            ),
+        );
+
+        $output = new StreamOutput(
+            stream: $stream,
+            decorationMode: DecorationMode::NEVER,
+        );
+
+        $table = new Table(
+            headers: [],
+            rows: [
+                [
+                    'a very long cell',
+                ],
+            ],
+            characters: TableCharacterSet::ascii(),
+        );
+
+        $table->render($output);
+
+        self::assertStringContainsString(
+            '| a very long cell |',
+            $stream->bytes,
+        );
+    }
+
+    public function testShrinksEqualColumnsEvenlyAndGivesSpareWidthToTheFirst(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+            terminalSize: new TerminalSize(
+                columns: 16,
+                rows: 10,
+            ),
+        );
+
+        $output = new StreamOutput(
+            stream: $stream,
+            decorationMode: DecorationMode::NEVER,
+        );
+
+        $table = new Table(
+            headers: [],
+            rows: [
+                [
+                    'abcdefghij',
+                    'klmnopqrst',
+                ],
+            ],
+            characters: TableCharacterSet::ascii(),
+        );
+
+        $table->render($output);
+
+        $expected = "+-------+------+" . \PHP_EOL
+            . "| abcde | klmn |" . \PHP_EOL
+            . "+-------+------+" . \PHP_EOL;
+
+        self::assertSame($expected, $stream->bytes);
+    }
+
+    public function testKeepsOneCharacterPerColumnWhenTheTerminalIsTooNarrow(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+            terminalSize: new TerminalSize(
+                columns: 5,
+                rows: 10,
+            ),
+        );
+
+        $output = new StreamOutput(
+            stream: $stream,
+            decorationMode: DecorationMode::NEVER,
+        );
+
+        $table = new Table(
+            headers: [],
+            rows: [
+                [
+                    'abc',
+                    '日本',
+                ],
+            ],
+            characters: TableCharacterSet::ascii(),
+        );
+
+        $table->render($output);
+
+        $expected = "+---+---+" . \PHP_EOL
+            . "| a |   |" . \PHP_EOL
+            . "+---+---+" . \PHP_EOL;
+
+        self::assertSame($expected, $stream->bytes);
+    }
+
+    public function testDoesNotShrinkNonInteractiveOutput(): void
+    {
+        $stream = new BufferedOutputStream(
+            terminalSize: new TerminalSize(
+                columns: 10,
+                rows: 10,
+            ),
+        );
+
+        $output = new StreamOutput(
+            stream: $stream,
+            decorationMode: DecorationMode::NEVER,
+        );
+
+        $table = new Table(
+            headers: [],
+            rows: [
+                [
+                    'a very long cell',
+                ],
+            ],
+            characters: TableCharacterSet::ascii(),
+        );
+
+        $table->render($output);
+
+        self::assertStringContainsString(
+            '| a very long cell |',
+            $stream->bytes,
+        );
+    }
+
+    public function testDoesNotShrinkWithoutTerminalSize(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+        );
+
+        $output = new StreamOutput(
+            stream: $stream,
+            decorationMode: DecorationMode::NEVER,
+        );
+
+        $table = new Table(
+            headers: [],
+            rows: [
+                [
+                    'a very long cell',
+                ],
+            ],
+            characters: TableCharacterSet::ascii(),
+        );
+
+        $table->render($output);
+
+        self::assertStringContainsString(
+            '| a very long cell |',
             $stream->bytes,
         );
     }
