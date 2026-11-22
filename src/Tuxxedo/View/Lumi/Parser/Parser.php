@@ -173,12 +173,14 @@ class Parser implements ParserInterface
 
             $this->state->enterNesting();
 
-            $nodes = \array_merge(
-                $nodes,
-                $this->handlers[$token::class]->parse($this, $stream),
-            );
-
-            $this->state->leaveNesting();
+            try {
+                $nodes = \array_merge(
+                    $nodes,
+                    $this->handlers[$token::class]->parse($this, $stream),
+                );
+            } finally {
+                $this->state->leaveNesting();
+            }
         }
 
         return new NodeStream(

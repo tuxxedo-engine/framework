@@ -105,6 +105,23 @@ class LexerStateTest extends TestCase
         );
     }
 
+    public function testResetClearsAnOpenCapture(): void
+    {
+        $state = new LexerState();
+
+        $state->beginCapture(
+            $this->capture(
+                line: 1,
+            ),
+        );
+
+        $state->appendCapture('text');
+        $state->reset();
+
+        self::assertNull($state->capture);
+        self::assertSame('', $state->captureBuffer);
+    }
+
     private function capture(
         int $line,
     ): TextCapture {

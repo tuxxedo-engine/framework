@@ -28,6 +28,7 @@ use Tuxxedo\View\Lumi\Syntax\Node\NodeInterface;
 use Tuxxedo\View\Lumi\Syntax\Node\TextNode;
 use Tuxxedo\View\Lumi\Syntax\Node\WhileNode;
 use Tuxxedo\View\Lumi\Syntax\Token\DoToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EndBlockToken;
 use Tuxxedo\View\Lumi\Syntax\Token\EndToken;
 use Tuxxedo\View\Lumi\Syntax\Token\EndWhileToken;
 use Tuxxedo\View\Lumi\Syntax\Token\IdentifierToken;
@@ -800,6 +801,46 @@ class DoWhileParserHandlerTest extends TestCase
                 ],
             ),
         );
+    }
+
+    public function testLoopDepthUnwindsWhenTheBodyThrows(): void
+    {
+        $parser = Parser::createWithoutDefaultHandlers(
+            handlers: [
+                new TextParserHandler(),
+            ],
+        );
+
+        try {
+            $this->handler->parse(
+                parser: $parser,
+                stream: new TokenStream(
+                    tokens: [
+                        new DoToken(
+                            line: 1,
+                        ),
+                        new EndBlockToken(
+                            line: 2,
+                        ),
+                        new WhileToken(
+                            line: 3,
+                        ),
+                        new IdentifierToken(
+                            line: 3,
+                            op1: 'a',
+                        ),
+                        new EndToken(
+                            line: 3,
+                        ),
+                    ],
+                ),
+            );
+
+            self::fail('A stray endblock must throw');
+        } catch (ParserException) {
+        }
+
+        self::assertSame(0, $parser->state->loopDepth);
     }
 
     /**

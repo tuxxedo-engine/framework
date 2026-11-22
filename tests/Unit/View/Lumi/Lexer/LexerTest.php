@@ -421,6 +421,28 @@ class LexerTest extends TestCase
         Lexer::createWithDefaultHandlers()->tokenizeByString("{% lumi php5 %}\necho 1;\n{% endlumi %}");
     }
 
+    public function testLexerStartsCleanAfterAFailedCapture(): void
+    {
+        $lexer = Lexer::createWithDefaultHandlers();
+
+        try {
+            $lexer->tokenizeByString('{% raw %}a');
+
+            self::fail('An unterminated raw tag must throw');
+        } catch (LexerException) {
+        }
+
+        $stream = $lexer->tokenizeByString('b');
+
+        self::assertCount(1, $stream->tokens);
+
+        $this->assertTextToken(
+            token: $stream->tokens[0],
+            expectedLine: 1,
+            expectedOp1: 'b',
+        );
+    }
+
     public function testNonEndSequenceMatchInsideRawBlockIsTreatedAsRawText(): void
     {
         $lexer = Lexer::createWithoutDefaultHandlers(

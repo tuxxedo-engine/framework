@@ -65,7 +65,6 @@ abstract class AbstractForParserHandler implements ParserHandlerInterface
         }
 
         $stream->expect(EndToken::class);
-        $parser->state->enterLoop();
 
         if (\sizeof($expressionTokens) === 0) {
             throw ParserException::fromEmptyExpression(
@@ -104,14 +103,19 @@ abstract class AbstractForParserHandler implements ParserHandlerInterface
             $stream->consume();
         }
 
-        $body = $parser->parse(
-            stream: new TokenStream(
-                tokens: $bodyTokens,
-            ),
-        )->nodes;
+        $parser->state->enterLoop();
+
+        try {
+            $body = $parser->parse(
+                stream: new TokenStream(
+                    tokens: $bodyTokens,
+                ),
+            )->nodes;
+        } finally {
+            $parser->state->leaveLoop();
+        }
 
         $stream->expect($endTokenClassName);
-        $parser->state->leaveLoop();
 
         return [
             new ForNode(

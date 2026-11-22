@@ -28,6 +28,11 @@ use Tuxxedo\View\Lumi\Parser\Handler\ParserHandlerInterface;
 use Tuxxedo\View\Lumi\Parser\Parser;
 use Tuxxedo\View\Lumi\Parser\ParserException;
 use Tuxxedo\View\Lumi\Parser\ParserState;
+use Tuxxedo\View\Lumi\Syntax\Token\EndBlockToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EndToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EndWhileToken;
+use Tuxxedo\View\Lumi\Syntax\Token\IdentifierToken;
+use Tuxxedo\View\Lumi\Syntax\Token\WhileToken;
 
 class ParserTest extends TestCase
 {
@@ -262,5 +267,41 @@ class ParserTest extends TestCase
         );
 
         self::assertArrayHasKey(FooToken::class, $parser->handlers);
+    }
+
+    public function testStateUnwindsWhenALoopBodyThrows(): void
+    {
+        $parser = Parser::createWithDefaultHandlers();
+
+        try {
+            $parser->parse(
+                stream: new TokenStream(
+                    tokens: [
+                        new WhileToken(
+                            line: 1,
+                        ),
+                        new IdentifierToken(
+                            line: 1,
+                            op1: 'a',
+                        ),
+                        new EndToken(
+                            line: 1,
+                        ),
+                        new EndBlockToken(
+                            line: 2,
+                        ),
+                        new EndWhileToken(
+                            line: 3,
+                        ),
+                    ],
+                ),
+            );
+
+            self::fail('A stray endblock must throw');
+        } catch (ParserException) {
+        }
+
+        self::assertSame(0, $parser->state->loopDepth);
+        self::assertSame(0, $parser->state->nestingDepth);
     }
 }

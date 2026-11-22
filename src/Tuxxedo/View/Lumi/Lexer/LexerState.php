@@ -57,4 +57,10 @@ class LexerState implements LexerStateInterface
 
         return $buffer;
     }
+
+    public function reset(): void
+    {
+        $this->capture = null;
+        $this->captureBuffer = '';
+    }
 }

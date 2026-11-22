@@ -26,6 +26,7 @@ use Tuxxedo\View\Lumi\Syntax\Node\ForNode;
 use Tuxxedo\View\Lumi\Syntax\Node\PropertyAccessNode;
 use Tuxxedo\View\Lumi\Syntax\Operator\CharacterSymbol;
 use Tuxxedo\View\Lumi\Syntax\Token\CharacterToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EndBlockToken;
 use Tuxxedo\View\Lumi\Syntax\Token\EndForEachToken;
 use Tuxxedo\View\Lumi\Syntax\Token\EndForToken;
 use Tuxxedo\View\Lumi\Syntax\Token\EndToken;
@@ -571,5 +572,64 @@ class ForParserHandlerTest extends TestCase
                 ],
             ),
         );
+    }
+
+    public function testLoopDepthUnwindsWhenTheBodyThrows(): void
+    {
+        $parser = $this->nestingParser();
+
+        try {
+            $this->handler->parse(
+                parser: $parser,
+                stream: new TokenStream(
+                    tokens: [
+                        ...$this->header(
+                            value: 'a',
+                            iterable: 'as',
+                            line: 1,
+                        ),
+                        new EndBlockToken(
+                            line: 2,
+                        ),
+                        $this->end(3),
+                    ],
+                ),
+            );
+
+            self::fail('A stray endblock must throw');
+        } catch (ParserException) {
+        }
+
+        self::assertSame(0, $parser->state->loopDepth);
+    }
+
+    public function testLoopIsNotEnteredWhenTheIteratorExpressionIsEmpty(): void
+    {
+        $parser = Parser::createWithoutDefaultHandlers();
+
+        try {
+            $this->handler->parse(
+                parser: $parser,
+                stream: new TokenStream(
+                    tokens: [
+                        new ForToken(
+                            line: 1,
+                            op1: 'item',
+                        ),
+                        new EndToken(
+                            line: 1,
+                        ),
+                        new EndForToken(
+                            line: 2,
+                        ),
+                    ],
+                ),
+            );
+
+            self::fail('An empty iterator expression must throw');
+        } catch (ParserException) {
+        }
+
+        self::assertSame(0, $parser->state->loopDepth);
     }
 }

@@ -51,13 +51,15 @@ class DoWhileParserHandler extends AbstractWhileParserHandler
 
         $parser->state->enterLoop();
 
-        $body = $parser->parse(
-            stream: new TokenStream(
-                tokens: $body,
-            ),
-        )->nodes;
-
-        $parser->state->leaveLoop();
+        try {
+            $body = $parser->parse(
+                stream: new TokenStream(
+                    tokens: $body,
+                ),
+            )->nodes;
+        } finally {
+            $parser->state->leaveLoop();
+        }
 
         return [
             new DoWhileNode(

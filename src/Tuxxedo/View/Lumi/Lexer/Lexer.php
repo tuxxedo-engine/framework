@@ -268,6 +268,8 @@ class Lexer implements LexerInterface
     ): TokenStreamInterface {
         $tokens = [];
 
+        $this->state->reset();
+
         while (!$stream->eof()) {
             $matchedTokens = $this->tryMatchAndTokenize($stream);
 

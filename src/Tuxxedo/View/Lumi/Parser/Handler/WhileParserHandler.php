@@ -54,14 +54,17 @@ class WhileParserHandler extends AbstractWhileParserHandler
 
         $parser->state->enterLoop();
 
-        $body = $parser->parse(
-            stream: new TokenStream(
-                tokens: $bodyTokens,
-            ),
-        )->nodes;
+        try {
+            $body = $parser->parse(
+                stream: new TokenStream(
+                    tokens: $bodyTokens,
+                ),
+            )->nodes;
+        } finally {
+            $parser->state->leaveLoop();
+        }
 
         $stream->expect(EndWhileToken::class);
-        $parser->state->leaveLoop();
 
         return [
             new WhileNode(

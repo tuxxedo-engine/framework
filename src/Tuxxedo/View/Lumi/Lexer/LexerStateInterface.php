@@ -40,4 +40,6 @@ interface LexerStateInterface
         string $directive,
         int $line,
     ): string;
+
+    public function reset(): void;
 }
