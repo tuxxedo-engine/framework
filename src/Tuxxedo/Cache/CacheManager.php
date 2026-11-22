@@ -132,124 +132,111 @@ class CacheManager implements CacheManagerInterface
 
     public function string(
         string $key,
-        bool $take = false,
     ): ?string {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->string($scopedKey, $take);
+        return $cache->string($scopedKey);
     }
 
     public function int(
         string $key,
-        bool $take = false,
     ): ?int {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->int($scopedKey, $take);
+        return $cache->int($scopedKey);
     }
 
     public function float(
         string $key,
-        bool $take = false,
     ): ?float {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->float($scopedKey, $take);
+        return $cache->float($scopedKey);
     }
 
     public function bool(
         string $key,
-        bool $take = false,
     ): ?bool {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->bool($scopedKey, $take);
+        return $cache->bool($scopedKey);
     }
 
     public function enum(
         string $key,
         string $enum,
-        bool $take = false,
     ): ?object {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->enum($scopedKey, $enum, $take);
+        return $cache->enum($scopedKey, $enum);
     }
 
     public function arrayOfString(
         string $key,
-        bool $take = false,
     ): ?array {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->arrayOfString($scopedKey, $take);
+        return $cache->arrayOfString($scopedKey);
     }
 
     public function arrayOfInt(
         string $key,
-        bool $take = false,
     ): ?array {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->arrayOfInt($scopedKey, $take);
+        return $cache->arrayOfInt($scopedKey);
     }
 
     public function arrayOfFloat(
         string $key,
-        bool $take = false,
     ): ?array {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->arrayOfFloat($scopedKey, $take);
+        return $cache->arrayOfFloat($scopedKey);
     }
 
     public function arrayOfBool(
         string $key,
-        bool $take = false,
     ): ?array {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->arrayOfBool($scopedKey, $take);
+        return $cache->arrayOfBool($scopedKey);
     }
 
     public function arrayOfEnum(
         string $key,
         string $enum,
-        bool $take = false,
     ): ?array {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->arrayOfEnum($scopedKey, $enum, $take);
+        return $cache->arrayOfEnum($scopedKey, $enum);
     }
 
     public function object(
         string $key,
         string $class,
-        bool $take = false,
     ): ?object {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->object($scopedKey, $class, $take);
+        return $cache->object($scopedKey, $class);
     }
 
     public function mapTo(
         string $key,
         string $className,
-        bool $take = false,
     ): ?object {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->mapTo($scopedKey, $className, $take);
+        return $cache->mapTo($scopedKey, $className);
     }
 
     public function mapToArrayOf(
         string $key,
         string $className,
-        bool $take = false,
     ): ?array {
         [$cache, $scopedKey] = $this->route($key);
 
-        return $cache->mapToArrayOf($scopedKey, $className, $take);
+        return $cache->mapToArrayOf($scopedKey, $className);
     }
 
     public function set(
