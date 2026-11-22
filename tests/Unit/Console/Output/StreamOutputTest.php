@@ -14,8 +14,10 @@ declare(strict_types=1);
 namespace Unit\Console\Output;
 
 use PHPUnit\Framework\TestCase;
+use Support\Console\Output\StubControlSequence;
 use Support\Console\Stream\BufferedOutputStream;
 use Tuxxedo\Console\Output\Color;
+use Tuxxedo\Console\Output\ControlSequence;
 use Tuxxedo\Console\Output\DecorationMode;
 use Tuxxedo\Console\Output\StreamOutput;
 use Tuxxedo\Console\Output\Style\Decoration;
@@ -301,5 +303,59 @@ class StreamOutputTest extends TestCase
         );
 
         self::assertSame($size, $output->terminalSize());
+    }
+
+    public function testWriteEmitsControlSequenceWithoutColorsWhenInteractive(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: true,
+        );
+
+        $output = new StreamOutput(
+            stream: $stream,
+            decorationMode: DecorationMode::ALWAYS,
+        );
+
+        $output->write(
+            bytes: ControlSequence::CLEAR_LINE,
+            foreground: Color::RED,
+        );
+
+        self::assertSame(ControlSequence::CLEAR_LINE->value, $stream->bytes);
+    }
+
+    public function testWriteDropsInteractiveOnlyControlSequenceWhenNotInteractive(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: false,
+        );
+
+        $output = new StreamOutput(
+            stream: $stream,
+        );
+
+        $output->write(ControlSequence::CLEAR_LINE);
+
+        self::assertSame('', $stream->bytes);
+    }
+
+    public function testWriteEmitsNonInteractiveControlSequenceWhenNotInteractive(): void
+    {
+        $stream = new BufferedOutputStream(
+            isTerminal: false,
+        );
+
+        $output = new StreamOutput(
+            stream: $stream,
+        );
+
+        $output->write(
+            new StubControlSequence(
+                sequence: "\033[0m",
+                interactiveOnly: false,
+            ),
+        );
+
+        self::assertSame("\033[0m", $stream->bytes);
     }
 }

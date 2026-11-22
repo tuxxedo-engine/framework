@@ -25,6 +25,13 @@ interface TerminalInterface
     ): ?TerminalSizeInterface;
 
     /**
+     * @param resource $output
+     */
+    public function enableVirtualTerminal(
+        mixed $output,
+    ): bool;
+
+    /**
      * @param resource $input
      * @return \Generator<int, string>
      *

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Unit\Console\Stream;
 
 use PHPUnit\Framework\TestCase;
+use Support\Console\Terminal\StubTerminal;
 use Tuxxedo\Console\ConsoleException;
 use Tuxxedo\Console\Stream\PhpOutputStream;
 
@@ -121,6 +122,31 @@ class PhpOutputStreamTest extends TestCase
         $stream->close();
 
         self::assertFalse($stream->isTerminal);
+    }
+
+    public function testEnableVirtualTerminalIsFalseWithoutTerminal(): void
+    {
+        $stream = new PhpOutputStream(
+            resource: $this->memoryResource(),
+        );
+
+        self::assertFalse($stream->enableVirtualTerminal());
+    }
+
+    public function testEnableVirtualTerminalAsksTheTerminal(): void
+    {
+        $stream = new PhpOutputStream(
+            resource: $this->memoryResource(),
+            terminal: new StubTerminal(
+                virtualTerminal: true,
+            ),
+        );
+
+        self::assertTrue($stream->enableVirtualTerminal());
+
+        $stream->close();
+
+        self::assertFalse($stream->enableVirtualTerminal());
     }
 
     /**

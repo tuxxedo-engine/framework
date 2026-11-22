@@ -80,6 +80,15 @@ class PhpOutputStream implements OutputStreamInterface
         return $this->terminal->size($this->resource);
     }
 
+    public function enableVirtualTerminal(): bool
+    {
+        if ($this->terminal === null || !\is_resource($this->resource)) {
+            return false;
+        }
+
+        return $this->terminal->enableVirtualTerminal($this->resource);
+    }
+
     public function close(): void
     {
         if (!\is_resource($this->resource)) {

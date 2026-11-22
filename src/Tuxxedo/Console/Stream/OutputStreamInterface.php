@@ -31,5 +31,7 @@ interface OutputStreamInterface
 
     public function terminalSize(): ?TerminalSizeInterface;
 
+    public function enableVirtualTerminal(): bool;
+
     public function close(): void;
 }

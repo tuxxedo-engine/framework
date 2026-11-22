@@ -24,6 +24,7 @@ class StubTerminal implements TerminalInterface
     public function __construct(
         private readonly ?TerminalSizeInterface $size = null,
         private readonly array $keys = [],
+        private readonly bool $virtualTerminal = true,
     ) {
     }
 
@@ -31,6 +32,12 @@ class StubTerminal implements TerminalInterface
         mixed $output,
     ): ?TerminalSizeInterface {
         return $this->size;
+    }
+
+    public function enableVirtualTerminal(
+        mixed $output,
+    ): bool {
+        return $this->virtualTerminal;
     }
 
     public function hiddenKeys(

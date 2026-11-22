@@ -20,6 +20,7 @@ class BufferedOutputStream implements OutputStreamInterface
 {
     public private(set) string $bytes = '';
     public private(set) bool $closed = false;
+    public private(set) bool $virtualTerminalEnabled = false;
 
     public function __construct(
         public readonly bool $isTerminal = false,
@@ -36,6 +37,13 @@ class BufferedOutputStream implements OutputStreamInterface
         string $bytes,
     ): void {
         $this->bytes .= $bytes;
+    }
+
+    public function enableVirtualTerminal(): bool
+    {
+        $this->virtualTerminalEnabled = true;
+
+        return $this->isTerminal;
     }
 
     public function close(): void

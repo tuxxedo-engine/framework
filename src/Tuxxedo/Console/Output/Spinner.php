@@ -69,9 +69,7 @@ class Spinner implements SpinnerInterface
 
     public function finish(): void
     {
-        if ($this->output->isInteractive) {
-            $this->output->write("\r\033[2K");
-        }
+        $this->output->write(ControlSequence::CLEAR_LINE);
     }
 
     private function draw(): void
@@ -96,7 +94,7 @@ class Spinner implements SpinnerInterface
             )
             : '';
 
-        $this->output->write("\r\033[2K");
+        $this->output->write(ControlSequence::CLEAR_LINE);
 
         $this->writePart(
             bytes: $frame,

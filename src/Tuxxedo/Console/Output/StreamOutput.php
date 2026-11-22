@@ -32,10 +32,20 @@ class StreamOutput implements OutputInterface
     }
 
     public function write(
-        string $bytes,
+        ControlSequenceInterface|string $bytes,
         ?Color $foreground = null,
         ?Color $background = null,
     ): void {
+        if ($bytes instanceof ControlSequenceInterface) {
+            if ($bytes->isInteractiveOnly() && !$this->isInteractive) {
+                return;
+            }
+
+            $this->stream->write($bytes->sequence());
+
+            return;
+        }
+
         $this->stream->write(
             $this->decorate(
                 bytes: $bytes,

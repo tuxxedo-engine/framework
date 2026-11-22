@@ -143,9 +143,7 @@ class ProgressBar implements ProgressBarInterface
             )
             : '';
 
-        if ($this->output->isInteractive) {
-            $this->output->write("\r\033[2K");
-        }
+        $this->output->write(ControlSequence::CLEAR_LINE);
 
         $this->writePart(
             bytes: $this->theme->leadingCap,

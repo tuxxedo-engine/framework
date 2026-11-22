@@ -40,6 +40,17 @@ class WindowsTerminal extends AbstractTerminal
     }
 
     /**
+     * @param resource $output
+     *
+     * @codeCoverageIgnore
+     */
+    public function enableVirtualTerminal(
+        mixed $output,
+    ): bool {
+        return \stream_isatty($output) && \sapi_windows_vt100_support($output, true);
+    }
+
+    /**
      * @param resource $input
      * @return \Generator<int, string>
      *

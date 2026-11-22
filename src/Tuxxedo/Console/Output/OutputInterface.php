@@ -36,7 +36,7 @@ interface OutputInterface
      * @throws ConsoleException
      */
     public function write(
-        string $bytes,
+        ControlSequenceInterface|string $bytes,
         ?Color $foreground = null,
         ?Color $background = null,
     ): void;
