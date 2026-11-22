@@ -14,9 +14,8 @@ declare(strict_types=1);
 namespace Tuxxedo\View\Lumi\Lexer\Handler\Block;
 
 use Tuxxedo\View\Lumi\Lexer\Expression\ExpressionLexerInterface;
-use Tuxxedo\View\Lumi\Lexer\LexerException;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
 use Tuxxedo\View\Lumi\Lexer\LexerStateInterface;
+use Tuxxedo\View\Lumi\Lexer\TextCapture;
 
 class RawBlockHandler implements BlockHandlerInterface, AlwaysStandaloneInterface
 {
@@ -31,22 +30,14 @@ class RawBlockHandler implements BlockHandlerInterface, AlwaysStandaloneInterfac
         LexerStateInterface $state,
         BlockHandlerState $blockState,
     ): array {
-        if (
-            $state->hasFlag(LexerStateFlag::TEXT_AS_RAW) ||
-            (
-                $state->textAsRawEndDirective !== null &&
-                $state->textAsRawEndDirective !== self::END_DIRECTIVE_NAME
-            )
-        ) {
-            throw LexerException::fromEnteringInvalidState(
+        $state->beginCapture(
+            new TextCapture(
+                directive: $this->directive,
+                endDirective: self::END_DIRECTIVE_NAME,
+                endSequence: '{%',
                 line: $startingLine,
-                stateFlag: LexerStateFlag::TEXT_AS_RAW,
-            );
-        }
-
-        $state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $state->setTextAsRawEndSequence('{%');
-        $state->setTextAsRawEndDirective(self::END_DIRECTIVE_NAME);
+            ),
+        );
 
         return [];
     }

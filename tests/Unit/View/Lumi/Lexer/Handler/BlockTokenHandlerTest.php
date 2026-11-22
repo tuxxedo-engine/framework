@@ -26,7 +26,7 @@ use Tuxxedo\View\Lumi\Lexer\Handler\BlockTokenHandler;
 use Tuxxedo\View\Lumi\Lexer\Lexer;
 use Tuxxedo\View\Lumi\Lexer\LexerException;
 use Tuxxedo\View\Lumi\Lexer\LexerState;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
+use Tuxxedo\View\Lumi\Lexer\TextCapture;
 use Tuxxedo\View\Lumi\Syntax\TextContext;
 use Tuxxedo\View\Lumi\Syntax\Token\TextToken;
 use Tuxxedo\View\Lumi\Syntax\Token\TokenInterface;
@@ -366,8 +366,14 @@ class BlockTokenHandlerTest extends TestCase
             ],
         );
 
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setTextAsRawEndDirective('endraw');
+        $this->state->beginCapture(
+            new TextCapture(
+                directive: 'raw',
+                endDirective: 'endraw',
+                endSequence: '{%',
+                line: 1,
+            ),
+        );
 
         $tokens = $handler->tokenize(
             startingLine: 1,
@@ -389,8 +395,14 @@ class BlockTokenHandlerTest extends TestCase
             ],
         );
 
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setTextAsRawEndDirective('endraw');
+        $this->state->beginCapture(
+            new TextCapture(
+                directive: 'raw',
+                endDirective: 'endraw',
+                endSequence: '{%',
+                line: 1,
+            ),
+        );
 
         $handler->tokenize(
             startingLine: 1,
@@ -441,8 +453,14 @@ class BlockTokenHandlerTest extends TestCase
             ],
         );
 
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setTextAsRawEndDirective('endraw');
+        $this->state->beginCapture(
+            new TextCapture(
+                directive: 'raw',
+                endDirective: 'endraw',
+                endSequence: '{%',
+                line: 1,
+            ),
+        );
 
         self::assertSame(
             [],
@@ -467,8 +485,14 @@ class BlockTokenHandlerTest extends TestCase
             ],
         );
 
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setTextAsRawEndDirective('endraw');
+        $this->state->beginCapture(
+            new TextCapture(
+                directive: 'raw',
+                endDirective: 'endraw',
+                endSequence: '{%',
+                line: 1,
+            ),
+        );
 
         $handler->tokenize(
             startingLine: 1,

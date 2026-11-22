@@ -15,8 +15,8 @@ namespace Tuxxedo\View\Lumi\Lexer\Handler\Block;
 
 use Tuxxedo\View\Lumi\Lexer\Expression\ExpressionLexerInterface;
 use Tuxxedo\View\Lumi\Lexer\LexerException;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
 use Tuxxedo\View\Lumi\Lexer\LexerStateInterface;
+use Tuxxedo\View\Lumi\Lexer\TextCapture;
 
 class LumiBlockHandler implements BlockHandlerInterface, AlwaysExpressiveInterface
 {
@@ -31,23 +31,24 @@ class LumiBlockHandler implements BlockHandlerInterface, AlwaysExpressiveInterfa
         LexerStateInterface $state,
         BlockHandlerState $blockState,
     ): array {
-        if (
-            $state->hasFlag(LexerStateFlag::TEXT_AS_RAW) ||
-            (
-                $state->textAsRawEndDirective !== null &&
-                $state->textAsRawEndDirective !== self::END_DIRECTIVE_NAME
-            )
-        ) {
-            throw LexerException::fromEnteringInvalidState(
+        if (\preg_match('/^[A-Za-z]+$/u', $expression) !== 1) {
+            throw LexerException::fromInvalidLumiTheme(
                 line: $startingLine,
-                stateFlag: LexerStateFlag::TEXT_AS_RAW,
+                theme: $expression,
             );
         }
 
-        $state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $state->setTextAsRawEndSequence('{%');
-        $state->setTextAsRawEndDirective(self::END_DIRECTIVE_NAME);
-        $state->setInternalBuffer($expression);
+        $state->beginCapture(
+            new TextCapture(
+                directive: $this->directive,
+                endDirective: self::END_DIRECTIVE_NAME,
+                endSequence: '{%',
+                line: $startingLine,
+                context: [
+                    'theme' => $expression,
+                ],
+            ),
+        );
 
         return [];
     }

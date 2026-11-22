@@ -15,7 +15,6 @@ namespace Fixture\View\Lumi\Lexer\Lexer;
 
 use Tuxxedo\View\Lumi\Lexer\Expression\ExpressionLexerInterface;
 use Tuxxedo\View\Lumi\Lexer\Handler\TokenHandlerInterface;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
 use Tuxxedo\View\Lumi\Lexer\LexerStateInterface;
 use Tuxxedo\View\Lumi\Syntax\TextContext;
 use Tuxxedo\View\Lumi\Syntax\Token\TextToken;
@@ -38,14 +37,13 @@ class RawExitHandler implements TokenHandlerInterface
         ExpressionLexerInterface $expressionLexer,
         LexerStateInterface $state,
     ): array {
-        $textBuffer = $state->textAsRawBuffer;
-
-        $state->removeFlag(LexerStateFlag::TEXT_AS_RAW);
-
         return [
             new TextToken(
                 line: $startingLine,
-                op1: $textBuffer,
+                op1: $state->endCapture(
+                    directive: 'endraw',
+                    line: $startingLine,
+                ),
                 op2: TextContext::RAW->name,
             ),
         ];

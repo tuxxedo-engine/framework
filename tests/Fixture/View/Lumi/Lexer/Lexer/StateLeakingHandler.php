@@ -15,8 +15,8 @@ namespace Fixture\View\Lumi\Lexer\Lexer;
 
 use Tuxxedo\View\Lumi\Lexer\Expression\ExpressionLexerInterface;
 use Tuxxedo\View\Lumi\Lexer\Handler\TokenHandlerInterface;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
 use Tuxxedo\View\Lumi\Lexer\LexerStateInterface;
+use Tuxxedo\View\Lumi\Lexer\TextCapture;
 
 class StateLeakingHandler implements TokenHandlerInterface
 {
@@ -36,7 +36,14 @@ class StateLeakingHandler implements TokenHandlerInterface
         ExpressionLexerInterface $expressionLexer,
         LexerStateInterface $state,
     ): array {
-        $state->flag(LexerStateFlag::TEXT_AS_RAW);
+        $state->beginCapture(
+            new TextCapture(
+                directive: 'leak',
+                endDirective: 'endleak',
+                endSequence: '{endleak',
+                line: $startingLine,
+            ),
+        );
 
         return [];
     }

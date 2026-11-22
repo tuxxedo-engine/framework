@@ -14,8 +14,6 @@ declare(strict_types=1);
 namespace Tuxxedo\View\Lumi\Lexer\Handler\Block;
 
 use Tuxxedo\View\Lumi\Lexer\Expression\ExpressionLexerInterface;
-use Tuxxedo\View\Lumi\Lexer\LexerException;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
 use Tuxxedo\View\Lumi\Lexer\LexerStateInterface;
 use Tuxxedo\View\Lumi\Syntax\TextContext;
 use Tuxxedo\View\Lumi\Syntax\Token\TextToken;
@@ -31,21 +29,13 @@ class EndRawBlockHandler implements BlockHandlerInterface, AlwaysStandaloneInter
         LexerStateInterface $state,
         BlockHandlerState $blockState,
     ): array {
-        if (!$state->hasFlag(LexerStateFlag::TEXT_AS_RAW)) {
-            throw LexerException::fromInvalidTextAsRawEnd(
-                line: $startingLine,
-                tokenName: $this->directive,
-            );
-        }
-
-        $textBuffer = $state->textAsRawBuffer;
-
-        $state->removeFlag(LexerStateFlag::TEXT_AS_RAW);
-
         return [
             new TextToken(
                 line: $startingLine,
-                op1: $textBuffer,
+                op1: $state->endCapture(
+                    directive: $this->directive,
+                    line: $startingLine,
+                ),
                 op2: TextContext::RAW->name,
             ),
         ];

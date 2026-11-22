@@ -8,64 +8,36 @@
  *
  * Copyright (C) 2026 Kalle Sommer Nielsen <kalle@php.net>
  */
-
 declare(strict_types=1);
 
 namespace Tuxxedo\View\Lumi\Lexer;
 
 interface LexerStateInterface
 {
-    public int $flags {
+    public ?TextCaptureInterface $capture {
         get;
     }
 
-    public string $internalBuffer {
+    public string $captureBuffer {
         get;
     }
 
-    public ?string $textAsRawEndSequence {
-        get;
-    }
-
-    public ?string $textAsRawEndDirective {
-        get;
-    }
-
-    public string $textAsRawBuffer {
-        get;
-    }
-
-    public function hasFlag(
-        LexerStateFlag $flag,
-    ): bool;
-
-    public function flag(
-        LexerStateFlag $flag,
+    /**
+     * @throws LexerException
+     */
+    public function beginCapture(
+        TextCaptureInterface $capture,
     ): void;
 
-    public function removeFlag(
-        LexerStateFlag $flag,
+    public function appendCapture(
+        string $text,
     ): void;
 
-    public function isClean(): bool;
-
-    public function setInternalBuffer(
-        string $buffer,
-    ): void;
-
-    public function setTextAsRawBuffer(
-        string $buffer,
-    ): void;
-
-    public function appendTextAsRawBuffer(
-        string $buffer,
-    ): void;
-
-    public function setTextAsRawEndSequence(
-        ?string $sequence,
-    ): void;
-
-    public function setTextAsRawEndDirective(
-        ?string $directive,
-    ): void;
+    /**
+     * @throws LexerException
+     */
+    public function endCapture(
+        string $directive,
+        int $line,
+    ): string;
 }

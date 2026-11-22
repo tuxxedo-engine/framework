@@ -8,7 +8,6 @@
  *
  * Copyright (C) 2026 Kalle Sommer Nielsen <kalle@php.net>
  */
-
 declare(strict_types=1);
 
 namespace Unit\View\Lumi\Lexer\Handler\Block;
@@ -21,7 +20,8 @@ use Tuxxedo\View\Lumi\Lexer\Handler\Block\EndLumiBlockHandler;
 use Tuxxedo\View\Lumi\Lexer\Handler\Block\LumiBlockHandler;
 use Tuxxedo\View\Lumi\Lexer\LexerException;
 use Tuxxedo\View\Lumi\Lexer\LexerState;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
+use Tuxxedo\View\Lumi\Lexer\TextCapture;
+use Tuxxedo\View\Lumi\Syntax\Token\TokenInterface;
 
 class LumiBlockHandlerTest extends TestCase
 {
@@ -50,87 +50,101 @@ class LumiBlockHandlerTest extends TestCase
 
     public function testLumiHandlerLexReturnsNoTokens(): void
     {
-        $tokens = $this->lumiHandler->lex(
-            startingLine: 1,
-            expression: 'php',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::EXPRESSIVE,
-        );
-
-        self::assertSame([], $tokens);
-    }
-
-    public function testLumiHandlerLexSetsTextAsRawFlag(): void
-    {
-        $this->lumiHandler->lex(
-            startingLine: 1,
-            expression: 'php',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::EXPRESSIVE,
-        );
-
-        self::assertTrue(
-            $this->state->hasFlag(LexerStateFlag::TEXT_AS_RAW),
+        self::assertSame(
+            [],
+            $this->lexLumi(
+                line: 1,
+                theme: 'php',
+            ),
         );
     }
 
-    public function testLumiHandlerLexConfiguresEndSequenceAndDirective(): void
+    public function testLumiHandlerLexBeginsCaptureWithTheme(): void
     {
-        $this->lumiHandler->lex(
-            startingLine: 1,
-            expression: 'php',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::EXPRESSIVE,
+        $this->lexLumi(
+            line: 2,
+            theme: 'php',
         );
 
-        self::assertSame('{%', $this->state->textAsRawEndSequence);
-        self::assertSame('endlumi', $this->state->textAsRawEndDirective);
-    }
+        $capture = $this->state->capture;
 
-    public function testLumiHandlerLexStoresExpressionAsInternalBuffer(): void
-    {
-        $this->lumiHandler->lex(
-            startingLine: 1,
-            expression: 'php',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::EXPRESSIVE,
+        self::assertNotNull($capture);
+        self::assertSame('lumi', $capture->directive);
+        self::assertSame('endlumi', $capture->endDirective);
+        self::assertSame('{%', $capture->endSequence);
+        self::assertSame(2, $capture->line);
+        self::assertSame(
+            [
+                'theme' => 'php',
+            ],
+            $capture->context,
         );
-
-        self::assertSame('php', $this->state->internalBuffer);
     }
 
-    public function testLumiHandlerLexThrowsWhenTextAsRawAlreadyActive(): void
+    public function testLumiHandlerLexThrowsWhenACaptureIsAlreadyOpen(): void
     {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
+        $this->state->beginCapture(
+            new TextCapture(
+                directive: 'raw',
+                endDirective: 'endraw',
+                endSequence: '{%',
+                line: 1,
+            ),
+        );
 
         $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 3: "lumi" cannot start inside "raw" opened on line 1');
 
-        $this->lumiHandler->lex(
-            startingLine: 1,
-            expression: 'php',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::EXPRESSIVE,
+        $this->lexLumi(
+            line: 3,
+            theme: 'php',
         );
     }
 
-    public function testLumiHandlerLexThrowsWhenAnotherEndDirectiveIsExpected(): void
+    public function testLumiHandlerLexThrowsOnEmptyThemeAtTheOpeningTag(): void
     {
-        $this->state->setTextAsRawEndDirective('endsomethingelse');
+        $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Invalid highlight theme "" encountered on line 4');
 
+        $this->lexLumi(
+            line: 4,
+            theme: '',
+        );
+    }
+
+    public function testLumiHandlerLexThrowsOnThemeContainingDigits(): void
+    {
         $this->expectException(LexerException::class);
 
-        $this->lumiHandler->lex(
-            startingLine: 1,
-            expression: 'php',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::EXPRESSIVE,
+        $this->lexLumi(
+            line: 1,
+            theme: 'php5',
         );
+    }
+
+    public function testLumiHandlerLexThrowsOnThemeContainingSpecialCharacters(): void
+    {
+        $this->expectException(LexerException::class);
+
+        $this->lexLumi(
+            line: 1,
+            theme: 'html-tag',
+        );
+    }
+
+    public function testLumiHandlerLexDoesNotBeginCaptureOnInvalidTheme(): void
+    {
+        try {
+            $this->lexLumi(
+                line: 1,
+                theme: 'php5',
+            );
+
+            self::fail('An invalid theme must throw');
+        } catch (LexerException) {
+        }
+
+        self::assertNull($this->state->capture);
     }
 
     public function testEndLumiHandlerDirectiveIsEndLumi(): void
@@ -143,159 +157,39 @@ class LumiBlockHandlerTest extends TestCase
 
     public function testEndLumiHandlerLexEmitsLumiTokenWithThemeAndSource(): void
     {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setInternalBuffer('php');
-        $this->state->setTextAsRawBuffer('echo "hello";');
+        $this->lexLumi(
+            line: 1,
+            theme: 'php',
+        );
 
-        $tokens = $this->endLumiHandler->lex(
-            startingLine: 5,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $this->state->appendCapture('echo "hello";');
+
+        $tokens = $this->lexEndLumi(
+            line: 2,
         );
 
         self::assertCount(1, $tokens);
 
         $this->assertLumiToken(
             token: $tokens[0],
-            expectedLine: 5,
+            expectedLine: 2,
             expectedOp1: 'php',
             expectedOp2: 'echo "hello";',
         );
     }
 
-    public function testEndLumiHandlerLexClearsTextAsRawFlag(): void
-    {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setInternalBuffer('php');
-
-        $this->endLumiHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        self::assertFalse(
-            $this->state->hasFlag(LexerStateFlag::TEXT_AS_RAW),
-        );
-    }
-
-    public function testEndLumiHandlerLexClearsInternalBuffer(): void
-    {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setInternalBuffer('php');
-
-        $this->endLumiHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        self::assertSame('', $this->state->internalBuffer);
-    }
-
-    public function testEndLumiHandlerLexClearsBufferAndSequenceAndDirective(): void
-    {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setInternalBuffer('php');
-        $this->state->setTextAsRawBuffer('content');
-        $this->state->setTextAsRawEndSequence('{%');
-        $this->state->setTextAsRawEndDirective('endlumi');
-
-        $this->endLumiHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        self::assertSame('', $this->state->textAsRawBuffer);
-        self::assertNull($this->state->textAsRawEndSequence);
-        self::assertNull($this->state->textAsRawEndDirective);
-    }
-
-    public function testEndLumiHandlerLexThrowsWhenTextAsRawNotActive(): void
-    {
-        $this->expectException(LexerException::class);
-
-        $this->endLumiHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-    }
-
-    public function testEndLumiHandlerLexThrowsOnEmptyTheme(): void
-    {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setInternalBuffer('');
-
-        $this->expectException(LexerException::class);
-
-        $this->endLumiHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-    }
-
-    public function testEndLumiHandlerLexThrowsOnThemeContainingDigits(): void
-    {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setInternalBuffer('php5');
-
-        $this->expectException(LexerException::class);
-
-        $this->endLumiHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-    }
-
-    public function testEndLumiHandlerLexThrowsOnThemeContainingSpecialCharacters(): void
-    {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setInternalBuffer('html-tag');
-
-        $this->expectException(LexerException::class);
-
-        $this->endLumiHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-    }
-
     public function testEndLumiHandlerLexAcceptsMixedCaseTheme(): void
     {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setInternalBuffer('Html');
-        $this->state->setTextAsRawBuffer('<div></div>');
-
-        $tokens = $this->endLumiHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $this->lexLumi(
+            line: 1,
+            theme: 'Html',
         );
 
-        self::assertCount(1, $tokens);
+        $this->state->appendCapture('<div></div>');
+
+        $tokens = $this->lexEndLumi(
+            line: 1,
+        );
 
         $this->assertLumiToken(
             token: $tokens[0],
@@ -305,70 +199,45 @@ class LumiBlockHandlerTest extends TestCase
         );
     }
 
-    public function testEndLumiHandlerLexPropagatesStartingLine(): void
+    public function testEndLumiHandlerLexEndsCapture(): void
     {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setInternalBuffer('php');
-        $this->state->setTextAsRawBuffer('echo;');
-
-        $tokens = $this->endLumiHandler->lex(
-            startingLine: 42,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $this->lexLumi(
+            line: 1,
+            theme: 'php',
         );
 
-        $this->assertLumiToken(
-            token: $tokens[0],
-            expectedLine: 42,
-            expectedOp1: 'php',
-            expectedOp2: 'echo;',
+        $this->state->appendCapture('content');
+
+        $this->lexEndLumi(
+            line: 2,
         );
+
+        self::assertNull($this->state->capture);
+        self::assertSame('', $this->state->captureBuffer);
     }
 
-    public function testRoundTripFromLumiToEndLumiLeavesStateClean(): void
+    public function testEndLumiHandlerLexThrowsWhenNoCaptureIsOpen(): void
     {
-        $this->lumiHandler->lex(
-            startingLine: 1,
-            expression: 'php',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::EXPRESSIVE,
+        $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 9: "endlumi" has no matching opening tag');
+
+        $this->lexEndLumi(
+            line: 9,
         );
-
-        self::assertFalse($this->state->isClean());
-
-        $this->endLumiHandler->lex(
-            startingLine: 2,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        self::assertTrue($this->state->isClean());
     }
 
     public function testEndLumiHandlerEmitsSourceAccumulatedDuringLumiState(): void
     {
-        $this->lumiHandler->lex(
-            startingLine: 1,
-            expression: 'php',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::EXPRESSIVE,
+        $this->lexLumi(
+            line: 1,
+            theme: 'php',
         );
 
-        $this->state->appendTextAsRawBuffer('echo ');
-        $this->state->appendTextAsRawBuffer('"hello";');
+        $this->state->appendCapture('echo ');
+        $this->state->appendCapture('"hello";');
 
-        $tokens = $this->endLumiHandler->lex(
-            startingLine: 3,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $tokens = $this->lexEndLumi(
+            line: 3,
         );
 
         self::assertCount(1, $tokens);
@@ -378,6 +247,37 @@ class LumiBlockHandlerTest extends TestCase
             expectedLine: 3,
             expectedOp1: 'php',
             expectedOp2: 'echo "hello";',
+        );
+    }
+
+    /**
+     * @return TokenInterface[]
+     */
+    private function lexLumi(
+        int $line,
+        string $theme,
+    ): array {
+        return $this->lumiHandler->lex(
+            startingLine: $line,
+            expression: $theme,
+            expressionLexer: $this->expressionLexer,
+            state: $this->state,
+            blockState: BlockHandlerState::EXPRESSIVE,
+        );
+    }
+
+    /**
+     * @return TokenInterface[]
+     */
+    private function lexEndLumi(
+        int $line,
+    ): array {
+        return $this->endLumiHandler->lex(
+            startingLine: $line,
+            expression: '',
+            expressionLexer: $this->expressionLexer,
+            state: $this->state,
+            blockState: BlockHandlerState::STANDALONE,
         );
     }
 }

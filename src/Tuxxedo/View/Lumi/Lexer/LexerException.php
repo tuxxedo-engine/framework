@@ -244,26 +244,6 @@ class LexerException extends LumiException
         );
     }
 
-    public static function fromInvalidTextAsRawEnd(
-        int $line,
-        string $tokenName,
-    ): self {
-        return new self(
-            message: \sprintf(
-                'Invalid "%s" token encountered on line %d',
-                $tokenName,
-                $line,
-            ),
-        );
-    }
-
-    public static function fromUncleanLexerState(): self
-    {
-        return new self(
-            message: 'Lexer finished in an unclean state, possible missing end-of-sequence tag',
-        );
-    }
-
     public static function fromInvalidLumiTheme(
         int $line,
         string $theme,
@@ -277,15 +257,47 @@ class LexerException extends LumiException
         );
     }
 
-    public static function fromEnteringInvalidState(
+    public static function fromUnterminatedCapture(
+        string $directive,
+        string $endDirective,
         int $line,
-        LexerStateFlag $stateFlag,
     ): self {
         return new self(
             message: \sprintf(
-                'Attempting to enter an invalid state for "%s", possible double start sequence encountered on line %d',
-                $stateFlag->name,
-                $line,
+                'Syntax error%s: %s has no matching %s',
+                self::formatLocation($line),
+                self::formatQuoted($directive),
+                self::formatQuoted($endDirective),
+            ),
+        );
+    }
+
+    public static function fromUnexpectedEndCapture(
+        string $directive,
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s has no matching opening tag',
+                self::formatLocation($line),
+                self::formatQuoted($directive),
+            ),
+        );
+    }
+
+    public static function fromCaptureAlreadyOpen(
+        string $directive,
+        int $line,
+        string $openDirective,
+        int $openLine,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s cannot start inside %s opened on line %d',
+                self::formatLocation($line),
+                self::formatQuoted($directive),
+                self::formatQuoted($openDirective),
+                $openLine,
             ),
         );
     }

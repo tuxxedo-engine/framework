@@ -15,8 +15,8 @@ namespace Fixture\View\Lumi\Lexer\Lexer;
 
 use Tuxxedo\View\Lumi\Lexer\Expression\ExpressionLexerInterface;
 use Tuxxedo\View\Lumi\Lexer\Handler\TokenHandlerInterface;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
 use Tuxxedo\View\Lumi\Lexer\LexerStateInterface;
+use Tuxxedo\View\Lumi\Lexer\TextCapture;
 
 class RawEnterHandler implements TokenHandlerInterface
 {
@@ -36,9 +36,14 @@ class RawEnterHandler implements TokenHandlerInterface
         ExpressionLexerInterface $expressionLexer,
         LexerStateInterface $state,
     ): array {
-        $state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $state->setTextAsRawEndSequence('{endraw');
-        $state->setTextAsRawEndDirective('endraw');
+        $state->beginCapture(
+            new TextCapture(
+                directive: 'raw',
+                endDirective: 'endraw',
+                endSequence: '{endraw',
+                line: $startingLine,
+            ),
+        );
 
         return [];
     }

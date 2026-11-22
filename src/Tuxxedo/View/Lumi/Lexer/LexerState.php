@@ -8,75 +8,53 @@
  *
  * Copyright (C) 2026 Kalle Sommer Nielsen <kalle@php.net>
  */
-
 declare(strict_types=1);
 
 namespace Tuxxedo\View\Lumi\Lexer;
 
 class LexerState implements LexerStateInterface
 {
-    public private(set) int $flags = 0;
-    public private(set) string $internalBuffer = '';
-    public private(set) ?string $textAsRawEndSequence = null;
-    public private(set) ?string $textAsRawEndDirective = null;
-    public private(set) string $textAsRawBuffer = '';
+    public private(set) ?TextCaptureInterface $capture = null;
+    public private(set) string $captureBuffer = '';
 
-    public function hasFlag(
-        LexerStateFlag $flag,
-    ): bool {
-        return ($this->flags & $flag->value) !== 0;
-    }
-
-    public function flag(
-        LexerStateFlag $flag,
+    public function beginCapture(
+        TextCaptureInterface $capture,
     ): void {
-        $this->flags |= $flag->value;
+        if ($this->capture !== null) {
+            throw LexerException::fromCaptureAlreadyOpen(
+                directive: $capture->directive,
+                line: $capture->line,
+                openDirective: $this->capture->directive,
+                openLine: $this->capture->line,
+            );
+        }
+
+        $this->capture = $capture;
+        $this->captureBuffer = '';
     }
 
-    public function removeFlag(
-        LexerStateFlag $flag,
+    public function appendCapture(
+        string $text,
     ): void {
-        $this->flags = $this->flags & ~$flag->value;
-
-        $flag->onRemove($this);
+        $this->captureBuffer .= $text;
     }
 
-    public function isClean(): bool
-    {
-        return $this->flags === LexerStateFlag::NONE->value &&
-            $this->internalBuffer === '' &&
-            $this->textAsRawEndSequence === null &&
-            $this->textAsRawEndDirective === null &&
-            $this->textAsRawBuffer === '';
-    }
+    public function endCapture(
+        string $directive,
+        int $line,
+    ): string {
+        if ($this->capture === null || $this->capture->endDirective !== $directive) {
+            throw LexerException::fromUnexpectedEndCapture(
+                directive: $directive,
+                line: $line,
+            );
+        }
 
-    public function setInternalBuffer(
-        string $buffer,
-    ): void {
-        $this->internalBuffer = $buffer;
-    }
+        $buffer = $this->captureBuffer;
 
-    public function setTextAsRawBuffer(
-        string $buffer,
-    ): void {
-        $this->textAsRawBuffer = $buffer;
-    }
+        $this->capture = null;
+        $this->captureBuffer = '';
 
-    public function appendTextAsRawBuffer(
-        string $buffer,
-    ): void {
-        $this->textAsRawBuffer .= $buffer;
-    }
-
-    public function setTextAsRawEndSequence(
-        ?string $sequence,
-    ): void {
-        $this->textAsRawEndSequence = $sequence;
-    }
-
-    public function setTextAsRawEndDirective(
-        ?string $directive,
-    ): void {
-        $this->textAsRawEndDirective = $directive;
+        return $buffer;
     }
 }

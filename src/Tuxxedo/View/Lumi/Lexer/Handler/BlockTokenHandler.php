@@ -45,7 +45,6 @@ use Tuxxedo\View\Lumi\Lexer\Handler\Block\SetBlockHandler;
 use Tuxxedo\View\Lumi\Lexer\Handler\Block\WhileBlockHandler;
 use Tuxxedo\View\Lumi\Lexer\Handler\Block\YieldBlockHandler;
 use Tuxxedo\View\Lumi\Lexer\LexerException;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
 use Tuxxedo\View\Lumi\Lexer\LexerStateInterface;
 
 class BlockTokenHandler implements TokenHandlerInterface
@@ -148,7 +147,7 @@ class BlockTokenHandler implements TokenHandlerInterface
         $buffer = \mb_trim($buffer);
 
         if (\preg_match('/^([a-z_][a-z0-9_]*)((?:[\s(].*)?)$/i', $buffer, $matches) !== 1) {
-            if ($state->hasFlag(LexerStateFlag::TEXT_AS_RAW)) {
+            if ($state->capture !== null) {
                 return [];
             }
 
@@ -161,8 +160,8 @@ class BlockTokenHandler implements TokenHandlerInterface
         $directive = \mb_strtolower($matches[1]);
 
         if (
-            $state->hasFlag(LexerStateFlag::TEXT_AS_RAW) &&
-            $directive !== $state->textAsRawEndDirective
+            $state->capture !== null &&
+            $directive !== $state->capture->endDirective
         ) {
             return [];
         }

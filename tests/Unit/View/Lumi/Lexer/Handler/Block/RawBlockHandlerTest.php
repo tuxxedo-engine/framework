@@ -8,7 +8,6 @@
  *
  * Copyright (C) 2026 Kalle Sommer Nielsen <kalle@php.net>
  */
-
 declare(strict_types=1);
 
 namespace Unit\View\Lumi\Lexer\Handler\Block;
@@ -21,8 +20,9 @@ use Tuxxedo\View\Lumi\Lexer\Handler\Block\EndRawBlockHandler;
 use Tuxxedo\View\Lumi\Lexer\Handler\Block\RawBlockHandler;
 use Tuxxedo\View\Lumi\Lexer\LexerException;
 use Tuxxedo\View\Lumi\Lexer\LexerState;
-use Tuxxedo\View\Lumi\Lexer\LexerStateFlag;
+use Tuxxedo\View\Lumi\Lexer\TextCapture;
 use Tuxxedo\View\Lumi\Syntax\TextContext;
+use Tuxxedo\View\Lumi\Syntax\Token\TokenInterface;
 
 class RawBlockHandlerTest extends TestCase
 {
@@ -51,73 +51,46 @@ class RawBlockHandlerTest extends TestCase
 
     public function testRawHandlerLexReturnsNoTokens(): void
     {
-        $tokens = $this->rawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        self::assertSame([], $tokens);
-    }
-
-    public function testRawHandlerLexSetsTextAsRawFlag(): void
-    {
-        $this->rawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        self::assertTrue(
-            $this->state->hasFlag(LexerStateFlag::TEXT_AS_RAW),
+        self::assertSame(
+            [],
+            $this->lexRaw(
+                line: 1,
+            ),
         );
     }
 
-    public function testRawHandlerLexConfiguresEndSequenceAndDirective(): void
+    public function testRawHandlerLexBeginsCapture(): void
     {
-        $this->rawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $this->lexRaw(
+            line: 3,
         );
 
-        self::assertSame('{%', $this->state->textAsRawEndSequence);
-        self::assertSame('endraw', $this->state->textAsRawEndDirective);
+        $capture = $this->state->capture;
+
+        self::assertNotNull($capture);
+        self::assertSame('raw', $capture->directive);
+        self::assertSame('endraw', $capture->endDirective);
+        self::assertSame('{%', $capture->endSequence);
+        self::assertSame(3, $capture->line);
+        self::assertSame([], $capture->context);
     }
 
-    public function testRawHandlerLexThrowsWhenTextAsRawAlreadyActive(): void
+    public function testRawHandlerLexThrowsWhenACaptureIsAlreadyOpen(): void
     {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
+        $this->state->beginCapture(
+            new TextCapture(
+                directive: 'lumi',
+                endDirective: 'endlumi',
+                endSequence: '{%',
+                line: 1,
+            ),
+        );
 
         $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 4: "raw" cannot start inside "lumi" opened on line 1');
 
-        $this->rawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-    }
-
-    public function testRawHandlerLexThrowsWhenAnotherEndDirectiveIsExpected(): void
-    {
-        $this->state->setTextAsRawEndDirective('endsomethingelse');
-
-        $this->expectException(LexerException::class);
-
-        $this->rawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $this->lexRaw(
+            line: 4,
         );
     }
 
@@ -131,15 +104,14 @@ class RawBlockHandlerTest extends TestCase
 
     public function testEndRawHandlerLexEmitsTextTokenWithRawContext(): void
     {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setTextAsRawBuffer('captured raw content');
+        $this->lexRaw(
+            line: 1,
+        );
 
-        $tokens = $this->endRawHandler->lex(
-            startingLine: 5,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $this->state->appendCapture('captured raw content');
+
+        $tokens = $this->lexEndRaw(
+            line: 5,
         );
 
         self::assertCount(1, $tokens);
@@ -152,119 +124,43 @@ class RawBlockHandlerTest extends TestCase
         );
     }
 
-    public function testEndRawHandlerLexClearsTextAsRawFlag(): void
+    public function testEndRawHandlerLexEndsCapture(): void
     {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-
-        $this->endRawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $this->lexRaw(
+            line: 1,
         );
 
-        self::assertFalse(
-            $this->state->hasFlag(LexerStateFlag::TEXT_AS_RAW),
+        $this->state->appendCapture('content');
+
+        $this->lexEndRaw(
+            line: 2,
         );
+
+        self::assertNull($this->state->capture);
+        self::assertSame('', $this->state->captureBuffer);
     }
 
-    public function testEndRawHandlerLexClearsBufferAndSequenceAndDirective(): void
-    {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setTextAsRawBuffer('content');
-        $this->state->setTextAsRawEndSequence('{%');
-        $this->state->setTextAsRawEndDirective('endraw');
-
-        $this->endRawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        self::assertSame('', $this->state->textAsRawBuffer);
-        self::assertNull($this->state->textAsRawEndSequence);
-        self::assertNull($this->state->textAsRawEndDirective);
-    }
-
-    public function testEndRawHandlerLexThrowsWhenTextAsRawNotActive(): void
+    public function testEndRawHandlerLexThrowsWhenNoCaptureIsOpen(): void
     {
         $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 7: "endraw" has no matching opening tag');
 
-        $this->endRawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $this->lexEndRaw(
+            line: 7,
         );
-    }
-
-    public function testEndRawHandlerLexPropagatesStartingLine(): void
-    {
-        $this->state->flag(LexerStateFlag::TEXT_AS_RAW);
-        $this->state->setTextAsRawBuffer('payload');
-
-        $tokens = $this->endRawHandler->lex(
-            startingLine: 42,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        $this->assertTextToken(
-            token: $tokens[0],
-            expectedLine: 42,
-            expectedOp1: 'payload',
-            expectedOp2: TextContext::RAW->name,
-        );
-    }
-
-    public function testRoundTripFromRawToEndRawLeavesStateClean(): void
-    {
-        $this->rawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        self::assertFalse($this->state->isClean());
-
-        $this->endRawHandler->lex(
-            startingLine: 2,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
-        );
-
-        self::assertTrue($this->state->isClean());
     }
 
     public function testEndRawHandlerEmitsBufferAccumulatedDuringRawState(): void
     {
-        $this->rawHandler->lex(
-            startingLine: 1,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $this->lexRaw(
+            line: 1,
         );
 
-        $this->state->appendTextAsRawBuffer('first chunk ');
-        $this->state->appendTextAsRawBuffer('second chunk');
+        $this->state->appendCapture('first chunk ');
+        $this->state->appendCapture('second chunk');
 
-        $tokens = $this->endRawHandler->lex(
-            startingLine: 3,
-            expression: '',
-            expressionLexer: $this->expressionLexer,
-            state: $this->state,
-            blockState: BlockHandlerState::STANDALONE,
+        $tokens = $this->lexEndRaw(
+            line: 3,
         );
 
         self::assertCount(1, $tokens);
@@ -274,6 +170,36 @@ class RawBlockHandlerTest extends TestCase
             expectedLine: 3,
             expectedOp1: 'first chunk second chunk',
             expectedOp2: TextContext::RAW->name,
+        );
+    }
+
+    /**
+     * @return TokenInterface[]
+     */
+    private function lexRaw(
+        int $line,
+    ): array {
+        return $this->rawHandler->lex(
+            startingLine: $line,
+            expression: '',
+            expressionLexer: $this->expressionLexer,
+            state: $this->state,
+            blockState: BlockHandlerState::STANDALONE,
+        );
+    }
+
+    /**
+     * @return TokenInterface[]
+     */
+    private function lexEndRaw(
+        int $line,
+    ): array {
+        return $this->endRawHandler->lex(
+            startingLine: $line,
+            expression: '',
+            expressionLexer: $this->expressionLexer,
+            state: $this->state,
+            blockState: BlockHandlerState::STANDALONE,
         );
     }
 }

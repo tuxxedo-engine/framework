@@ -276,7 +276,7 @@ class LexerTest extends TestCase
         self::assertSame(1, $stream->tokens[0]->line);
     }
 
-    public function testHandlerLeavingStateDirtyThrowsLexerException(): void
+    public function testHandlerLeavingACaptureOpenThrowsLexerException(): void
     {
         $lexer = Lexer::createWithoutDefaultHandlers(
             handlers: [
@@ -285,6 +285,7 @@ class LexerTest extends TestCase
         );
 
         $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: "leak" has no matching "endleak"');
 
         $lexer->tokenizeByString('{leak}');
     }
@@ -372,7 +373,7 @@ class LexerTest extends TestCase
         );
     }
 
-    public function testUnterminatedHandlerInsideRawBlockTripsUncleanStateGuard(): void
+    public function testUnterminatedHandlerInsideRawBlockReportsTheOpenCapture(): void
     {
         $lexer = Lexer::createWithoutDefaultHandlers(
             handlers: [
@@ -383,8 +384,41 @@ class LexerTest extends TestCase
         );
 
         $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: "raw" has no matching "endraw"');
 
         $lexer->tokenizeByString('{raw}{wrap unterminated content');
+    }
+
+    public function testUnterminatedRawTagReportsItsOpeningLine(): void
+    {
+        $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 2: "raw" has no matching "endraw"');
+
+        Lexer::createWithDefaultHandlers()->tokenizeByString("a\n{% raw %}b");
+    }
+
+    public function testUnterminatedLumiTagReportsItsOpeningLine(): void
+    {
+        $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: "lumi" has no matching "endlumi"');
+
+        Lexer::createWithDefaultHandlers()->tokenizeByString('{% lumi php %}echo 1;');
+    }
+
+    public function testStrayEndRawTagThrowsLexerException(): void
+    {
+        $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: "endraw" has no matching opening tag');
+
+        Lexer::createWithDefaultHandlers()->tokenizeByString('a{% endraw %}');
+    }
+
+    public function testInvalidLumiThemeIsReportedAtTheOpeningTag(): void
+    {
+        $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Invalid highlight theme "php5" encountered on line 1');
+
+        Lexer::createWithDefaultHandlers()->tokenizeByString("{% lumi php5 %}\necho 1;\n{% endlumi %}");
     }
 
     public function testNonEndSequenceMatchInsideRawBlockIsTreatedAsRawText(): void

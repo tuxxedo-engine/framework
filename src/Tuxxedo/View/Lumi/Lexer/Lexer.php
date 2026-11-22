@@ -168,7 +168,7 @@ class Lexer implements LexerInterface
                     $stream->consumeSequence($content);
                     $stream->consumeSequence($endSequence);
 
-                    $populateBuffer = $this->state->hasFlag(LexerStateFlag::TEXT_AS_RAW);
+                    $captureBefore = $this->state->capture;
 
                     $tokens =  $handler->tokenize(
                         startingLine: $startLine,
@@ -179,10 +179,11 @@ class Lexer implements LexerInterface
 
                     if (
                         \sizeof($tokens) === 0 &&
-                        $populateBuffer === $this->state->hasFlag(LexerStateFlag::TEXT_AS_RAW) &&
-                        $this->state->textAsRawEndSequence !== $endSequence
+                        $captureBefore !== null &&
+                        $this->state->capture === $captureBefore &&
+                        $captureBefore->endSequence !== $endSequence
                     ) {
-                        $this->state->appendTextAsRawBuffer($startSequence . $content . $endSequence);
+                        $this->state->appendCapture($startSequence . $content . $endSequence);
 
                         return null;
                     }
@@ -193,8 +194,8 @@ class Lexer implements LexerInterface
                 $content .= $stream->consume();
             }
 
-            if ($this->state->hasFlag(LexerStateFlag::TEXT_AS_RAW)) {
-                $this->state->appendTextAsRawBuffer($startSequence . $content);
+            if ($this->state->capture !== null) {
+                $this->state->appendCapture($startSequence . $content);
 
                 return null;
             }
@@ -233,9 +234,9 @@ class Lexer implements LexerInterface
                 $peek = $stream->peek($i);
 
                 if (isset($this->sequences[$peek])) {
-                    if ($this->state->hasFlag(LexerStateFlag::TEXT_AS_RAW)) {
-                        if ($this->state->textAsRawEndSequence === $peek) {
-                            $this->state->appendTextAsRawBuffer($buffer);
+                    if ($this->state->capture !== null) {
+                        if ($this->state->capture->endSequence === $peek) {
+                            $this->state->appendCapture($buffer);
 
                             return null;
                         }
@@ -284,8 +285,14 @@ class Lexer implements LexerInterface
             }
         }
 
-        if (!$this->state->isClean()) {
-            throw LexerException::fromUncleanLexerState();
+        $capture = $this->state->capture;
+
+        if ($capture !== null) {
+            throw LexerException::fromUnterminatedCapture(
+                directive: $capture->directive,
+                endDirective: $capture->endDirective,
+                line: $capture->line,
+            );
         }
 
         return new TokenStream(
