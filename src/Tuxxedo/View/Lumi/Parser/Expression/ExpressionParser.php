@@ -61,7 +61,7 @@ class ExpressionParser implements ExpressionParserInterface
             $token = $stream->current();
 
             throw ParserException::fromUnexpectedToken(
-                tokenName: $token::name(),
+                tokenName: $token::syntax(),
                 line: $token->line,
             );
         }
@@ -199,7 +199,7 @@ class ExpressionParser implements ExpressionParserInterface
         }
 
         throw ParserException::fromUnexpectedToken(
-            tokenName: $token::name(),
+            tokenName: $token::syntax(),
             line: $token->line,
         );
     }
@@ -288,7 +288,7 @@ class ExpressionParser implements ExpressionParserInterface
 
                 if (!$name instanceof IdentifierToken) {
                     throw ParserException::fromUnexpectedToken(
-                        tokenName: $name::name(),
+                        tokenName: $name::syntax(),
                         line: $name->line,
                     );
                 }
@@ -360,7 +360,7 @@ class ExpressionParser implements ExpressionParserInterface
                 }
 
                 throw ParserException::fromUnexpectedToken(
-                    tokenName: $after->op1 ?? $after::name(),
+                    tokenName: $after->op1 ?? $after::syntax(),
                     line: $after->line,
                 );
             }
@@ -467,7 +467,7 @@ class ExpressionParser implements ExpressionParserInterface
 
         // @codeCoverageIgnoreStart
         throw ParserException::fromUnexpectedToken(
-            tokenName: $token->op1 ?? $token::name(),
+            tokenName: $token->op1 ?? $token::syntax(),
             line: $token->line,
         );
         // @codeCoverageIgnoreEnd
@@ -720,7 +720,7 @@ class ExpressionParser implements ExpressionParserInterface
 
         if (!$token instanceof CharacterToken) {
             throw ParserException::fromUnexpectedToken(
-                tokenName: $token::name(),
+                tokenName: $token::syntax(),
                 line: $token->line,
             );
         }

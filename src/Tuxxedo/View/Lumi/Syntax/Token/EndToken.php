@@ -24,4 +24,9 @@ readonly class EndToken extends AbstractToken implements VirtualTokenInterface
         $this->op1 = null;
         $this->op2 = null;
     }
+
+    public static function syntax(): string
+    {
+        return 'end of tag';
+    }
 }

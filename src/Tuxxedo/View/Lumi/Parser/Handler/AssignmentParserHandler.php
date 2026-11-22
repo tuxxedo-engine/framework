@@ -232,10 +232,10 @@ class AssignmentParserHandler implements ParserHandlerInterface
         }
 
         throw ParserException::fromUnexpectedTokenWithExpectsOneOf(
-            tokenName: $stream->current()::name(),
+            tokenName: $stream->current()::syntax(),
             expectedTokenNames: [
-                IdentifierToken::name(),
-                LiteralToken::name(),
+                IdentifierToken::syntax(),
+                LiteralToken::syntax(),
             ],
             line: $stream->current()->line,
         );

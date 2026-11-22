@@ -442,7 +442,7 @@ class IncludeParserHandlerTest extends TestCase
     public function testThrowsOnUnknownNamedIncludeArgument(): void
     {
         self::expectException(ParserException::class);
-        self::expectExceptionMessage('Unknown include argument "path" on line 1, expected "file" or "scope"');
+        self::expectExceptionMessage('Syntax error on line 1: unknown include argument "path", expected "file" or "scope"');
 
         $this->parseInclude('path: \'partials/header\'');
     }
@@ -450,7 +450,7 @@ class IncludeParserHandlerTest extends TestCase
     public function testThrowsOnNamedIncludeArgumentAlreadyPassedPositionally(): void
     {
         self::expectException(ParserException::class);
-        self::expectExceptionMessage('Include argument "file" is passed more than once on line 1');
+        self::expectExceptionMessage('Syntax error on line 1: include argument "file" is passed more than once');
 
         $this->parseInclude('\'partials/header\', file: \'partials/footer\'');
     }
@@ -458,7 +458,7 @@ class IncludeParserHandlerTest extends TestCase
     public function testThrowsOnIncludeWithOnlyNamedScope(): void
     {
         self::expectException(ParserException::class);
-        self::expectExceptionMessage('Include statements must have a file argument on line 1');
+        self::expectExceptionMessage('Syntax error on line 1: include statements must have a file argument');
 
         $this->parseInclude('scope: []');
     }
@@ -466,7 +466,7 @@ class IncludeParserHandlerTest extends TestCase
     public function testThrowsWhenNamedScopeIsNotArray(): void
     {
         self::expectException(ParserException::class);
-        self::expectExceptionMessage('Include scope must be an array on line 1');
+        self::expectExceptionMessage('Syntax error on line 1: include scope must be an array');
 
         $this->parseInclude('file: \'partials/header\', scope: page');
     }
@@ -474,7 +474,7 @@ class IncludeParserHandlerTest extends TestCase
     public function testThrowsOnBracelessWithNamedArgument(): void
     {
         self::expectException(ParserException::class);
-        self::expectExceptionMessage('Include statements with named arguments must be wrapped in parentheses on line 1');
+        self::expectExceptionMessage('Syntax error on line 1: include statements with named arguments must be wrapped in parentheses');
 
         $this->parseInclude(
             arguments: 'file: \'partials/header\'',

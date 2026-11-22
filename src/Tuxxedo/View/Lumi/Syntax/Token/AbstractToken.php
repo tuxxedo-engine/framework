@@ -24,4 +24,9 @@ abstract readonly class AbstractToken implements TokenInterface
             \substr($name, 1, -5),
         );
     }
+
+    public static function syntax(): string
+    {
+        return \strtolower(static::name());
+    }
 }

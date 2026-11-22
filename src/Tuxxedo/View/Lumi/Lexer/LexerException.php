@@ -45,9 +45,9 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Unexpected sequence "%s" found in input stream on line %d',
+                'Syntax error%s: unexpected sequence "%s" found in input stream',
+                self::formatLocation($line),
                 $sequence,
-                $line,
             ),
         );
     }
@@ -57,8 +57,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid for-loop syntax: expected {%% for value[, key] in iterator %%} on line %d',
-                $line,
+                'Syntax error%s: invalid for-loop syntax: expected {%% for value[, key] in iterator %%}',
+                self::formatLocation($line),
             ),
         );
     }
@@ -68,8 +68,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid foreach-loop syntax: expected {%% foreach iterator as [key =>] value %%} on line %d',
-                $line,
+                'Syntax error%s: invalid foreach-loop syntax: expected {%% foreach iterator as [key =>] value %%}',
+                self::formatLocation($line),
             ),
         );
     }
@@ -79,8 +79,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Loop depth must be a positive integer on line %d',
-                $line,
+                'Syntax error%s: loop depth must be a positive integer',
+                self::formatLocation($line),
             ),
         );
     }
@@ -90,8 +90,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Expressions cannot be empty on line %d',
-                $line,
+                'Syntax error%s: expressions cannot be empty',
+                self::formatLocation($line),
             ),
         );
     }
@@ -102,9 +102,9 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Unterminated string literal, expected closing %s character on line %d',
+                'Syntax error%s: unterminated string literal, expected closing %s character',
+                self::formatLocation($line),
                 $quoteChar,
-                $line,
             ),
         );
     }
@@ -115,9 +115,9 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid numeric value %s cannot be represented as a number%s',
-                self::formatQuoted($value),
+                'Syntax error%s: invalid numeric value %s cannot be represented as a number',
                 self::formatLocation($line),
+                self::formatQuoted($value),
             ),
         );
     }
@@ -128,9 +128,9 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Unknown symbol "%s" encountered on line %d',
+                'Syntax error%s: unknown symbol "%s"',
+                self::formatLocation($line),
                 $symbol,
-                $line,
             ),
         );
     }
@@ -140,8 +140,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Unexpected "{" in an expression on line %d; arrays use brackets, did you mean [key: value]?',
-                $line,
+                'Syntax error%s: unexpected "{" in an expression; arrays use brackets, did you mean [key: value]?',
+                self::formatLocation($line),
             ),
         );
     }
@@ -149,7 +149,7 @@ class LexerException extends LumiException
     public static function fromTokenStreamEof(): self
     {
         return new self(
-            message: 'Token stream ended unexpectedly',
+            message: 'Internal error: token stream ended unexpectedly',
         );
     }
 
@@ -160,12 +160,12 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Unexpected token in token stream, %s%s',
+                'Syntax error%s: %s',
+                self::formatLocation($line),
                 self::formatExpectedGot(
                     expected: self::formatShortClass($expectedTokenName),
                     got: self::formatShortClass($tokenName),
                 ),
-                self::formatLocation($line),
             ),
         );
     }
@@ -175,8 +175,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Internal token is malformed on line %d',
-                $line,
+                'Internal error%s: token is malformed',
+                self::formatLocation($line),
             ),
         );
     }
@@ -189,13 +189,13 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Unexpected token operand for %s, %s%s',
+                'Syntax error%s: unexpected token operand for %s, %s',
+                self::formatLocation($line),
                 $operand,
                 self::formatExpectedGot(
                     expected: $expectedOperand,
                     got: $actualOperand,
                 ),
-                self::formatLocation($line),
             ),
         );
     }
@@ -205,8 +205,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid declare syntax: declare statements must have an assignment on line %d',
-                $line,
+                'Syntax error%s: invalid declare syntax: declare statements must have an assignment',
+                self::formatLocation($line),
             ),
         );
     }
@@ -216,8 +216,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid declare syntax: right operand must be a literal value on line %d',
-                $line,
+                'Syntax error%s: invalid declare syntax: right operand must be a literal value',
+                self::formatLocation($line),
             ),
         );
     }
@@ -227,8 +227,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid block name, must be a string on line %d',
-                $line,
+                'Syntax error%s: invalid block name, must be a string',
+                self::formatLocation($line),
             ),
         );
     }
@@ -238,8 +238,8 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid layout file, expected a literal string on line %d',
-                $line,
+                'Syntax error%s: invalid layout file, expected a literal string',
+                self::formatLocation($line),
             ),
         );
     }
@@ -250,9 +250,9 @@ class LexerException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid highlight theme "%s" encountered on line %d',
+                'Syntax error%s: invalid highlight theme "%s"',
+                self::formatLocation($line),
                 $theme,
-                $line,
             ),
         );
     }
@@ -298,6 +298,80 @@ class LexerException extends LumiException
                 self::formatQuoted($directive),
                 self::formatQuoted($openDirective),
                 $openLine,
+            ),
+        );
+    }
+
+    public static function fromUnknownTag(
+        string $directive,
+        int $line,
+        ?string $suggestion = null,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: unknown tag %s%s',
+                self::formatLocation($line),
+                self::formatQuoted($directive),
+                $suggestion !== null
+                    ? \sprintf(
+                        ', did you mean %s?',
+                        self::formatQuoted($suggestion),
+                    )
+                    : '',
+            ),
+        );
+    }
+
+    public static function fromUnclosedTag(
+        string $sequence,
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s is not closed, write %s for a literal %s',
+                self::formatLocation($line),
+                self::formatQuoted($sequence),
+                self::formatQuoted('\\' . $sequence),
+                self::formatQuoted($sequence),
+            ),
+        );
+    }
+
+    public static function fromTagTakesNoExpression(
+        string $directive,
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s does not take an expression',
+                self::formatLocation($line),
+                self::formatQuoted($directive),
+            ),
+        );
+    }
+
+    public static function fromTagRequiresExpression(
+        string $directive,
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s requires an expression',
+                self::formatLocation($line),
+                self::formatQuoted($directive),
+            ),
+        );
+    }
+
+    public static function fromTagRequiresSpaceBeforeExpression(
+        string $directive,
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s requires a space before its expression',
+                self::formatLocation($line),
+                self::formatQuoted($directive),
             ),
         );
     }

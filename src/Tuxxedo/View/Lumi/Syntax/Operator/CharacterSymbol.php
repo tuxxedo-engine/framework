@@ -59,7 +59,7 @@ enum CharacterSymbol implements SymbolInterface, ExpressionSymbolInterface
         }
 
         throw ParserException::fromUnexpectedTokenWithExpectsOneOf(
-            tokenName: $token::name(),
+            tokenName: $token::syntax(),
             expectedTokenNames: self::all(),
             line: $token->line,
         );

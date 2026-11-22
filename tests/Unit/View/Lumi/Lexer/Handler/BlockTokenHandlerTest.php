@@ -271,6 +271,7 @@ class BlockTokenHandlerTest extends TestCase
         $handler = BlockTokenHandler::createWithoutDefaultHandlers();
 
         $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: unknown tag "unknown"');
 
         $handler->tokenize(
             startingLine: 1,
@@ -290,6 +291,7 @@ class BlockTokenHandlerTest extends TestCase
         );
 
         $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: "else" does not take an expression');
 
         $handler->tokenize(
             startingLine: 1,
@@ -309,6 +311,7 @@ class BlockTokenHandlerTest extends TestCase
         );
 
         $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: "if" requires an expression');
 
         $handler->tokenize(
             startingLine: 1,
@@ -328,6 +331,7 @@ class BlockTokenHandlerTest extends TestCase
         );
 
         $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: "if" requires a space before its expression');
 
         $handler->tokenize(
             startingLine: 1,

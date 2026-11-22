@@ -149,7 +149,7 @@ abstract class AbstractWhileParserHandler implements ParserHandlerInterface
 
                 if ($top === null) {
                     $this->deadEnd ??= ParserException::fromUnexpectedToken(
-                        tokenName: $token::name(),
+                        tokenName: $token::syntax(),
                         line: $token->line,
                     );
 

@@ -89,8 +89,11 @@ abstract class AbstractForParserHandler implements ParserHandlerInterface
         $bodyTokens = [];
 
         while (
-            $depth > 0 ||
-            !$stream->currentIs($endTokenClassName)
+            !$stream->eof() &&
+            (
+                $depth > 0 ||
+                !$stream->currentIs($endTokenClassName)
+            )
         ) {
             if ($stream->currentIs($this->tokenClassName)) {
                 $depth++;
@@ -101,6 +104,16 @@ abstract class AbstractForParserHandler implements ParserHandlerInterface
             $bodyTokens[] = $stream->current();
 
             $stream->consume();
+        }
+
+        if ($stream->eof()) {
+            throw $startToken instanceof ForToken
+                ? ParserException::fromUnterminatedFor(
+                    line: $startToken->line,
+                )
+                : ParserException::fromUnterminatedForeach(
+                    line: $startToken->line,
+                );
         }
 
         $parser->state->enterLoop();

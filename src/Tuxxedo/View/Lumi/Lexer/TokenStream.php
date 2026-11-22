@@ -125,8 +125,8 @@ class TokenStream implements TokenStreamInterface
 
         if (!\is_a($current, $tokenClassName, true)) {
             throw LexerException::fromUnexpectedToken(
-                tokenName: $current::name(),
-                expectedTokenName: $tokenClassName,
+                tokenName: $current::syntax(),
+                expectedTokenName: $tokenClassName::syntax(),
                 line: $current->line,
             );
         } elseif ($op1 !== null && $current->op1 !== $op1) {

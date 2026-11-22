@@ -23,4 +23,9 @@ readonly class EchoToken extends AbstractToken
     ) {
         $this->op2 = null;
     }
+
+    public static function syntax(): string
+    {
+        return '{{';
+    }
 }

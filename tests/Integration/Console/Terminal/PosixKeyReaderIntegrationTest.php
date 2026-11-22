@@ -8,6 +8,7 @@
  *
  * Copyright (C) 2026 Kalle Sommer Nielsen <kalle@php.net>
  */
+
 declare(strict_types=1);
 
 namespace Integration\Console\Terminal;

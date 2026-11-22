@@ -49,6 +49,8 @@ use Tuxxedo\View\Lumi\Lexer\LexerStateInterface;
 
 class BlockTokenHandler implements TokenHandlerInterface
 {
+    private const int SUGGESTION_MAX_DISTANCE = 2;
+
     /**
      * @var array<string, BlockHandlerInterface>
      */
@@ -172,29 +174,42 @@ class BlockTokenHandler implements TokenHandlerInterface
             $expr = $rest;
         }
 
-        if (
-            !\array_key_exists($directive, $this->handlers) ||
-            (
-                isset($expr) &&
-                $this->handlers[$directive] instanceof AlwaysStandaloneInterface
-            ) ||
-            (
-                !isset($expr) &&
-                $this->handlers[$directive] instanceof AlwaysExpressiveInterface
-            ) ||
-            (
-                isset($expr) &&
-                \mb_substr($matches[2], 0, 1) === '(' &&
-                !$this->handlers[$directive] instanceof ExpressionSeparatorOptionalInterface
-            )
-        ) {
-            throw LexerException::fromUnexpectedSequenceFound(
-                sequence: $directive,
+        if (!\array_key_exists($directive, $this->handlers)) {
+            throw LexerException::fromUnknownTag(
+                directive: $matches[1],
+                line: $startingLine,
+                suggestion: $this->suggestTag($directive),
+            );
+        }
+
+        $handler = $this->handlers[$directive];
+
+        if (isset($expr) && $handler instanceof AlwaysStandaloneInterface) {
+            throw LexerException::fromTagTakesNoExpression(
+                directive: $directive,
                 line: $startingLine,
             );
         }
 
-        return $this->handlers[$directive]->lex(
+        if (!isset($expr) && $handler instanceof AlwaysExpressiveInterface) {
+            throw LexerException::fromTagRequiresExpression(
+                directive: $directive,
+                line: $startingLine,
+            );
+        }
+
+        if (
+            isset($expr) &&
+            \mb_substr($matches[2], 0, 1) === '(' &&
+            !$handler instanceof ExpressionSeparatorOptionalInterface
+        ) {
+            throw LexerException::fromTagRequiresSpaceBeforeExpression(
+                directive: $directive,
+                line: $startingLine,
+            );
+        }
+
+        return $handler->lex(
             startingLine: $startingLine,
             expression: $expr ?? '',
             expressionLexer: $expressionLexer,
@@ -203,5 +218,23 @@ class BlockTokenHandler implements TokenHandlerInterface
                 ? BlockHandlerState::EXPRESSIVE
                 : BlockHandlerState::STANDALONE,
         );
+    }
+
+    private function suggestTag(
+        string $directive,
+    ): ?string {
+        $suggestion = null;
+        $bestDistance = self::SUGGESTION_MAX_DISTANCE + 1;
+
+        foreach (\array_keys($this->handlers) as $candidate) {
+            $distance = \levenshtein($directive, $candidate);
+
+            if ($distance < $bestDistance) {
+                $suggestion = $candidate;
+                $bestDistance = $distance;
+            }
+        }
+
+        return $suggestion;
     }
 }

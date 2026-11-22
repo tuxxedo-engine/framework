@@ -260,7 +260,7 @@ class LexerTest extends TestCase
         self::assertSame('{if x}', $stream->tokens[0]->op1);
     }
 
-    public function testUnterminatedHandlerMatchEmitsLiteralTextFallback(): void
+    public function testUnclosedTagThrowsLexerException(): void
     {
         $lexer = Lexer::createWithoutDefaultHandlers(
             handlers: [
@@ -268,12 +268,26 @@ class LexerTest extends TestCase
             ],
         );
 
-        $stream = $lexer->tokenizeByString('{if user.isActive');
+        $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 2: "{if " is not closed, write "\\{if " for a literal "{if "');
 
-        self::assertCount(1, $stream->tokens);
-        self::assertInstanceOf(TextToken::class, $stream->tokens[0]);
-        self::assertSame('{if user.isActive', $stream->tokens[0]->op1);
-        self::assertSame(1, $stream->tokens[0]->line);
+        $lexer->tokenizeByString("text\n{if user.isActive");
+    }
+
+    public function testUnknownTagSuggestsTheClosestTag(): void
+    {
+        $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: unknown tag "iff", did you mean "if"?');
+
+        Lexer::createWithDefaultHandlers()->tokenizeByString('{% iff x %}');
+    }
+
+    public function testUnknownTagWithoutACloseMatchHasNoSuggestion(): void
+    {
+        $this->expectException(LexerException::class);
+        $this->expectExceptionMessage('Syntax error on line 1: unknown tag "nonsense"');
+
+        Lexer::createWithDefaultHandlers()->tokenizeByString('{% nonsense %}');
     }
 
     public function testHandlerLeavingACaptureOpenThrowsLexerException(): void
@@ -416,7 +430,7 @@ class LexerTest extends TestCase
     public function testInvalidLumiThemeIsReportedAtTheOpeningTag(): void
     {
         $this->expectException(LexerException::class);
-        $this->expectExceptionMessage('Invalid highlight theme "php5" encountered on line 1');
+        $this->expectExceptionMessage('Syntax error on line 1: invalid highlight theme "php5"');
 
         Lexer::createWithDefaultHandlers()->tokenizeByString("{% lumi php5 %}\necho 1;\n{% endlumi %}");
     }

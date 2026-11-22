@@ -8,6 +8,7 @@
  *
  * Copyright (C) 2026 Kalle Sommer Nielsen <kalle@php.net>
  */
+
 declare(strict_types=1);
 
 namespace Unit\View\Lumi\Lexer\Handler\Block;
@@ -104,7 +105,7 @@ class LumiBlockHandlerTest extends TestCase
     public function testLumiHandlerLexThrowsOnEmptyThemeAtTheOpeningTag(): void
     {
         $this->expectException(LexerException::class);
-        $this->expectExceptionMessage('Invalid highlight theme "" encountered on line 4');
+        $this->expectExceptionMessage('Syntax error on line 4: invalid highlight theme ""');
 
         $this->lexLumi(
             line: 4,

@@ -64,7 +64,7 @@ enum AssignmentSymbol implements SymbolInterface
         }
 
         throw ParserException::fromUnexpectedTokenWithExpectsOneOf(
-            tokenName: $token::name(),
+            tokenName: $token::syntax(),
             expectedTokenNames: self::all(),
             line: $token->line,
         );

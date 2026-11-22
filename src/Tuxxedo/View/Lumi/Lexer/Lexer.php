@@ -200,12 +200,10 @@ class Lexer implements LexerInterface
                 return null;
             }
 
-            return [
-                new TextToken(
-                    line: $startLine,
-                    op1: $startSequence . $content,
-                ),
-            ];
+            throw LexerException::fromUnclosedTag(
+                sequence: $startSequence,
+                line: $startLine,
+            );
         }
 
         return null;

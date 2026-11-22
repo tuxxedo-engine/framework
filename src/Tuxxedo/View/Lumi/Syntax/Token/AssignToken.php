@@ -24,4 +24,9 @@ readonly class AssignToken extends AbstractToken
         $this->op1 = null;
         $this->op2 = null;
     }
+
+    public static function syntax(): string
+    {
+        return 'assignment';
+    }
 }

@@ -15,7 +15,6 @@ namespace Unit\View\Lumi\Parser\Handler;
 
 use PHPUnit\Framework\TestCase;
 use Support\View\Lumi\Parser\NodeAssertionsTrait;
-use Tuxxedo\View\Lumi\Lexer\LexerException;
 use Tuxxedo\View\Lumi\Lexer\TokenStream;
 use Tuxxedo\View\Lumi\Parser\Handler\ForParserHandler;
 use Tuxxedo\View\Lumi\Parser\Handler\ForeachParserHandler;
@@ -385,7 +384,8 @@ class ForParserHandlerTest extends TestCase
 
     public function testThrowsOnUnterminatedOuterForLoopAroundNestedLoop(): void
     {
-        self::expectException(LexerException::class);
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('Syntax error on line 1: "for" has no matching "endfor"');
 
         $this->handler->parse(
             parser: $this->nestingParser(),

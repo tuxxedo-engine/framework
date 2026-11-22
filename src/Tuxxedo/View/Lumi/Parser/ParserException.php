@@ -70,6 +70,32 @@ class ParserException extends LumiException
         );
     }
 
+    public static function fromUnterminatedFor(
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s has no matching %s',
+                self::formatLocation($line),
+                self::formatQuoted('for'),
+                self::formatQuoted('endfor'),
+            ),
+        );
+    }
+
+    public static function fromUnterminatedForeach(
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: %s has no matching %s',
+                self::formatLocation($line),
+                self::formatQuoted('foreach'),
+                self::formatQuoted('endforeach'),
+            ),
+        );
+    }
+
     public static function fromUnterminatedIf(
         int $line,
     ): self {
@@ -138,21 +164,21 @@ class ParserException extends LumiException
     public static function fromNodeStreamEof(): self
     {
         return new self(
-            message: 'Node stream ended unexpectedly',
+            message: 'Internal error: node stream ended unexpectedly',
         );
     }
 
     public static function fromUnexpectedLoopExit(): self
     {
         return new self(
-            message: 'Cannot exit loop: no active loop context found',
+            message: 'Internal error: cannot exit loop: no active loop context found',
         );
     }
 
     public static function fromUnexpectedNestingExit(): self
     {
         return new self(
-            message: 'Cannot exit nesting level: no active nesting level found',
+            message: 'Internal error: cannot exit nesting level: no active nesting level found',
         );
     }
 
@@ -161,8 +187,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Expressions cannot be empty on line %d',
-                $line,
+                'Syntax error%s: expressions cannot be empty',
+                self::formatLocation($line),
             ),
         );
     }
@@ -172,8 +198,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Continue cannot be used outside of loops on line %d',
-                $line,
+                'Syntax error%s: continue cannot be used outside of loops',
+                self::formatLocation($line),
             ),
         );
     }
@@ -185,10 +211,10 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Cannot continue %d, current loop depth is %d on line %d',
+                'Syntax error%s: cannot continue %d, current loop depth is %d',
+                self::formatLocation($line),
                 $level,
                 $maxLevel,
-                $line,
             ),
         );
     }
@@ -198,8 +224,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Break cannot be used outside of loops on line %d',
-                $line,
+                'Syntax error%s: break cannot be used outside of loops',
+                self::formatLocation($line),
             ),
         );
     }
@@ -211,10 +237,10 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Cannot break %d, current loop depth is %d on line %d',
+                'Syntax error%s: cannot break %d, current loop depth is %d',
+                self::formatLocation($line),
                 $level,
                 $maxLevel,
-                $line,
             ),
         );
     }
@@ -224,8 +250,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'For or foreach iterator expression must be iterable on line %d',
-                $line,
+                'Syntax error%s: for or foreach iterator expression must be iterable',
+                self::formatLocation($line),
             ),
         );
     }
@@ -235,8 +261,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'There must only be one layout rule per file on line %d',
-                $line,
+                'Syntax error%s: there must only be one layout rule per file',
+                self::formatLocation($line),
             ),
         );
     }
@@ -246,8 +272,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'A file with a layout rule must only contain blocks and whitespace at root level on line %d',
-                $line,
+                'Syntax error%s: a file with a layout rule must only contain blocks and whitespace at root level',
+                self::formatLocation($line),
             ),
         );
     }
@@ -257,8 +283,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'The layout rule must be in the root scope on line %d',
-                $line,
+                'Syntax error%s: the layout rule must be in the root scope',
+                self::formatLocation($line),
             ),
         );
     }
@@ -268,8 +294,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Blocks must not contain inner blocks on line %d',
-                $line,
+                'Syntax error%s: blocks must not contain inner blocks',
+                self::formatLocation($line),
             ),
         );
     }
@@ -279,8 +305,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Declare statements must be at the top level on line %d',
-                $line,
+                'Syntax error%s: declare statements must be at the top level',
+                self::formatLocation($line),
             ),
         );
     }
@@ -291,9 +317,9 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid unary expression for "%s" encountered on line %d',
+                'Syntax error%s: invalid unary expression for "%s"',
+                self::formatLocation($line),
                 $operator->symbol(),
-                $line,
             ),
         );
     }
@@ -303,8 +329,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Invalid syntax for include statement on line %d',
-                $line,
+                'Syntax error%s: invalid syntax for include statement',
+                self::formatLocation($line),
             ),
         );
     }
@@ -315,9 +341,9 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Include statements must have at least 1 argument and at most 2 arguments, %d arguments given on line %d',
+                'Syntax error%s: include statements must have at least 1 argument and at most 2 arguments, %d arguments given',
+                self::formatLocation($line),
                 $argc,
-                $line,
             ),
         );
     }
@@ -327,8 +353,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Include statements with multiple arguments must be wrapped in parentheses on line %d',
-                $line,
+                'Syntax error%s: include statements with multiple arguments must be wrapped in parentheses',
+                self::formatLocation($line),
             ),
         );
     }
@@ -338,8 +364,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Include scope must be an array on line %d',
-                $line,
+                'Syntax error%s: include scope must be an array',
+                self::formatLocation($line),
             ),
         );
     }
@@ -349,8 +375,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Include statements with named arguments must be wrapped in parentheses on line %d',
-                $line,
+                'Syntax error%s: include statements with named arguments must be wrapped in parentheses',
+                self::formatLocation($line),
             ),
         );
     }
@@ -361,9 +387,9 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Unknown include argument "%s" on line %d, expected "file" or "scope"',
+                'Syntax error%s: unknown include argument "%s", expected "file" or "scope"',
+                self::formatLocation($line),
                 $name,
-                $line,
             ),
         );
     }
@@ -374,9 +400,9 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Include argument "%s" is passed more than once on line %d',
+                'Syntax error%s: include argument "%s" is passed more than once',
+                self::formatLocation($line),
                 $name,
-                $line,
             ),
         );
     }
@@ -386,8 +412,8 @@ class ParserException extends LumiException
     ): self {
         return new self(
             message: \sprintf(
-                'Include statements must have a file argument on line %d',
-                $line,
+                'Syntax error%s: include statements must have a file argument',
+                self::formatLocation($line),
             ),
         );
     }

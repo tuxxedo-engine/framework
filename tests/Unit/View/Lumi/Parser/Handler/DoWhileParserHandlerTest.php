@@ -375,7 +375,7 @@ class DoWhileParserHandlerTest extends TestCase
                 'endwhile',
                 'endwhile',
             ],
-            'Syntax error on line 4: unexpected token "ENDWHILE"',
+            'Syntax error on line 4: unexpected token "endwhile"',
         ];
 
         yield 'do as the last tag' => [

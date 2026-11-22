@@ -28,4 +28,6 @@ interface TokenInterface
     }
 
     public static function name(): string;
+
+    public static function syntax(): string;
 }

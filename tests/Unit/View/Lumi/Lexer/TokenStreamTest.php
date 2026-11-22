@@ -16,9 +16,16 @@ namespace Unit\View\Lumi\Lexer;
 use Fixture\View\Lumi\Lexer\TokenStream\BarToken;
 use Fixture\View\Lumi\Lexer\TokenStream\BazToken;
 use Fixture\View\Lumi\Lexer\TokenStream\FooToken;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\View\Lumi\Lexer\LexerException;
 use Tuxxedo\View\Lumi\Lexer\TokenStream;
+use Tuxxedo\View\Lumi\Syntax\Token\AssignToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EchoToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EndToken;
+use Tuxxedo\View\Lumi\Syntax\Token\EndWhileToken;
+use Tuxxedo\View\Lumi\Syntax\Token\IdentifierToken;
+use Tuxxedo\View\Lumi\Syntax\Token\TokenInterface;
 
 class TokenStreamTest extends TestCase
 {
@@ -535,6 +542,55 @@ class TokenStreamTest extends TestCase
         self::expectException(LexerException::class);
 
         $stream->expect(BarToken::class);
+    }
+
+    /**
+     * @return \Generator<string, array{0: class-string<TokenInterface>, 1: string}>
+     */
+    public static function expectedTokenSyntaxDataProvider(): \Generator
+    {
+        yield 'end of tag' => [
+            EndToken::class,
+            'Syntax error on line 3: expected "end of tag", got "identifier"',
+        ];
+
+        yield 'echo' => [
+            EchoToken::class,
+            'Syntax error on line 3: expected "{{", got "identifier"',
+        ];
+
+        yield 'assignment' => [
+            AssignToken::class,
+            'Syntax error on line 3: expected "assignment", got "identifier"',
+        ];
+
+        yield 'keyword' => [
+            EndWhileToken::class,
+            'Syntax error on line 3: expected "endwhile", got "identifier"',
+        ];
+    }
+
+    /**
+     * @param class-string<TokenInterface> $tokenClassName
+     */
+    #[DataProvider('expectedTokenSyntaxDataProvider')]
+    public function testExpectNamesTokensByTheirSyntax(
+        string $tokenClassName,
+        string $expectedMessage,
+    ): void {
+        $stream = new TokenStream(
+            [
+                new IdentifierToken(
+                    line: 3,
+                    op1: 'name',
+                ),
+            ],
+        );
+
+        self::expectException(LexerException::class);
+        self::expectExceptionMessage($expectedMessage);
+
+        $stream->expect($tokenClassName);
     }
 
     public function testExpectThrowsMalformedTokenWhenOp1IsNull(): void
