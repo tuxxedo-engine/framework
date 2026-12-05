@@ -21,7 +21,6 @@ use Tuxxedo\View\Lumi\Syntax\Node\AssignmentNode;
 use Tuxxedo\View\Lumi\Syntax\Node\BlockNode;
 use Tuxxedo\View\Lumi\Syntax\Node\BreakNode;
 use Tuxxedo\View\Lumi\Syntax\Node\CommentNode;
-use Tuxxedo\View\Lumi\Syntax\Node\ConditionalBranchNode;
 use Tuxxedo\View\Lumi\Syntax\Node\ConditionalNode;
 use Tuxxedo\View\Lumi\Syntax\Node\ContinueNode;
 use Tuxxedo\View\Lumi\Syntax\Node\DirectiveNodeInterface;
@@ -152,52 +151,44 @@ class DceOptimizer extends AbstractOptimizer
                 return parent::withoutLeadingNewline($node->body);
             }
 
-            $newElse = null;
-            $eliminationBranches = [];
+            $branches = [];
+            $else = $node->else;
 
-            foreach ($node->branches as $index => $branch) {
-                $evaluation = $this->evaluator->checkExpression($this->scope, $branch->operand);
+            foreach ($node->branches as $branch) {
+                $evaluation = $this->evaluator->checkExpression(
+                    $this->scope,
+                    $branch->operand,
+                );
 
                 if ($evaluation === EvaluatorResult::IS_FALSE) {
-                    $eliminationBranches[$index] = true;
-                } elseif ($evaluation === EvaluatorResult::IS_TRUE) {
-                    $newElse = $index;
-
-                    break;
-                } else {
-                    $eliminationBranches[$index] = false;
-                }
-            }
-
-            $newIf = \array_search(true, $eliminationBranches, true);
-
-            if ($newIf === false) {
-                return parent::withoutLeadingNewline($node->else);
-            }
-
-            $branches = [];
-
-            foreach ($eliminationBranches as $index => $branch) {
-                if ($index === $newIf) {
                     continue;
                 }
 
-                if ($branch === false) {
-                    $branches[] = new ConditionalBranchNode(
-                        operand: $node->branches[$index]->operand,
-                        body: $node->branches[$index]->body,
-                    );
+                if ($evaluation === EvaluatorResult::IS_TRUE) {
+                    if (\sizeof($branches) === 0) {
+                        return parent::withoutLeadingNewline($branch->body);
+                    }
+
+                    $else = $branch->body;
+
+                    break;
                 }
+
+                $branches[] = $branch;
+            }
+
+            $newIf = \array_shift($branches);
+
+            if ($newIf === null) {
+                return parent::withoutLeadingNewline($else);
             }
 
             return [
                 new ConditionalNode(
-                    operand: $node->branches[$newIf]->operand,
-                    body: $node->branches[$newIf]->body,
+                    operand: $newIf->operand,
+                    body: $newIf->body,
                     branches: $branches,
-                    else: $newElse !== null
-                        ? $node->branches[$newElse]->body
-                        : $node->else,
+                    else: $else,
                 ),
             ];
         }
