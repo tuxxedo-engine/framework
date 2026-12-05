@@ -363,6 +363,24 @@ class TypePatternRegistryTest extends TestCase
             '',
             false,
         ];
+
+        yield 'ulid: valid' => [
+            'ulid',
+            '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+            true,
+        ];
+
+        yield 'ulid: maximum value' => [
+            'ulid',
+            '7ZZZZZZZZZZZZZZZZZZZZZZZZZ',
+            true,
+        ];
+
+        yield 'ulid: first character above 7 rejected' => [
+            'ulid',
+            '8ZZZZZZZZZZZZZZZZZZZZZZZZZ',
+            false,
+        ];
     }
 
     #[DataProvider('providesUuidMatchCases')]

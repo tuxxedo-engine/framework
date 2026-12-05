@@ -24,7 +24,7 @@ use Tuxxedo\Validator\WrongTypeViolationContext;
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_PARAMETER | \Attribute::IS_REPEATABLE)]
 class UlidRule implements RuleInterface
 {
-    public const string PATTERN = '/^[0-9A-HJKMNP-TV-Z]{26}$/iD';
+    public const string PATTERN = '/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/iD';
 
     public function check(
         mixed $value,

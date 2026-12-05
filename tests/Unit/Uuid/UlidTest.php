@@ -83,6 +83,15 @@ class UlidTest extends TestCase
         );
     }
 
+    public function testConstructorRejectsValueAboveMaximum(): void
+    {
+        $this->expectException(UuidException::class);
+
+        new Ulid(
+            value: '8ZZZZZZZZZZZZZZZZZZZZZZZZZ',
+        );
+    }
+
     public function testConstructorRejectsTrailingNewline(): void
     {
         $this->expectException(UuidException::class);

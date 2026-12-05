@@ -40,6 +40,16 @@ class UlidRuleTest extends TestCase
             null,
         ];
 
+        yield 'maximum value' => [
+            '7ZZZZZZZZZZZZZZZZZZZZZZZZZ',
+            null,
+        ];
+
+        yield 'first character above 7 fails' => [
+            '8ZZZZZZZZZZZZZZZZZZZZZZZZZ',
+            UlidViolationCode::INVALID_FORMAT,
+        ];
+
         yield 'too short' => [
             '01ARZ3NDEKTSV4RRFFQ69G5FA',
             UlidViolationCode::INVALID_FORMAT,

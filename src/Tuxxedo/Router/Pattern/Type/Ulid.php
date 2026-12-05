@@ -18,5 +18,5 @@ use Tuxxedo\Router\Pattern\TypePatternInterface;
 class Ulid implements TypePatternInterface
 {
     public private(set) string $name = 'ulid';
-    public private(set) string $regex = '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}';
+    public private(set) string $regex = '[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}';
 }
