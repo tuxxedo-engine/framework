@@ -177,6 +177,17 @@ class CollectionTest extends TestCase
         self::assertSame($strings[2], 'qux');
     }
 
+    public function testArrayAccessAppend(): void
+    {
+        $strings = $this->strings('Foo', 'Bar');
+
+        $strings[] = 'Baz';
+
+        self::assertCount(3, $strings);
+        self::assertSame($strings[2], 'Baz');
+        self::assertSame($strings->last(), 'Baz');
+    }
+
     public function testAppend(): void
     {
         $range = $this->intRange(1, 4);
