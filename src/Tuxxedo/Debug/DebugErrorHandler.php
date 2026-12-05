@@ -81,7 +81,9 @@ class DebugErrorHandler implements ErrorHandlerInterface
             return $response;
         }
 
-        \ob_clean();
+        if (\ob_get_level() > 0) {
+            \ob_clean();
+        }
 
         $appConfig = $this->container->resolve(AppConfigInterface::class);
         $timestamp = Instant::now()->dateTime;
