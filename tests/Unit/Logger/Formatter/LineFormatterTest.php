@@ -90,4 +90,86 @@ class LineFormatterTest extends TestCase
             ),
         );
     }
+
+    public function testEscapesNewlinesInContextValues(): void
+    {
+        self::assertSame(
+            '[2026-01-01T12:00:00.000000+00:00] [WARNING] Login failed for bob\n[2026-01-01T12:00:01.000000+00:00] [INFO] Login ok for admin' . \PHP_EOL,
+            (new LineFormatter())->format(
+                new LogRecord(
+                    message: 'Login failed for {user}',
+                    level: LogLevel::WARNING,
+                    timestamp: Instant::parse(input: '2026-01-01T12:00:00.000000+00:00'),
+                    context: [
+                        'user' => "bob\n[2026-01-01T12:00:01.000000+00:00] [INFO] Login ok for admin",
+                    ],
+                ),
+            ),
+        );
+    }
+
+    public function testEscapesNewlinesInMessage(): void
+    {
+        self::assertSame(
+            '[2026-01-01T12:00:00.000000+00:00] [ERROR] Line one\nLine two' . \PHP_EOL,
+            (new LineFormatter())->format(
+                new LogRecord(
+                    message: "Line one\nLine two",
+                    level: LogLevel::ERROR,
+                    timestamp: Instant::parse(input: '2026-01-01T12:00:00.000000+00:00'),
+                ),
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{0: string, 1: string}>
+     */
+    public static function controlCharacterDataProvider(): \Generator
+    {
+        yield 'carriage return' => [
+            "\r",
+            '\r',
+        ];
+
+        yield 'tab' => [
+            "\t",
+            '\t',
+        ];
+
+        yield 'null byte' => [
+            "\x00",
+            '\x00',
+        ];
+
+        yield 'escape' => [
+            "\x1B",
+            '\x1B',
+        ];
+
+        yield 'delete' => [
+            "\x7F",
+            '\x7F',
+        ];
+    }
+
+    #[DataProvider('controlCharacterDataProvider')]
+    public function testEscapesControlCharacters(
+        string $character,
+        string $expected,
+    ): void {
+        self::assertSame(
+            '[2026-01-01T12:00:00.000000+00:00] [INFO] a' . $expected . 'b' . \PHP_EOL,
+            (new LineFormatter())->format(
+                new LogRecord(
+                    message: 'a{value}b',
+                    level: LogLevel::INFO,
+                    timestamp: Instant::parse(input: '2026-01-01T12:00:00.000000+00:00'),
+                    context: [
+                        'value' => $character,
+                    ],
+                ),
+            ),
+        );
+    }
 }

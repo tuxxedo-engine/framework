@@ -28,11 +28,31 @@ class LineFormatter implements LogFormatterInterface
     public function format(
         LogRecordInterface $record,
     ): string {
-        return \sprintf(
-            '[%s] [%s] %s',
-            $record->timestamp->format('Y-m-d\TH:i:s.uP'),
-            $record->level->name,
-            $this->interpolator->interpolate($record),
+        return self::escapeControlCharacters(
+            \sprintf(
+                '[%s] [%s] %s',
+                $record->timestamp->format('Y-m-d\TH:i:s.uP'),
+                $record->level->name,
+                $this->interpolator->interpolate($record),
+            ),
         ) . \PHP_EOL;
+    }
+
+    private static function escapeControlCharacters(
+        string $line,
+    ): string {
+        return \preg_replace_callback(
+            '/[\x00-\x1F\x7F]/',
+            static fn (array $matches): string => match ($matches[0]) {
+                "\n" => '\n',
+                "\r" => '\r',
+                "\t" => '\t',
+                default => \sprintf(
+                    '\x%02X',
+                    \ord($matches[0]),
+                ),
+            },
+            $line,
+        ) ?? $line;
     }
 }
