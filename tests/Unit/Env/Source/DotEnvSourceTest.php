@@ -55,10 +55,10 @@ class DotEnvSourceTest extends TestCase
         );
     }
 
-    public function testGetReturnsParsedIntegerValue(): void
+    public function testGetReturnsIntegerAsWritten(): void
     {
         self::assertSame(
-            42,
+            '42',
             (new DotEnvSource(
                 file: self::FIXTURE_PATH,
             ))->get(
@@ -67,9 +67,10 @@ class DotEnvSourceTest extends TestCase
         );
     }
 
-    public function testGetReturnsParsedBooleanValue(): void
+    public function testGetReturnsBooleanAsWritten(): void
     {
-        self::assertTrue(
+        self::assertSame(
+            'true',
             (new DotEnvSource(
                 file: self::FIXTURE_PATH,
             ))->get(

@@ -206,11 +206,11 @@ class DotEnvParserTest extends TestCase
         );
     }
 
-    public function testCoercesTrueToBool(): void
+    public function testKeepsTrueAsString(): void
     {
         self::assertSame(
             [
-                'FLAG' => true,
+                'FLAG' => 'true',
             ],
             $this->parser->parse(
                 contents: 'FLAG=true',
@@ -219,11 +219,11 @@ class DotEnvParserTest extends TestCase
         );
     }
 
-    public function testCoercesUppercaseTrueToBool(): void
+    public function testKeepsUppercaseTrueAsWritten(): void
     {
         self::assertSame(
             [
-                'FLAG' => true,
+                'FLAG' => 'TRUE',
             ],
             $this->parser->parse(
                 contents: 'FLAG=TRUE',
@@ -232,11 +232,11 @@ class DotEnvParserTest extends TestCase
         );
     }
 
-    public function testCoercesFalseToBool(): void
+    public function testKeepsFalseAsString(): void
     {
         self::assertSame(
             [
-                'FLAG' => false,
+                'FLAG' => 'false',
             ],
             $this->parser->parse(
                 contents: 'FLAG=false',
@@ -245,11 +245,11 @@ class DotEnvParserTest extends TestCase
         );
     }
 
-    public function testCoercesIntegerValue(): void
+    public function testKeepsIntegerAsString(): void
     {
         self::assertSame(
             [
-                'NUM' => 42,
+                'NUM' => '42',
             ],
             $this->parser->parse(
                 contents: 'NUM=42',
@@ -258,11 +258,11 @@ class DotEnvParserTest extends TestCase
         );
     }
 
-    public function testCoercesNegativeInteger(): void
+    public function testKeepsNegativeIntegerAsString(): void
     {
         self::assertSame(
             [
-                'NUM' => -7,
+                'NUM' => '-7',
             ],
             $this->parser->parse(
                 contents: 'NUM=-7',
@@ -271,11 +271,11 @@ class DotEnvParserTest extends TestCase
         );
     }
 
-    public function testCoercesFloatValue(): void
+    public function testKeepsFloatAsString(): void
     {
         self::assertSame(
             [
-                'PI' => 3.14,
+                'PI' => '3.14',
             ],
             $this->parser->parse(
                 contents: 'PI=3.14',
@@ -284,14 +284,67 @@ class DotEnvParserTest extends TestCase
         );
     }
 
-    public function testCoercesScientificNotationFloat(): void
+    public function testKeepsScientificNotationAsWritten(): void
     {
         self::assertSame(
             [
-                'BIG' => 1.5e10,
+                'BIG' => '1.5e10',
             ],
             $this->parser->parse(
                 contents: 'BIG=1.5e10',
+                file: '.env',
+            ),
+        );
+    }
+
+    public function testKeepsLeadingZeros(): void
+    {
+        self::assertSame(
+            [
+                'PIN' => '0042',
+            ],
+            $this->parser->parse(
+                contents: 'PIN=0042',
+                file: '.env',
+            ),
+        );
+    }
+
+    public function testKeepsTrailingZeroInDecimal(): void
+    {
+        self::assertSame(
+            [
+                'VERSION' => '1.10',
+            ],
+            $this->parser->parse(
+                contents: 'VERSION=1.10',
+                file: '.env',
+            ),
+        );
+    }
+
+    public function testKeepsIntegerBeyondIntRange(): void
+    {
+        self::assertSame(
+            [
+                'BIG' => '12345678901234567890',
+            ],
+            $this->parser->parse(
+                contents: 'BIG=12345678901234567890',
+                file: '.env',
+            ),
+        );
+    }
+
+    public function testInterpolatesFalseAsWritten(): void
+    {
+        self::assertSame(
+            [
+                'FLAG' => 'false',
+                'S' => 'flag is false',
+            ],
+            $this->parser->parse(
+                contents: "FLAG=false\nS=\"flag is \${FLAG}\"",
                 file: '.env',
             ),
         );
@@ -507,11 +560,11 @@ class DotEnvParserTest extends TestCase
         );
     }
 
-    public function testInterpolatesIntValueAsString(): void
+    public function testInterpolatesIntegerAsWritten(): void
     {
         self::assertSame(
             [
-                'N' => 42,
+                'N' => '42',
                 'S' => 'value is 42',
             ],
             $this->parser->parse(

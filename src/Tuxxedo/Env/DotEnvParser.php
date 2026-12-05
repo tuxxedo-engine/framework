@@ -16,8 +16,6 @@ namespace Tuxxedo\Env;
 class DotEnvParser
 {
     private const string KEY_PATTERN = '/\A[A-Za-z_][A-Za-z0-9_]*\z/';
-    private const string INT_PATTERN = '/\A-?\d+\z/';
-    private const string FLOAT_PATTERN = '/\A-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\z/';
 
     private string $contents = '';
     private string $file = '';
@@ -26,7 +24,7 @@ class DotEnvParser
     private int $line = 1;
 
     /**
-     * @return array<string, string|int|float|bool>
+     * @return array<string, string>
      *
      * @throws EnvException
      */
@@ -91,10 +89,8 @@ class DotEnvParser
                     entryLine: $entryLine,
                 );
             } else {
-                $result[$key] = $this->hydrate(
-                    value: $this->readUnquoted(
-                        resolved: $result,
-                    ),
+                $result[$key] = $this->readUnquoted(
+                    resolved: $result,
                 );
             }
 
@@ -263,7 +259,7 @@ class DotEnvParser
     }
 
     /**
-     * @param array<string, string|int|float|bool> $resolved
+     * @param array<string, string> $resolved
      *
      * @throws EnvException
      */
@@ -337,7 +333,7 @@ class DotEnvParser
     }
 
     /**
-     * @param array<string, string|int|float|bool> $resolved
+     * @param array<string, string> $resolved
      *
      * @throws EnvException
      */
@@ -394,7 +390,7 @@ class DotEnvParser
     }
 
     /**
-     * @param array<string, string|int|float|bool> $resolved
+     * @param array<string, string> $resolved
      *
      * @throws EnvException
      */
@@ -446,7 +442,7 @@ class DotEnvParser
 
         $this->position++;
 
-        return (string) $resolved[$varName];
+        return $resolved[$varName];
     }
 
     /**
@@ -481,29 +477,5 @@ class DotEnvParser
 
             $this->position++;
         }
-    }
-
-    private function hydrate(
-        string $value,
-    ): string|int|float|bool {
-        $lower = \strtolower($value);
-
-        if ($lower === 'true') {
-            return true;
-        }
-
-        if ($lower === 'false') {
-            return false;
-        }
-
-        if (\preg_match(self::INT_PATTERN, $value) === 1) {
-            return (int) $value;
-        }
-
-        if (\preg_match(self::FLOAT_PATTERN, $value) === 1) {
-            return (float) $value;
-        }
-
-        return $value;
     }
 }
