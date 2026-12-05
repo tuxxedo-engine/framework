@@ -138,6 +138,23 @@ class PhpSessionAdapterTest extends TestCase
         self::assertNotSame($originalIdentifier, $newIdentifier);
     }
 
+    public function testRegenerateIdentifierDestroysOldSession(): void
+    {
+        $adapter = new PhpSessionAdapter();
+
+        $adapter->set('user', 'kalle');
+
+        $originalIdentifier = $adapter->getIdentifier();
+
+        $adapter->regenerateIdentifier();
+
+        \session_write_close();
+        \session_id($originalIdentifier);
+        \session_start();
+
+        self::assertSame([], $_SESSION);
+    }
+
     public function testDataAccessStartsSessionLazily(): void
     {
         $adapter = new PhpSessionAdapter();

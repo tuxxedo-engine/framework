@@ -134,7 +134,7 @@ class PhpSessionAdapter implements SessionAdapterInterface
     {
         $this->startCheck();
 
-        if (!\session_regenerate_id()) {
+        if (!\session_regenerate_id(true)) {
             throw SessionException::fromCannotRegenerateIdentifier(); // @codeCoverageIgnore
         }
 
