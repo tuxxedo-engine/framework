@@ -859,6 +859,43 @@ class RuntimeTest extends TestCase
         $runtime->include('../../../etc/passwd');
     }
 
+    public function testIncludeThrowsForSiblingDirectorySharingBasePrefix(): void
+    {
+        $runtime = $this->createRuntime();
+        $directory = \sys_get_temp_dir() . \DIRECTORY_SEPARATOR . 'tuxxedo_views_' . \uniqid('', true);
+        $sibling = $directory . '-admin';
+
+        \mkdir($directory);
+        \mkdir($sibling);
+        \file_put_contents(
+            $sibling . \DIRECTORY_SEPARATOR . 'secret.lumi',
+            'secret',
+        );
+
+        $runtime->renderer(
+            new StubRenderer(
+                loader: new Loader(
+                    directory: $directory,
+                    cacheDirectory: \sys_get_temp_dir(),
+                    extension: '.lumi',
+                ),
+                runtime: $runtime,
+            ),
+        );
+
+        try {
+            self::expectException(RuntimeException::class);
+
+            $runtime->include(
+                '../' . \basename($sibling) . '/secret',
+            );
+        } finally {
+            \unlink($sibling . \DIRECTORY_SEPARATOR . 'secret.lumi');
+            \rmdir($sibling);
+            \rmdir($directory);
+        }
+    }
+
     public function testIncludeRendersResolvedViewWithinBaseDirectory(): void
     {
         $runtime = $this->createRuntime(

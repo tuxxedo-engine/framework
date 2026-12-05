@@ -307,7 +307,17 @@ class Runtime implements RuntimeInterface
         $resolved = \realpath($this->renderer->getViewFileName($file));
         $base = \realpath($this->renderer->loader->directory);
 
-        if ($resolved === false || $base === false || !\str_starts_with($resolved, $base)) {
+        if (
+            $resolved === false ||
+            $base === false ||
+            !\str_starts_with(
+                $resolved,
+                \rtrim(
+                    $base,
+                    '/\\',
+                ) . \DIRECTORY_SEPARATOR,
+            )
+        ) {
             throw RuntimeException::fromInvalidIncludeFile();
         }
 
