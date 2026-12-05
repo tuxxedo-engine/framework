@@ -49,7 +49,13 @@ class DebugErrorHandlerTest extends TestCase
 
         self::expectException(\ErrorException::class);
 
-        \trigger_error('test error', \E_USER_WARNING);
+        $errorReporting = \error_reporting(\E_ALL);
+
+        try {
+            \trigger_error('test error', \E_USER_WARNING);
+        } finally {
+            \error_reporting($errorReporting);
+        }
     }
 
     public function testConstructorSkipsRegistration(): void
@@ -72,16 +78,28 @@ class DebugErrorHandlerTest extends TestCase
 
         self::expectException(\ErrorException::class);
 
-        \trigger_error('test error', \E_USER_WARNING);
+        $errorReporting = \error_reporting(\E_ALL);
+
+        try {
+            \trigger_error('test error', \E_USER_WARNING);
+        } finally {
+            \error_reporting($errorReporting);
+        }
     }
 
     public function testRegisterPhpErrorHandlerIgnoresSuppressedErrors(): void
     {
         DebugErrorHandler::registerPhpErrorHandler();
 
+        $errorReporting = \error_reporting(\E_ALL);
+
         self::expectNotToPerformAssertions();
 
-        @\trigger_error('test error', \E_USER_WARNING);
+        try {
+            @\trigger_error('test error', \E_USER_WARNING);
+        } finally {
+            \error_reporting($errorReporting);
+        }
     }
 
     public function testRegisterPhpErrorHandlerIgnoresMaskedErrors(): void

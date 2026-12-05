@@ -151,7 +151,7 @@ class PathCompilerTest extends TestCase
         );
 
         self::assertStringStartsWith('#^', $compiled->regexPath);
-        self::assertStringEndsWith('$#', $compiled->regexPath);
+        self::assertStringEndsWith('$#D', $compiled->regexPath);
     }
 
     public function testEnumArgumentConstrainsImplicitArgumentToBackedValues(): void
