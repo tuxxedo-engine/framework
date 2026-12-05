@@ -89,6 +89,6 @@ class StoragePatternMatcher
             $index++;
         }
 
-        return '~^' . $regex . '$~';
+        return '~^' . $regex . '$~D';
     }
 }

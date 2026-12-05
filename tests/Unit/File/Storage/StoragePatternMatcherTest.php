@@ -25,6 +25,12 @@ class StoragePatternMatcherTest extends TestCase
     public static function matchProvider(): \Generator
     {
         yield [
+            '*.php',
+            "config.php\n",
+            false,
+        ];
+
+        yield [
             '**',
             'anything',
             true,

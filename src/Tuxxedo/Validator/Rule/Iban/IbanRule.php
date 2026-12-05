@@ -47,7 +47,7 @@ class IbanRule implements RuleInterface
 
         $normalized = \strtoupper(\str_replace(' ', '', $value));
 
-        if (\preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $normalized) !== 1) {
+        if (\preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/D', $normalized) !== 1) {
             return new Violation(
                 code: IbanViolationCode::INVALID_FORMAT,
                 propertyPath: $context->currentPath,

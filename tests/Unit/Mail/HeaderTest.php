@@ -44,6 +44,10 @@ class HeaderTest extends TestCase
         yield 'contains null byte' => [
             "X-Custom\x00",
         ];
+
+        yield 'trailing newline' => [
+            "X-Custom\n",
+        ];
     }
 
     #[DataProvider('providesInvalidNames')]

@@ -191,7 +191,7 @@ class TimeZoneList implements TimeZoneListInterface
     ): string {
         $code = \strtoupper($country);
 
-        if (\preg_match('/^[A-Z]{2}$/', $code) !== 1) {
+        if (\preg_match('/^[A-Z]{2}$/D', $code) !== 1) {
             throw TranslationException::fromInvalidCountry(
                 country: $country,
             );

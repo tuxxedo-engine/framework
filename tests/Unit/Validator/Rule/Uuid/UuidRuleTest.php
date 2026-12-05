@@ -55,6 +55,11 @@ class UuidRuleTest extends TestCase
             UuidViolationCode::INVALID_FORMAT,
         ];
 
+        yield 'trailing newline fails' => [
+            "550e8400-e29b-41d4-a716-446655440000\n",
+            UuidViolationCode::INVALID_FORMAT,
+        ];
+
         yield 'wrong type' => [
             42,
             CommonViolationCode::WRONG_TYPE,

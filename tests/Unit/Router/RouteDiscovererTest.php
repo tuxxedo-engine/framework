@@ -686,7 +686,7 @@ class RouteDiscovererTest extends TestCase
         self::assertSame(TestStringEnum::class, $argument->nativeType);
         self::assertSame(TestStringEnum::class, $argument->enumClass);
         self::assertFalse($argument->allowsNull);
-        self::assertSame('#^/feeds/(?<feed>newest|best\.sellers)$#', $routes[0]->regexPath);
+        self::assertSame('#^/feeds/(?<feed>newest|best\.sellers)$#D', $routes[0]->regexPath);
     }
 
     public function testOptionalNullableEnumParameterAllowsNullAndConstrainsRegex(): void
@@ -702,7 +702,7 @@ class RouteDiscovererTest extends TestCase
         self::assertSame(TestUnitEnum::class, $argument->enumClass);
         self::assertTrue($argument->allowsNull);
         self::assertNull($argument->defaultValue);
-        self::assertSame('#^/units(?:/(?<unit>ALPHA|BETA))?$#', $routes[1]->regexPath);
+        self::assertSame('#^/units(?:/(?<unit>ALPHA|BETA))?$#D', $routes[1]->regexPath);
     }
 
     public function testEnumParameterKeepsExplicitRegexConstraint(): void
@@ -713,7 +713,7 @@ class RouteDiscovererTest extends TestCase
 
         self::assertSame('/explicit/{feed:[a-z.]+}', $routes[2]->path);
         self::assertSame(TestStringEnum::class, $routes[2]->arguments[0]->enumClass);
-        self::assertSame('#^/explicit/(?<feed>[a-z.]+)$#', $routes[2]->regexPath);
+        self::assertSame('#^/explicit/(?<feed>[a-z.]+)$#D', $routes[2]->regexPath);
     }
 
     public function testBuiltinParameterLeavesEnumClassNull(): void

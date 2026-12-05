@@ -45,6 +45,11 @@ class AlphaRuleTest extends TestCase
             AlphaViolationCode::NOT_ALPHA,
         ];
 
+        yield 'trailing newline fails' => [
+            "AbCdE\n",
+            AlphaViolationCode::NOT_ALPHA,
+        ];
+
         yield 'wrong type' => [
             42,
             CommonViolationCode::WRONG_TYPE,

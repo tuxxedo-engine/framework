@@ -50,6 +50,11 @@ class IbanRuleTest extends TestCase
             IbanViolationCode::INVALID_CHECKSUM,
         ];
 
+        yield 'trailing newline fails' => [
+            "DE89370400440532013000\n",
+            IbanViolationCode::INVALID_FORMAT,
+        ];
+
         yield 'wrong type' => [
             42,
             CommonViolationCode::WRONG_TYPE,

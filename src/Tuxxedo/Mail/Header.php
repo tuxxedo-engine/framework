@@ -26,7 +26,7 @@ class Header implements HeaderInterface
     ) {
         if (
             $name === '' ||
-            \preg_match('/^[\x21-\x39\x3B-\x7E]+$/', $name) !== 1
+            \preg_match('/^[\x21-\x39\x3B-\x7E]+$/D', $name) !== 1
         ) {
             throw MailException::fromInvalidHeaderName($name);
         }

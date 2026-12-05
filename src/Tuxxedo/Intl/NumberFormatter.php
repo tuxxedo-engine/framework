@@ -58,7 +58,7 @@ class NumberFormatter implements NumberFormatterInterface
     ): string {
         $code = \strtoupper($currency);
 
-        if (\preg_match('/^[A-Z]{3}$/', $code) !== 1) {
+        if (\preg_match('/^[A-Z]{3}$/D', $code) !== 1) {
             throw TranslationException::fromInvalidCurrency(
                 currency: $currency,
             );

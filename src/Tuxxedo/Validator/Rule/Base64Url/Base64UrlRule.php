@@ -45,7 +45,7 @@ class Base64UrlRule implements RuleInterface
             );
         }
 
-        if (\preg_match('/^[A-Za-z0-9_-]*$/', $value) !== 1) {
+        if (\preg_match('/^[A-Za-z0-9_-]*$/D', $value) !== 1) {
             return new Violation(
                 code: Base64UrlViolationCode::INVALID_FORMAT,
                 propertyPath: $context->currentPath,

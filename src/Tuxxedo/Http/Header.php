@@ -24,7 +24,7 @@ readonly class Header implements HeaderInterface
     ) {
         if (
             $name === '' ||
-            \preg_match('/^[!#$%&\'*+\-.^_`|~0-9A-Za-z]+$/', $name) !== 1
+            \preg_match('/^[!#$%&\'*+\-.^_`|~0-9A-Za-z]+$/D', $name) !== 1
         ) {
             throw HttpException::fromInternalServerError();
         }

@@ -17,7 +17,7 @@ class Ulid
 {
     private const string ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-    private const string PATTERN = '/^[0-9A-HJKMNP-TV-Z]{26}$/i';
+    private const string PATTERN = '/^[0-9A-HJKMNP-TV-Z]{26}$/iD';
 
     public readonly string $value;
 

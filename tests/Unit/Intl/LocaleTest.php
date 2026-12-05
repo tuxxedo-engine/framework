@@ -130,6 +130,13 @@ class LocaleTest extends TestCase
         Locale::parse('e-US');
     }
 
+    public function testParseRejectsNewlineBeforeSeparator(): void
+    {
+        self::expectException(TranslationException::class);
+
+        Locale::parse("en\n-US");
+    }
+
     public function testParseRejectsStraySegment(): void
     {
         self::expectException(TranslationException::class);

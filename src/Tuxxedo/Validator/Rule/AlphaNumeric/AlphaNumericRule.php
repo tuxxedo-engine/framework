@@ -45,7 +45,7 @@ class AlphaNumericRule implements RuleInterface
             );
         }
 
-        if (\preg_match('/^[a-zA-Z0-9]+$/', $value) !== 1) {
+        if (\preg_match('/^[a-zA-Z0-9]+$/D', $value) !== 1) {
             return new Violation(
                 code: AlphaNumericViolationCode::NOT_ALPHANUMERIC,
                 propertyPath: $context->currentPath,

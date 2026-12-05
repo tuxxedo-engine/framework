@@ -306,7 +306,7 @@ class XmlDocumentWriter
     private static function name(
         string $name,
     ): string {
-        if (\preg_match('/^[\p{L}_][\p{L}\p{N}._-]*$/u', $name) !== 1) {
+        if (\preg_match('/^[\p{L}_][\p{L}\p{N}._-]*$/uD', $name) !== 1) {
             throw SerializerException::fromXmlName($name);
         }
 

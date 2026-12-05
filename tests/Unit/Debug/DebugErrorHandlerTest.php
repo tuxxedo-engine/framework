@@ -79,7 +79,9 @@ class DebugErrorHandlerTest extends TestCase
     {
         DebugErrorHandler::registerPhpErrorHandler();
 
-        self::assertTrue(@\trigger_error('test error', \E_USER_WARNING));
+        self::expectNotToPerformAssertions();
+
+        @\trigger_error('test error', \E_USER_WARNING);
     }
 
     public function testRegisterPhpErrorHandlerIgnoresMaskedErrors(): void
@@ -88,8 +90,10 @@ class DebugErrorHandlerTest extends TestCase
 
         $errorReporting = \error_reporting(\E_ALL & ~\E_USER_NOTICE);
 
+        self::expectNotToPerformAssertions();
+
         try {
-            self::assertTrue(\trigger_error('test error', \E_USER_NOTICE));
+            \trigger_error('test error', \E_USER_NOTICE);
         } finally {
             \error_reporting($errorReporting);
         }

@@ -102,7 +102,7 @@ class PathCompiler implements PathCompilerInterface
         ) ?? $path;
 
         return new CompiledPath(
-            regexPath: '#^' . $regexBody . '$#',
+            regexPath: '#^' . $regexBody . '$#D',
             argumentNodes: $nodes,
         );
     }

@@ -56,7 +56,7 @@ class CreditCardRule implements RuleInterface
 
         $length = \strlen($normalized);
 
-        if ($length < 12 || $length > 19 || \preg_match('/^\d+$/', $normalized) !== 1) {
+        if ($length < 12 || $length > 19 || \preg_match('/^\d+$/D', $normalized) !== 1) {
             return new Violation(
                 code: CreditCardViolationCode::INVALID_FORMAT,
                 propertyPath: $context->currentPath,

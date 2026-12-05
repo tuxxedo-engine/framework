@@ -703,7 +703,7 @@ class RouteBuilderTest extends TestCase
         self::assertCount(1, $routes[0]->arguments);
         self::assertSame(TestStringEnum::class, $routes[0]->arguments[0]->nativeType);
         self::assertSame(TestStringEnum::class, $routes[0]->arguments[0]->enumClass);
-        self::assertSame('#^/feeds/(?<feed>newest|best\.sellers)$#', $routes[0]->regexPath);
+        self::assertSame('#^/feeds/(?<feed>newest|best\.sellers)$#D', $routes[0]->regexPath);
     }
 
     public function testOptionalNullableEnumParameterAllowsNullAndConstrainsRegex(): void
@@ -716,7 +716,7 @@ class RouteBuilderTest extends TestCase
 
         self::assertSame(TestUnitEnum::class, $routes[0]->arguments[0]->enumClass);
         self::assertTrue($routes[0]->arguments[0]->allowsNull);
-        self::assertSame('#^/units(?:/(?<unit>ALPHA|BETA))?$#', $routes[0]->regexPath);
+        self::assertSame('#^/units(?:/(?<unit>ALPHA|BETA))?$#D', $routes[0]->regexPath);
     }
 
     public function testBuiltinParameterLeavesEnumClassNull(): void
@@ -728,7 +728,7 @@ class RouteBuilderTest extends TestCase
         )->build();
 
         self::assertNull($routes[0]->arguments[0]->enumClass);
-        self::assertSame('#^/users/(?<id>[^/]+)$#', $routes[0]->regexPath);
+        self::assertSame('#^/users/(?<id>[^/]+)$#D', $routes[0]->regexPath);
     }
 
     public function testGroupExercisesEveryVerb(): void

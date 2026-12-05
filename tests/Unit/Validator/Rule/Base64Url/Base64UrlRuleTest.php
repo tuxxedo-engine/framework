@@ -45,6 +45,11 @@ class Base64UrlRuleTest extends TestCase
             Base64UrlViolationCode::INVALID_FORMAT,
         ];
 
+        yield 'trailing newline fails' => [
+            "aGVsbG8\n",
+            Base64UrlViolationCode::INVALID_FORMAT,
+        ];
+
         yield 'wrong type' => [
             42,
             CommonViolationCode::WRONG_TYPE,

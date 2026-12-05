@@ -121,7 +121,7 @@ class Locale implements LocaleInterface
         $parts = \explode('-', $normalized);
         $language = \mb_strtolower($parts[0]);
 
-        if (\preg_match('/^[a-z]{2,3}$/', $language) !== 1) {
+        if (\preg_match('/^[a-z]{2,3}$/D', $language) !== 1) {
             throw TranslationException::fromInvalidBcp47(
                 input: $input,
             );
@@ -137,13 +137,13 @@ class Locale implements LocaleInterface
                 );
             }
 
-            if ($script === null && \preg_match('/^[A-Za-z]{4}$/', $part) === 1) {
+            if ($script === null && \preg_match('/^[A-Za-z]{4}$/D', $part) === 1) {
                 $script = \mb_ucfirst(\mb_strtolower($part));
 
                 continue;
             }
 
-            if ($region === null && \preg_match('/^([A-Za-z]{2}|\d{3})$/', $part) === 1) {
+            if ($region === null && \preg_match('/^([A-Za-z]{2}|\d{3})$/D', $part) === 1) {
                 $region = \mb_strtoupper($part);
 
                 continue;

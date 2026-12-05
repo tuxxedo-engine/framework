@@ -55,6 +55,11 @@ class AlphaNumericRuleTest extends TestCase
             AlphaNumericViolationCode::NOT_ALPHANUMERIC,
         ];
 
+        yield 'trailing newline fails' => [
+            "abc123\n",
+            AlphaNumericViolationCode::NOT_ALPHANUMERIC,
+        ];
+
         yield 'wrong type' => [
             42,
             CommonViolationCode::WRONG_TYPE,

@@ -50,6 +50,11 @@ class UlidRuleTest extends TestCase
             UlidViolationCode::INVALID_FORMAT,
         ];
 
+        yield 'trailing newline fails' => [
+            "01ARZ3NDEKTSV4RRFFQ69G5FAV\n",
+            UlidViolationCode::INVALID_FORMAT,
+        ];
+
         yield 'wrong type' => [
             42,
             CommonViolationCode::WRONG_TYPE,

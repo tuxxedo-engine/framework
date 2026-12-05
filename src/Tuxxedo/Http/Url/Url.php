@@ -457,7 +457,7 @@ class Url implements UrlInterface
     private static function guardScheme(
         string $scheme,
     ): void {
-        if ($scheme !== '' && \preg_match('/^[A-Za-z][A-Za-z0-9+.\-]*$/', $scheme) !== 1) {
+        if ($scheme !== '' && \preg_match('/^[A-Za-z][A-Za-z0-9+.\-]*$/D', $scheme) !== 1) {
             throw UrlException::fromInvalidScheme($scheme);
         }
     }
@@ -483,7 +483,7 @@ class Url implements UrlInterface
             return;
         }
 
-        if (\preg_match('/^[\p{L}\p{N}._~%!$&\'()*+,;=\-]+$/u', $host) !== 1) {
+        if (\preg_match('/^[\p{L}\p{N}._~%!$&\'()*+,;=\-]+$/uD', $host) !== 1) {
             throw UrlException::fromInvalidHost($host);
         }
     }

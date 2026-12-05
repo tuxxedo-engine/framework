@@ -69,6 +69,15 @@ class AddressTest extends TestCase
         );
     }
 
+    public function testConstructorRejectsEmailWithTrailingNewline(): void
+    {
+        $this->expectException(MailException::class);
+
+        new Address(
+            email: "kalle@example.com\n",
+        );
+    }
+
     public function testConstructorRejectsEmailWithEmptyLocalPart(): void
     {
         $this->expectException(MailException::class);

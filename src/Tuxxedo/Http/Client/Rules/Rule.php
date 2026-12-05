@@ -75,10 +75,10 @@ readonly class Rule
             : \substr($rest, 0, $slash);
 
         $this->network = null;
-        $this->hostPattern = '#^' . \str_replace('\*', '[^.]+(?:\.[^.]+)*', \preg_quote(\strtolower($host), '#')) . '$#';
+        $this->hostPattern = '#^' . \str_replace('\*', '[^.]+(?:\.[^.]+)*', \preg_quote(\strtolower($host), '#')) . '$#D';
         $this->pathPattern = $slash === false
             ? null
-            : '#^' . \str_replace('\*', '.*', \preg_quote(\substr($rest, $slash), '#')) . '$#';
+            : '#^' . \str_replace('\*', '.*', \preg_quote(\substr($rest, $slash), '#')) . '$#D';
     }
 
     public function matches(

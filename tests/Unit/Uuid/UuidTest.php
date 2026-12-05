@@ -55,6 +55,15 @@ class UuidTest extends TestCase
         );
     }
 
+    public function testConstructorRejectsTrailingNewline(): void
+    {
+        $this->expectException(UuidException::class);
+
+        new Uuid(
+            value: "f47ac10b-58cc-4372-a567-0e02b2c3d479\n",
+        );
+    }
+
     public function testFromBytesRejectsWrongLength(): void
     {
         $this->expectException(UuidException::class);

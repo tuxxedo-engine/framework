@@ -45,7 +45,7 @@ class AlphaRule implements RuleInterface
             );
         }
 
-        if (\preg_match('/^[a-zA-Z]+$/', $value) !== 1) {
+        if (\preg_match('/^[a-zA-Z]+$/D', $value) !== 1) {
             return new Violation(
                 code: AlphaViolationCode::NOT_ALPHA,
                 propertyPath: $context->currentPath,

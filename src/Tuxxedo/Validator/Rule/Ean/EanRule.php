@@ -47,7 +47,7 @@ class EanRule implements RuleInterface
 
         $length = \strlen($value);
 
-        if (($length !== 8 && $length !== 13) || \preg_match('/^\d+$/', $value) !== 1) {
+        if (($length !== 8 && $length !== 13) || \preg_match('/^\d+$/D', $value) !== 1) {
             return new Violation(
                 code: EanViolationCode::INVALID_FORMAT,
                 propertyPath: $context->currentPath,

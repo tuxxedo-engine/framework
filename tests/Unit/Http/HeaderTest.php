@@ -73,6 +73,13 @@ class HeaderTest extends TestCase
         new Header('Content Type', 'application/json');
     }
 
+    public function testConstructorRejectsNameWithTrailingNewline(): void
+    {
+        $this->expectException(HttpException::class);
+
+        new Header("X-Trace\n", 'value');
+    }
+
     public function testConstructorRejectsNameWithColon(): void
     {
         $this->expectException(HttpException::class);

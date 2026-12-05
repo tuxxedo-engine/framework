@@ -55,6 +55,11 @@ class EanRuleTest extends TestCase
             EanViolationCode::INVALID_CHECKSUM,
         ];
 
+        yield 'trailing newline fails' => [
+            "1000009\n",
+            EanViolationCode::INVALID_FORMAT,
+        ];
+
         yield 'wrong type' => [
             42,
             CommonViolationCode::WRONG_TYPE,

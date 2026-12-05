@@ -83,6 +83,15 @@ class UlidTest extends TestCase
         );
     }
 
+    public function testConstructorRejectsTrailingNewline(): void
+    {
+        $this->expectException(UuidException::class);
+
+        new Ulid(
+            value: "01ARZ3NDEKTSV4RRFFQ69G5FAV\n",
+        );
+    }
+
     public function testEqualsComparesValues(): void
     {
         $a = new Ulid(

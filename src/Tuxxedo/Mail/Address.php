@@ -32,7 +32,7 @@ class Address implements AddressInterface
         public readonly string $email,
         public readonly ?string $displayName = null,
     ) {
-        if (\preg_match('/^([^\s@]+)@([^\s@]+)$/u', $email, $matches) !== 1) {
+        if (\preg_match('/^([^\s@]+)@([^\s@]+)$/uD', $email, $matches) !== 1) {
             throw MailException::fromInvalidEmail(
                 email: $email,
             );

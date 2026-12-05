@@ -27,7 +27,7 @@ class FlatFileLoader implements PhraseLoaderInterface
         LocaleInterface $locale,
         string $group,
     ): ?array {
-        if (\preg_match('/^[A-Za-z0-9_-]+$/', $group) !== 1) {
+        if (\preg_match('/^[A-Za-z0-9_-]+$/D', $group) !== 1) {
             return null;
         }
 

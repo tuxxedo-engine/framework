@@ -37,11 +37,21 @@ class PathCompilerTest extends TestCase
             path: '/users',
         );
 
-        self::assertSame('#^/users$#', $compiled->regexPath);
+        self::assertSame('#^/users$#D', $compiled->regexPath);
         self::assertSame(
             [],
             $compiled->argumentNodes,
         );
+    }
+
+    public function testCompiledRegexRejectsTrailingNewline(): void
+    {
+        $compiled = $this->compiler()->compile(
+            path: '/users/{id:\d+}',
+        );
+
+        self::assertSame(1, \preg_match($compiled->regexPath, '/users/5'));
+        self::assertSame(0, \preg_match($compiled->regexPath, "/users/5\n"));
     }
 
     public function testUnconstrainedArgumentFallsBackToNonSlashCatchAll(): void
@@ -50,7 +60,7 @@ class PathCompilerTest extends TestCase
             path: '/users/{id}',
         );
 
-        self::assertSame('#^/users/(?<id>[^/]+)$#', $compiled->regexPath);
+        self::assertSame('#^/users/(?<id>[^/]+)$#D', $compiled->regexPath);
         self::assertCount(1, $compiled->argumentNodes);
         self::assertSame('id', $compiled->argumentNodes[0]->name);
         self::assertSame(ArgumentKind::TYPED_IMPLICIT, $compiled->argumentNodes[0]->kind);
@@ -65,7 +75,7 @@ class PathCompilerTest extends TestCase
             path: '/users/{id:\d+}',
         );
 
-        self::assertSame('#^/users/(?<id>\d+)$#', $compiled->regexPath);
+        self::assertSame('#^/users/(?<id>\d+)$#D', $compiled->regexPath);
         self::assertCount(1, $compiled->argumentNodes);
         self::assertSame(ArgumentKind::REGEX, $compiled->argumentNodes[0]->kind);
         self::assertSame('\d+', $compiled->argumentNodes[0]->constraint);
@@ -89,7 +99,7 @@ class PathCompilerTest extends TestCase
             path: '/users/{?id}',
         );
 
-        self::assertSame('#^/users(?:/(?<id>[^/]+))?$#', $compiled->regexPath);
+        self::assertSame('#^/users(?:/(?<id>[^/]+))?$#D', $compiled->regexPath);
         self::assertCount(1, $compiled->argumentNodes);
         self::assertTrue($compiled->argumentNodes[0]->optional);
     }
@@ -129,7 +139,7 @@ class PathCompilerTest extends TestCase
             path: '/x/{id<no-such-type>}',
         );
 
-        self::assertSame('#^/x/(?<id>[^/]+)$#', $compiled->regexPath);
+        self::assertSame('#^/x/(?<id>[^/]+)$#D', $compiled->regexPath);
         self::assertSame(ArgumentKind::TYPED_EXPLICIT, $compiled->argumentNodes[0]->kind);
         self::assertSame('no-such-type', $compiled->argumentNodes[0]->constraint);
     }
@@ -153,7 +163,7 @@ class PathCompilerTest extends TestCase
             ],
         );
 
-        self::assertSame('#^/feeds/(?<feed>newest|best\.sellers)$#', $compiled->regexPath);
+        self::assertSame('#^/feeds/(?<feed>newest|best\.sellers)$#D', $compiled->regexPath);
         self::assertMatchesRegularExpression($compiled->regexPath, '/feeds/best.sellers');
         self::assertDoesNotMatchRegularExpression($compiled->regexPath, '/feeds/bestXsellers');
         self::assertDoesNotMatchRegularExpression($compiled->regexPath, '/feeds/oldest');
@@ -168,7 +178,7 @@ class PathCompilerTest extends TestCase
             ],
         );
 
-        self::assertSame('#^/levels/(?<level>1|\-1)$#', $compiled->regexPath);
+        self::assertSame('#^/levels/(?<level>1|\-1)$#D', $compiled->regexPath);
     }
 
     public function testEnumArgumentUsesCaseNamesForUnitEnums(): void
@@ -180,7 +190,7 @@ class PathCompilerTest extends TestCase
             ],
         );
 
-        self::assertSame('#^/units(?:/(?<unit>ALPHA|BETA))?$#', $compiled->regexPath);
+        self::assertSame('#^/units(?:/(?<unit>ALPHA|BETA))?$#D', $compiled->regexPath);
     }
 
     public function testEnumArgumentDoesNotOverrideRegexConstraint(): void
@@ -192,7 +202,7 @@ class PathCompilerTest extends TestCase
             ],
         );
 
-        self::assertSame('#^/feeds/(?<feed>[a-z]+)$#', $compiled->regexPath);
+        self::assertSame('#^/feeds/(?<feed>[a-z]+)$#D', $compiled->regexPath);
     }
 
     public function testEnumArgumentDoesNotOverrideTypeConstraint(): void
@@ -204,6 +214,6 @@ class PathCompilerTest extends TestCase
             ],
         );
 
-        self::assertSame('#^/feeds/(?<feed>[^/]+)$#', $compiled->regexPath);
+        self::assertSame('#^/feeds/(?<feed>[^/]+)$#D', $compiled->regexPath);
     }
 }

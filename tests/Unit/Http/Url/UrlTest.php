@@ -156,6 +156,8 @@ class UrlTest extends TestCase
             [
                 static fn (): Url => $url->withScheme('1http'),
                 static fn (): Url => $url->withHost('exa mple'),
+                static fn (): Url => $url->withScheme("http\n"),
+                static fn (): Url => $url->withHost("example.com\n"),
                 static fn (): Url => $url->withPort(-1),
                 static fn (): Url => new Url(port: 65536),
             ] as $wither

@@ -65,6 +65,11 @@ class CreditCardRuleTest extends TestCase
             CreditCardViolationCode::INVALID_CHECKSUM,
         ];
 
+        yield 'trailing newline fails' => [
+            "411111111111116\n",
+            CreditCardViolationCode::INVALID_FORMAT,
+        ];
+
         yield 'wrong type' => [
             42,
             CommonViolationCode::WRONG_TYPE,
