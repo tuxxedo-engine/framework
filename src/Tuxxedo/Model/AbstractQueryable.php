@@ -1608,7 +1608,7 @@ abstract class AbstractQueryable implements QueryableInterface
 
             $ownerQualifier = $targetQualifier;
 
-            if ($link->throughTable !== null && $throughQualifier !== null) {
+            if ($link->throughTable !== null) {
                 $this->joinLinkThrough($subquery, $link, $link->throughTable, $throughQualifier, $targetQualifier);
 
                 $ownerQualifier = $throughQualifier;

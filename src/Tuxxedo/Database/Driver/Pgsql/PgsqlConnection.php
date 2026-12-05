@@ -45,13 +45,6 @@ class PgsqlConnection extends AbstractConnection
         $this->name = $config->name;
         $this->role = $config->role;
         $this->currentDatabase = $config->database;
-        $this->dialect = new PgsqlDialect(
-            connection: fn (): Connection => $this->getDriverInstance(),
-        );
-
-        $this->statementParser = new StatementParser(
-            dialect: $this->dialect,
-        );
 
         $this->connector = function () use ($config): void {
             if (!isset($this->pgsql)) {
@@ -143,6 +136,14 @@ class PgsqlConnection extends AbstractConnection
                 }
             }
         };
+
+        $this->dialect = new PgsqlDialect(
+            connection: fn (): Connection => $this->getDriverInstance(),
+        );
+
+        $this->statementParser = new StatementParser(
+            dialect: $this->dialect,
+        );
 
         if (!$config->lazy) {
             $this->connect();

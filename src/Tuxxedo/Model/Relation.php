@@ -367,7 +367,7 @@ class Relation extends AbstractQueryable implements RelationInterface
             }
         }
 
-        if ($keysByHash !== [] && $this->pivot !== null) {
+        if ($keysByHash !== []) {
             $resolved = $this->pivot->resolve($keysByHash);
 
             foreach ($missing as $identity => $key) {

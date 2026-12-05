@@ -271,15 +271,15 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
                 ),
             );
         } elseif (
-            $this->defaultRouterDirectory !== null &&
-            $this->defaultRouterBaseNamespace !== null
+            ($defaultRouterDirectory = $this->defaultRouterDirectory) !== null &&
+            ($defaultRouterBaseNamespace = $this->defaultRouterBaseNamespace) !== null
         ) {
             $container->singletonLazy(
                 RouterInterface::class,
                 fn (ContainerInterface $container): RouterInterface => DynamicRouter::createFromDirectory(
                     container: $container,
-                    directory: $this->defaultRouterDirectory,
-                    baseNamespace: $this->defaultRouterBaseNamespace,
+                    directory: $defaultRouterDirectory,
+                    baseNamespace: $defaultRouterBaseNamespace,
                     strictMode: $this->defaultRouterStrictMode,
                 ),
             );

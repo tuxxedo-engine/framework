@@ -2393,15 +2393,17 @@ class ModelsManager implements ModelsManagerInterface
             );
         }
 
+        $keyColumn = $metaData->key->column;
+
         return $this->findFirst(
             class: $class,
-            criteria: static function (SelectStatementInterface $statement) use ($criteria, $metaData, $id): void {
+            criteria: static function (SelectStatementInterface $statement) use ($criteria, $keyColumn, $id): void {
                 if ($criteria !== null) {
                     $criteria($statement);
                 }
 
                 $statement->where(
-                    column: $metaData->key->column,
+                    column: $keyColumn,
                     value: $id instanceof \BackedEnum
                         ? $id->value
                         : $id,
@@ -2655,15 +2657,17 @@ class ModelsManager implements ModelsManagerInterface
             );
         }
 
+        $keyColumn = $metaData->key->column;
+
         return $this->exists(
             class: $class,
-            criteria: static function (ExistsStatementInterface $statement) use ($criteria, $metaData, $id): void {
+            criteria: static function (ExistsStatementInterface $statement) use ($criteria, $keyColumn, $id): void {
                 if ($criteria !== null) {
                     $criteria($statement);
                 }
 
                 $statement->where(
-                    column: $metaData->key->column,
+                    column: $keyColumn,
                     value: $id instanceof \BackedEnum
                         ? $id->value
                         : $id,
