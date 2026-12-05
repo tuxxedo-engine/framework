@@ -154,6 +154,87 @@ class IpRangeListTest extends TestCase
         );
     }
 
+    public function testContainsIpv4MappedIpv6AgainstIpv4Literal(): void
+    {
+        $list = new IpRangeList(
+            entries: [
+                '203.0.113.7',
+            ],
+        );
+
+        self::assertTrue(
+            $list->contains(
+                ip: '::ffff:203.0.113.7',
+            ),
+        );
+    }
+
+    public function testContainsIpv4MappedIpv6WithinIpv4Cidr(): void
+    {
+        $list = new IpRangeList(
+            entries: [
+                '127.0.0.0/8',
+            ],
+        );
+
+        self::assertTrue(
+            $list->contains(
+                ip: '::ffff:127.0.0.1',
+            ),
+        );
+    }
+
+    public function testContainsIpv4AgainstIpv4MappedLiteral(): void
+    {
+        $list = new IpRangeList(
+            entries: [
+                '::ffff:10.0.0.1',
+            ],
+        );
+
+        self::assertTrue(
+            $list->contains(
+                ip: '10.0.0.1',
+            ),
+        );
+    }
+
+    public function testContainsIpv4WithinIpv4MappedCidr(): void
+    {
+        $list = new IpRangeList(
+            entries: [
+                '::ffff:10.0.0.0/104',
+            ],
+        );
+
+        self::assertTrue(
+            $list->contains(
+                ip: '10.20.30.40',
+            ),
+        );
+
+        self::assertFalse(
+            $list->contains(
+                ip: '11.0.0.1',
+            ),
+        );
+    }
+
+    public function testContainsRejectsIpv4MappedIpv6OutsideIpv4Cidr(): void
+    {
+        $list = new IpRangeList(
+            entries: [
+                '10.0.0.0/8',
+            ],
+        );
+
+        self::assertFalse(
+            $list->contains(
+                ip: '::ffff:192.168.0.1',
+            ),
+        );
+    }
+
     public function testContainsReturnsFalseForUnparsableIp(): void
     {
         $list = new IpRangeList(

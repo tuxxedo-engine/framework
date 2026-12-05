@@ -15,6 +15,8 @@ namespace Tuxxedo\Net;
 
 readonly class IpRangeList implements IpRangeListInterface
 {
+    private const string IPV4_MAPPED_PREFIX = "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xFF\xFF";
+
     /**
      * @var list<array{packed: string, prefix: int}>
      */
@@ -48,6 +50,8 @@ readonly class IpRangeList implements IpRangeListInterface
             return false;
         }
 
+        $packed = self::unmapIpv4($packed);
+
         foreach ($this->resolved as $entry) {
             if (\strlen($entry['packed']) !== \strlen($packed)) {
                 continue;
@@ -78,6 +82,8 @@ readonly class IpRangeList implements IpRangeListInterface
         $packed = \inet_pton($entry);
 
         if ($packed !== false) {
+            $packed = self::unmapIpv4($packed);
+
             return [
                 [
                     'packed' => $packed,
@@ -120,10 +126,33 @@ readonly class IpRangeList implements IpRangeListInterface
             );
         }
 
+        if (
+            $prefix >= 96 &&
+            self::isIpv4Mapped($packed)
+        ) {
+            $packed = \substr($packed, 12);
+            $prefix -= 96;
+        }
+
         return [
             'packed' => $this->applyMask($packed, $prefix),
             'prefix' => $prefix,
         ];
+    }
+
+    private static function isIpv4Mapped(
+        string $packed,
+    ): bool {
+        return \strlen($packed) === 16 &&
+            \str_starts_with($packed, self::IPV4_MAPPED_PREFIX);
+    }
+
+    private static function unmapIpv4(
+        string $packed,
+    ): string {
+        return self::isIpv4Mapped($packed)
+            ? \substr($packed, 12)
+            : $packed;
     }
 
 
