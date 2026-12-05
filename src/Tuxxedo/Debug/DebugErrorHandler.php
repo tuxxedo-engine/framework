@@ -45,12 +45,18 @@ class DebugErrorHandler implements ErrorHandlerInterface
     public static function registerPhpErrorHandler(): void
     {
         \set_error_handler(
-            static fn (int $errno, string $errstr, ?string $errfile, ?int $errline): never => throw new \ErrorException(
-                message: $errstr,
-                severity: $errno,
-                filename: $errfile ?? '',
-                line: $errline ?? 0,
-            ),
+            static function (int $errno, string $errstr, ?string $errfile, ?int $errline): bool {
+                if ((\error_reporting() & $errno) === 0) {
+                    return false;
+                }
+
+                throw new \ErrorException(
+                    message: $errstr,
+                    severity: $errno,
+                    filename: $errfile ?? '',
+                    line: $errline ?? 0,
+                );
+            },
         );
 
         self::$registeredPhpErrorHandler = true;

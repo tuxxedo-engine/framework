@@ -75,6 +75,26 @@ class DebugErrorHandlerTest extends TestCase
         \trigger_error('test error', \E_USER_WARNING);
     }
 
+    public function testRegisterPhpErrorHandlerIgnoresSuppressedErrors(): void
+    {
+        DebugErrorHandler::registerPhpErrorHandler();
+
+        self::assertTrue(@\trigger_error('test error', \E_USER_WARNING));
+    }
+
+    public function testRegisterPhpErrorHandlerIgnoresMaskedErrors(): void
+    {
+        DebugErrorHandler::registerPhpErrorHandler();
+
+        $errorReporting = \error_reporting(\E_ALL & ~\E_USER_NOTICE);
+
+        try {
+            self::assertTrue(\trigger_error('test error', \E_USER_NOTICE));
+        } finally {
+            \error_reporting($errorReporting);
+        }
+    }
+
     public function testRegisterPhpErrorHandlerSetsStaticFlag(): void
     {
         DebugErrorHandler::registerPhpErrorHandler();
