@@ -15,6 +15,8 @@ namespace Tuxxedo\Database\Query\Dialect;
 
 use Tuxxedo\Database\Query\Parser\StatementParserResultInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Lock\LockMode;
+use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AlterOperationInterface;
@@ -77,6 +79,14 @@ interface DialectInterface
     public function startsWith(
         string $subject,
         string $prefix,
+    ): string;
+
+    /**
+     * @throws SqlException
+     */
+    public function lockingClause(
+        LockMode $mode,
+        LockWait $wait,
     ): string;
 
     /**

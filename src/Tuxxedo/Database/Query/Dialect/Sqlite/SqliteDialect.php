@@ -18,6 +18,8 @@ use Tuxxedo\Database\Query\Dialect\NativeColumnTypeParserInterface;
 use Tuxxedo\Database\Query\Parser\StatementParserResult;
 use Tuxxedo\Database\Query\Parser\StatementParserResultInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Lock\LockMode;
+use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
@@ -120,6 +122,15 @@ class SqliteDialect implements DialectInterface
         string $prefix,
     ): string {
         return $subject . ' LIKE (REPLACE(REPLACE(REPLACE(' . $prefix . ", '!', '!!'), '%', '!%'), '_', '!_') || '%') ESCAPE '!'";
+    }
+
+    public function lockingClause(
+        LockMode $mode,
+        LockWait $wait,
+    ): string {
+        throw SqlException::fromRowLockingUnsupported(
+            dialect: self::class,
+        );
     }
 
     public function fullTextCondition(

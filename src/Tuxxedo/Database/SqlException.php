@@ -290,6 +290,20 @@ class SqlException extends Exception
         );
     }
 
+    /**
+     * @param class-string $dialect
+     */
+    public static function fromRowLockingUnsupported(
+        string $dialect,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Dialect "%s" does not support row locking',
+                self::formatShortClass($dialect),
+            ),
+        );
+    }
+
     public static function fromFullTextIndexMissing(
         string $table,
         string $index,

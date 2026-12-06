@@ -68,6 +68,25 @@ abstract class AbstractConnectionIntegrationTestCase extends TestCase
         );
     }
 
+    public function testClosingOtherConnectionWithSameConfigKeepsThisConnectionOpen(): void
+    {
+        $other = $this->createConnection();
+
+        $this->connection->connect();
+        $other->connect();
+        $other->close();
+
+        $row = $this->connection->query(
+            sql: 'SELECT 1 AS c',
+            native: true,
+        )->fetchAssoc();
+
+        self::assertEquals(
+            1,
+            $row['c'],
+        );
+    }
+
     public function testCloseIsIdempotentBeforeConnect(): void
     {
         $this->connection->close();

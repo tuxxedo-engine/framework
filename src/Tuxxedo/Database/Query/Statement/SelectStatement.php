@@ -29,6 +29,8 @@ use Tuxxedo\Database\Query\Statement\Condition\Condition;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionConjunction;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Lock\LockMode;
+use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Window\FrameBoundInterface;
 use Tuxxedo\Database\Query\Statement\Window\FrameBoundKind;
@@ -71,6 +73,8 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     private ?int $limit = null;
     private ?int $offset = null;
+    private ?LockMode $lockMode = null;
+    private LockWait $lockWait = LockWait::WAIT;
 
     public static function createFromSubquery(
         SubqueryRenderableInterface $subquery,
@@ -260,6 +264,13 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
                     $this->offset,
                 );
             }
+        }
+
+        if ($this->lockMode !== null) {
+            $sql .= ' ' . $dialect->lockingClause(
+                mode: $this->lockMode,
+                wait: $this->lockWait,
+            );
         }
 
         return $sql;
@@ -1161,6 +1172,16 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
     ): static {
         $this->limit = $limit;
         $this->offset = $offset;
+
+        return $this;
+    }
+
+    public function lock(
+        LockMode $mode = LockMode::UPDATE,
+        LockWait $wait = LockWait::WAIT,
+    ): static {
+        $this->lockMode = $mode;
+        $this->lockWait = $wait;
 
         return $this;
     }

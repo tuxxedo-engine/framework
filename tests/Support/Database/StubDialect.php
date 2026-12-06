@@ -18,6 +18,8 @@ use Tuxxedo\Database\Query\Dialect\NativeColumnTypeParserInterface;
 use Tuxxedo\Database\Query\Parser\StatementParserResult;
 use Tuxxedo\Database\Query\Parser\StatementParserResultInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Lock\LockMode;
+use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AlterOperationInterface;
@@ -141,6 +143,13 @@ class StubDialect implements DialectInterface
         string $prefix,
     ): string {
         return $subject . ' STARTS WITH ' . $prefix;
+    }
+
+    public function lockingClause(
+        LockMode $mode,
+        LockWait $wait,
+    ): string {
+        return 'LOCK(' . $mode->name . ', ' . $wait->name . ')';
     }
 
     public function fullTextCondition(

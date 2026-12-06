@@ -20,6 +20,8 @@ use Tuxxedo\Database\Query\Dialect\Pgsql\PgsqlDialect;
 use Tuxxedo\Database\Query\Dialect\Sqlite\SqliteDialect;
 use Tuxxedo\Database\Query\Parser\StatementParserResultInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Lock\LockMode;
+use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
@@ -119,6 +121,13 @@ class UuidColumnTest extends TestCase
             public function startsWith(
                 string $subject,
                 string $prefix,
+            ): string {
+                return '';
+            }
+
+            public function lockingClause(
+                LockMode $mode,
+                LockWait $wait,
             ): string {
                 return '';
             }

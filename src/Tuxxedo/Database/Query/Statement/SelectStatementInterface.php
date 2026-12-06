@@ -20,6 +20,8 @@ use Tuxxedo\Database\Hydrator\HydratorInterface;
 use Tuxxedo\Database\Query\Statement\Aggregate\AggregateFunction;
 use Tuxxedo\Database\Query\Statement\Condition\BetweenOperator;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Lock\LockMode;
+use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Window\WindowFunction;
 use Tuxxedo\Database\Query\Statement\Window\WindowInterface;
@@ -489,6 +491,11 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
     public function limit(
         int $limit,
         ?int $offset = null,
+    ): static;
+
+    public function lock(
+        LockMode $mode = LockMode::UPDATE,
+        LockWait $wait = LockWait::WAIT,
     ): static;
 
     /**

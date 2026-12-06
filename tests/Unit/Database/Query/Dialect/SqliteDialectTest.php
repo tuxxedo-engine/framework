@@ -18,6 +18,8 @@ use PHPUnit\Framework\TestCase;
 use Tuxxedo\Database\Query\Dialect\Sqlite\SqliteDialect;
 use Tuxxedo\Database\Query\Parser\StatementParserResultInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Lock\LockMode;
+use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
@@ -122,6 +124,20 @@ class SqliteDialectTest extends TestCase
 
         foreach (ConditionOperator::cases() as $operator) {
             self::assertSame($operator->value, $dialect->conditionOperator($operator));
+        }
+    }
+
+    public function testLockingClauseIsUnsupported(): void
+    {
+        try {
+            (new SqliteDialect())->lockingClause(
+                mode: LockMode::UPDATE,
+                wait: LockWait::SKIP_LOCKED,
+            );
+
+            self::fail('Expected SqlException');
+        } catch (SqlException $exception) {
+            self::assertStringContainsString('does not support row locking', $exception->getMessage());
         }
     }
 

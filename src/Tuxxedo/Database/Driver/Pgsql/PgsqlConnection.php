@@ -114,7 +114,10 @@ class PgsqlConnection extends AbstractConnection
 
                 $pgsql = $config->persistent
                     ? @\pg_pconnect(\join(' ', $dsn))
-                    : @\pg_connect(\join(' ', $dsn));
+                    : @\pg_connect(
+                        \join(' ', $dsn),
+                        \PGSQL_CONNECT_FORCE_NEW,
+                    );
 
                 if ($pgsql === false) {
                     $lastError = \error_get_last();

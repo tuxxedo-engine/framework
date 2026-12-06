@@ -19,6 +19,8 @@ use Tuxxedo\Database\Query\FullText\FullText;
 use Tuxxedo\Database\Query\Parser\StatementParserResult;
 use Tuxxedo\Database\Query\Parser\StatementParserResultInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Lock\LockMode;
+use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
@@ -142,6 +144,21 @@ class MysqlDialect implements DialectInterface
         string $prefix,
     ): string {
         return $subject . ' LIKE CONCAT(REPLACE(REPLACE(REPLACE(' . $prefix . ", '!', '!!'), '%', '!%'), '_', '!_'), '%') ESCAPE '!'";
+    }
+
+    public function lockingClause(
+        LockMode $mode,
+        LockWait $wait,
+    ): string {
+        $clause = 'FOR ' . $mode->name;
+
+        if ($wait === LockWait::NOWAIT) {
+            $clause .= ' NOWAIT';
+        } elseif ($wait === LockWait::SKIP_LOCKED) {
+            $clause .= ' SKIP LOCKED';
+        }
+
+        return $clause;
     }
 
     public function fullTextCondition(

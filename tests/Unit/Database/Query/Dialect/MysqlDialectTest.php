@@ -18,6 +18,8 @@ use PHPUnit\Framework\TestCase;
 use Tuxxedo\Database\Query\Dialect\Mysql\MysqlDialect;
 use Tuxxedo\Database\Query\Parser\StatementParserResultInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Lock\LockMode;
+use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ForeignKeyAction;
@@ -125,6 +127,63 @@ class MysqlDialectTest extends TestCase
         foreach (ConditionOperator::cases() as $operator) {
             self::assertSame($operator->value, $dialect->conditionOperator($operator));
         }
+    }
+
+    /**
+     * @return \Generator<array{0: LockMode, 1: LockWait, 2: string}>
+     */
+    public static function lockingClauseDataProvider(): \Generator
+    {
+        yield [
+            LockMode::UPDATE,
+            LockWait::WAIT,
+            'FOR UPDATE',
+        ];
+
+        yield [
+            LockMode::UPDATE,
+            LockWait::NOWAIT,
+            'FOR UPDATE NOWAIT',
+        ];
+
+        yield [
+            LockMode::UPDATE,
+            LockWait::SKIP_LOCKED,
+            'FOR UPDATE SKIP LOCKED',
+        ];
+
+        yield [
+            LockMode::SHARE,
+            LockWait::WAIT,
+            'FOR SHARE',
+        ];
+
+        yield [
+            LockMode::SHARE,
+            LockWait::NOWAIT,
+            'FOR SHARE NOWAIT',
+        ];
+
+        yield [
+            LockMode::SHARE,
+            LockWait::SKIP_LOCKED,
+            'FOR SHARE SKIP LOCKED',
+        ];
+    }
+
+    #[DataProvider('lockingClauseDataProvider')]
+    public function testLockingClause(
+        LockMode $mode,
+        LockWait $wait,
+        string $expected,
+    ): void {
+        self::assertSame(
+            $expected,
+            (new MysqlDialect())->lockingClause(
+                mode: $mode,
+                wait: $wait,
+            ),
+        );
     }
 
     public function testFullTextConditionRendersBooleanModePrefixMatch(): void
