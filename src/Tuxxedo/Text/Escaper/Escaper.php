@@ -24,9 +24,15 @@ class Escaper implements EscaperInterface
     public function htmlComment(
         string $input,
     ): string {
-        $input = $input
-                |> (static fn (string $input): string => \str_replace(["\r\n", "\r"], "\n", $input))
-                |> (static fn (string $input): string => \str_replace('--', '- -', $input));
+        $input = \str_replace(["\r\n", "\r"], "\n", $input);
+
+        while (\str_contains($input, '--')) {
+            $input = \str_replace('--', '- -', $input);
+        }
+
+        if (\str_starts_with($input, '>') || \str_starts_with($input, '->')) {
+            $input = ' ' . $input;
+        }
 
         $length = \strlen($input);
 

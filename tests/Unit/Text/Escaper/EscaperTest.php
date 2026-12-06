@@ -196,6 +196,36 @@ class EscaperTest extends TestCase
             'ends-',
             'ends- ',
         ];
+
+        yield [
+            '--->',
+            '- - ->',
+        ];
+
+        yield [
+            '---><script>',
+            '- - -><script>',
+        ];
+
+        yield [
+            '--!>',
+            '- -!>',
+        ];
+
+        yield [
+            '----',
+            '- - - - ',
+        ];
+
+        yield [
+            '>x',
+            ' >x',
+        ];
+
+        yield [
+            '->x',
+            ' ->x',
+        ];
     }
 
     #[DataProvider('htmlCommentDataProvider')]
