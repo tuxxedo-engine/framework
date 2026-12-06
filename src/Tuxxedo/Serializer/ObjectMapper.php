@@ -18,9 +18,6 @@ use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\MetaData\ClassMetaData;
 use Tuxxedo\Serializer\MetaData\MetaDataReaderInterface;
 use Tuxxedo\Serializer\MetaData\PropertyMetaData;
-use Tuxxedo\Temporal\InstantInterface;
-use Tuxxedo\Temporal\LocalDateInterface;
-use Tuxxedo\Temporal\LocalTimeInterface;
 use Tuxxedo\Validator\CommonViolationCode;
 use Tuxxedo\Validator\Violation;
 use Tuxxedo\Validator\ViolationInterface;
@@ -327,11 +324,7 @@ class ObjectMapper
             );
         }
 
-        if (
-            \is_a($type, InstantInterface::class, true) ||
-            \is_a($type, LocalDateInterface::class, true) ||
-            \is_a($type, LocalTimeInterface::class, true)
-        ) {
+        if (TemporalConverter::supports($type)) {
             return $this->callConverter(
                 converter: $this->temporalConverter,
                 value: $value,
@@ -534,12 +527,8 @@ class ObjectMapper
             return $value->name;
         }
 
-        if (
-            $value instanceof InstantInterface ||
-            $value instanceof LocalDateInterface ||
-            $value instanceof LocalTimeInterface
-        ) {
-            return $value->toIso8601();
+        if (\is_object($value) && TemporalConverter::supports($value::class)) {
+            return $this->temporalConverter->encodeValue($value);
         }
 
         if (\is_object($value)) {

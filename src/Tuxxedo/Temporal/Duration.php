@@ -391,6 +391,54 @@ class Duration implements DurationInterface
         return $this->negative;
     }
 
+    public function toIso8601(): string
+    {
+        if ($this->isZero()) {
+            return 'PT0S';
+        }
+
+        $hours = \intdiv(
+            $this->seconds,
+            self::SECONDS_PER_HOUR,
+        );
+
+        $minutes = \intdiv(
+            $this->seconds % self::SECONDS_PER_HOUR,
+            self::SECONDS_PER_MINUTE,
+        );
+
+        $seconds = $this->seconds % self::SECONDS_PER_MINUTE;
+        $specification = 'PT';
+
+        if ($hours > 0) {
+            $specification .= $hours . 'H';
+        }
+
+        if ($minutes > 0) {
+            $specification .= $minutes . 'M';
+        }
+
+        if ($seconds > 0 || $this->nanoseconds > 0) {
+            $specification .= $seconds;
+
+            if ($this->nanoseconds > 0) {
+                $specification .= '.' . \rtrim(
+                    \sprintf(
+                        '%09d',
+                        $this->nanoseconds,
+                    ),
+                    '0',
+                );
+            }
+
+            $specification .= 'S';
+        }
+
+        return $this->negative
+            ? '-' . $specification
+            : $specification;
+    }
+
     public static function compare(
         DurationInterface $a,
         DurationInterface $b,

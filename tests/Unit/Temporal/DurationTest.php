@@ -166,6 +166,68 @@ class DurationTest extends TestCase
         self::assertStringContainsString('non-negative', $caught->getMessage());
     }
 
+    /**
+     * @return iterable<string, array{DurationInterface, string}>
+     */
+    public static function toIso8601DataProvider(): iterable
+    {
+        yield 'zero' => [
+            Duration::fromSeconds(0),
+            'PT0S',
+        ];
+
+        yield 'seconds' => [
+            Duration::fromSeconds(90),
+            'PT1M30S',
+        ];
+
+        yield 'hours and minutes' => [
+            Duration::fromMinutes(90),
+            'PT1H30M',
+        ];
+
+        yield 'days stay in hours' => [
+            Duration::fromHours(48),
+            'PT48H',
+        ];
+
+        yield 'fraction' => [
+            Duration::fromMilliseconds(500),
+            'PT0.5S',
+        ];
+
+        yield 'nanosecond fraction' => [
+            Duration::fromSeconds(1, 1),
+            'PT1.000000001S',
+        ];
+
+        yield 'negative' => [
+            Duration::fromSeconds(90)->negate(),
+            '-PT1M30S',
+        ];
+    }
+
+    #[DataProvider('toIso8601DataProvider')]
+    public function testToIso8601(
+        DurationInterface $duration,
+        string $expected,
+    ): void {
+        self::assertSame(
+            $expected,
+            $duration->toIso8601(),
+        );
+    }
+
+    #[DataProvider('toIso8601DataProvider')]
+    public function testToIso8601RoundTripsThroughFromIso8601DurationString(
+        DurationInterface $duration,
+        string $expected,
+    ): void {
+        self::assertTrue(
+            Duration::fromIso8601DurationString($expected)->equals($duration),
+        );
+    }
+
     public function testFromIso8601BasicTimeComponents(): void
     {
         $duration = Duration::fromIso8601DurationString(

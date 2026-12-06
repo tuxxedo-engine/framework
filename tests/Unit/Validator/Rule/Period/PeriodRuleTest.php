@@ -110,6 +110,11 @@ class PeriodRuleTest extends TestCase
             {
                 return Duration::fromSeconds(seconds: 0);
             }
+
+            public function toIso8601(): string
+            {
+                return '';
+            }
         };
     }
 }

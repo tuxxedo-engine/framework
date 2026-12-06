@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Temporal;
 
-interface DurationInterface
+interface DurationInterface extends Iso8601Interface
 {
     public int $seconds {
         get;

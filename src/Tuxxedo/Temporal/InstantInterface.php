@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Temporal;
 
-interface InstantInterface
+interface InstantInterface extends Iso8601Interface, FormattableInterface
 {
     public \DateTimeImmutable $dateTime {
         get;
@@ -46,12 +46,6 @@ interface InstantInterface
     public function equals(
         InstantInterface $other,
     ): bool;
-
-    public function format(
-        string $pattern,
-    ): string;
-
-    public function toIso8601(): string;
 
     public function toRfc3339(): string;
 

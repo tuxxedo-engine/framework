@@ -87,4 +87,9 @@ class Period implements PeriodInterface
     {
         return $this->end->difference(other: $this->start);
     }
+
+    public function toIso8601(): string
+    {
+        return $this->start->toIso8601() . '/' . $this->end->toIso8601();
+    }
 }

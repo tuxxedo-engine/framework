@@ -16,19 +16,34 @@ namespace Tuxxedo\Serializer\Converter;
 use Tuxxedo\Serializer\PropertyContextInterface;
 use Tuxxedo\Serializer\SerializerException;
 use Tuxxedo\Serializer\ValueConverterInterface;
+use Tuxxedo\Temporal\Duration;
+use Tuxxedo\Temporal\DurationInterface;
+use Tuxxedo\Temporal\FormattableInterface;
 use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\InstantInterface;
+use Tuxxedo\Temporal\Iso8601Interface;
 use Tuxxedo\Temporal\LocalDate;
 use Tuxxedo\Temporal\LocalDateInterface;
 use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\Temporal\LocalTimeInterface;
+use Tuxxedo\Temporal\Period;
+use Tuxxedo\Temporal\PeriodInterface;
 use Tuxxedo\Temporal\TemporalException;
+use Tuxxedo\Temporal\TimeZone;
+use Tuxxedo\Temporal\TimeZoneInterface;
 
 class TemporalConverter implements ValueConverterInterface
 {
     public function __construct(
         public readonly ?string $format = null,
     ) {
+    }
+
+    public static function supports(
+        string $type,
+    ): bool {
+        return \is_a($type, Iso8601Interface::class, true) ||
+            \is_a($type, TimeZoneInterface::class, true);
     }
 
     public function decode(
@@ -41,7 +56,23 @@ class TemporalConverter implements ValueConverterInterface
 
         $type = $property->typeName ?? InstantInterface::class;
 
+        if ($this->format !== null && !\is_a($type, FormattableInterface::class, true)) {
+            throw SerializerException::fromUnformattableType($type);
+        }
+
         try {
+            if (\is_a($type, DurationInterface::class, true)) {
+                return Duration::fromIso8601DurationString($value);
+            }
+
+            if (\is_a($type, TimeZoneInterface::class, true)) {
+                return TimeZone::parse($value);
+            }
+
+            if (\is_a($type, PeriodInterface::class, true)) {
+                return self::parsePeriod($value);
+            }
+
             if (\is_a($type, LocalDateInterface::class, true)) {
                 if ($this->format === null) {
                     return LocalDate::parse($value);
@@ -84,17 +115,55 @@ class TemporalConverter implements ValueConverterInterface
         mixed $value,
         PropertyContextInterface $property,
     ): mixed {
-        if (
-            !$value instanceof InstantInterface &&
-            !$value instanceof LocalDateInterface &&
-            !$value instanceof LocalTimeInterface
-        ) {
+        if (!\is_object($value)) {
             throw SerializerException::fromInvalidValue('a date or time value');
         }
 
-        return $this->format === null
-            ? $value->toIso8601()
-            : $value->format($this->format);
+        return $this->encodeValue($value);
+    }
+
+    /**
+     * @throws SerializerException
+     */
+    public function encodeValue(
+        object $value,
+    ): string {
+        if ($this->format !== null) {
+            if (!$value instanceof FormattableInterface) {
+                throw SerializerException::fromUnformattableType($value::class);
+            }
+
+            return $value->format($this->format);
+        }
+
+        if ($value instanceof Iso8601Interface) {
+            return $value->toIso8601();
+        }
+
+        if ($value instanceof TimeZoneInterface) {
+            return $value->name;
+        }
+
+        throw SerializerException::fromInvalidValue('a date or time value');
+    }
+
+    /**
+     * @throws TemporalException
+     * @throws SerializerException
+     */
+    private static function parsePeriod(
+        string $value,
+    ): PeriodInterface {
+        $parts = \explode('/', $value);
+
+        if (\sizeof($parts) !== 2) {
+            throw SerializerException::fromInvalidPeriod();
+        }
+
+        return Period::of(
+            start: Instant::parse($parts[0]),
+            end: Instant::parse($parts[1]),
+        );
     }
 
     /**

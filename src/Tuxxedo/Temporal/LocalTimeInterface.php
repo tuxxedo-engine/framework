@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Temporal;
 
-interface LocalTimeInterface
+interface LocalTimeInterface extends Iso8601Interface, FormattableInterface
 {
     public int $hour {
         get;
@@ -47,10 +47,4 @@ interface LocalTimeInterface
         LocalDateInterface $date,
         TimeZoneInterface $timeZone,
     ): InstantInterface;
-
-    public function format(
-        string $pattern,
-    ): string;
-
-    public function toIso8601(): string;
 }

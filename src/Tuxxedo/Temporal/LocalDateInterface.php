@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Temporal;
 
-interface LocalDateInterface
+interface LocalDateInterface extends Iso8601Interface, FormattableInterface
 {
     public int $year {
         get;
@@ -42,12 +42,6 @@ interface LocalDateInterface
     public function atStartOfDay(
         TimeZoneInterface $timeZone,
     ): InstantInterface;
-
-    public function format(
-        string $pattern,
-    ): string;
-
-    public function toIso8601(): string;
 
     public function plusDays(
         int $days,

@@ -21,6 +21,7 @@ use Fixture\Serializer\Node;
 use Fixture\Serializer\Plain;
 use Fixture\Serializer\Priority;
 use Fixture\Serializer\Status;
+use Fixture\Serializer\Timetable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Container\Container;
@@ -28,6 +29,7 @@ use Tuxxedo\Serializer\ArraySerializer;
 use Tuxxedo\Serializer\JsonSerializer;
 use Tuxxedo\Serializer\SerializerException;
 use Tuxxedo\Serializer\SerializerInputException;
+use Tuxxedo\Temporal\Duration;
 use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Validator\ValidationException;
 use Tuxxedo\Validator\Validator;
@@ -49,6 +51,29 @@ class JsonSerializerTest extends TestCase
         self::assertSame(Priority::HIGH, $customer->priority);
         self::assertEquals(new Address('Main 1', 'Prague'), $customer->billingAddress);
         self::assertSame($json, $serializer->encode($customer));
+    }
+
+    public function testTemporalValueTypesRoundTrip(): void
+    {
+        $json = '{"length":"PT1H30M","zone":"Europe\/Copenhagen",' .
+            '"window":"2026-12-06T15:00:00+01:00\/2026-12-06T16:00:00+01:00"}';
+
+        $serializer = $this->serializer();
+        $timetable = $serializer->decode($json, Timetable::class);
+
+        self::assertTrue(
+            $timetable->length->equals(Duration::fromMinutes(90)),
+        );
+
+        self::assertSame(
+            'Europe/Copenhagen',
+            $timetable->zone->name,
+        );
+
+        self::assertSame(
+            $json,
+            $serializer->encode($timetable),
+        );
     }
 
     public function testDecodeIsStrict(): void

@@ -191,4 +191,22 @@ class SerializerException extends Exception
             ),
         );
     }
+
+    public static function fromUnformattableType(
+        string $type,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Type "%s" cannot be used with a format',
+                $type,
+            ),
+        );
+    }
+
+    public static function fromInvalidPeriod(): self
+    {
+        return new self(
+            message: 'Invalid value, expected a period in the format "start/end"',
+        );
+    }
 }
