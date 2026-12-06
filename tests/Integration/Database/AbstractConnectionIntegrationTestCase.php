@@ -596,6 +596,86 @@ abstract class AbstractConnectionIntegrationTestCase extends TestCase
         );
     }
 
+    public function testTransactionInsideTransactionKeepsOuterTransaction(): void
+    {
+        $this->createUsersSchema();
+
+        $this->connection->begin();
+
+        $this->connection->insert(
+            table: 'users',
+        )
+            ->set(
+                column: 'name',
+                value: 'Alice',
+            )
+            ->execute();
+
+        $caught = null;
+
+        try {
+            $this->connection->transaction(
+                transaction: static fn (): null => null,
+            );
+        } catch (DatabaseException $exception) {
+            $caught = $exception;
+        }
+
+        self::assertInstanceOf(
+            DatabaseException::class,
+            $caught,
+        );
+
+        self::assertTrue(
+            $this->connection->inTransaction(),
+        );
+
+        $this->connection->commit();
+
+        $count = $this->connection->query(
+            sql: 'SELECT COUNT(*) AS c FROM users',
+            native: true,
+        )->fetchAssoc();
+
+        self::assertEquals(
+            1,
+            $count['c'],
+        );
+    }
+
+    public function testTransactionRethrowsClosureExceptionWhenTransactionAlreadyEnded(): void
+    {
+        $this->createUsersSchema();
+
+        try {
+            $this->connection->transaction(
+                transaction: function ($connection): void {
+                    $connection->rollback();
+
+                    throw new \RuntimeException(
+                        message: 'closure ended the transaction',
+                    );
+                },
+            );
+        } catch (\RuntimeException $exception) {
+            $caught = $exception;
+        }
+
+        self::assertInstanceOf(
+            \RuntimeException::class,
+            $caught,
+        );
+
+        self::assertSame(
+            'closure ended the transaction',
+            $caught->getMessage(),
+        );
+
+        self::assertFalse(
+            $this->connection->inTransaction(),
+        );
+    }
+
     public function testTransactionClosureReturnsClosureResult(): void
     {
         $this->createUsersSchema();

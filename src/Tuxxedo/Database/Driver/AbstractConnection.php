@@ -118,16 +118,18 @@ abstract class AbstractConnection implements ConnectionInterface
     public function transaction(
         \Closure $transaction,
     ): mixed {
-        try {
-            $this->begin();
+        $this->begin();
 
+        try {
             $result = $transaction($this);
 
             $this->commit();
 
             return $result;
         } catch (\Throwable $exception) {
-            $this->rollback();
+            if ($this->inTransaction()) {
+                $this->rollback();
+            }
 
             throw $exception;
         }

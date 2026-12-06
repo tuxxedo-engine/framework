@@ -307,7 +307,6 @@ class PgsqlConnection extends AbstractConnection
     public function begin(): void
     {
         $this->connectCheck();
-        ;
 
         if ($this->inTransaction) {
             throw DatabaseException::fromAlreadyInTransaction();
