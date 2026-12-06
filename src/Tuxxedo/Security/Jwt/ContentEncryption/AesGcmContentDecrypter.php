@@ -18,6 +18,7 @@ use Tuxxedo\Security\Jwt\JwtException;
 
 class AesGcmContentDecrypter implements ContentDecrypterInterface
 {
+    private const int IV_LENGTH_BYTES = 12;
     private const int TAG_LENGTH_BYTES = 16;
 
     private readonly string $cipher;
@@ -56,6 +57,15 @@ class AesGcmContentDecrypter implements ContentDecrypterInterface
                 algorithm: $this->cipher,
                 expectedBytes: \strval($this->keyLengthBytes),
                 actualBytes: $actual,
+            );
+        }
+
+        $ivLength = \strlen($initializationVector);
+
+        if ($ivLength !== self::IV_LENGTH_BYTES) {
+            throw JwtException::fromInvalidInitializationVectorLength(
+                expectedBytes: self::IV_LENGTH_BYTES,
+                actualBytes: $ivLength,
             );
         }
 

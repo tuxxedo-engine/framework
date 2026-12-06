@@ -439,6 +439,19 @@ class JwtException extends Exception
         );
     }
 
+    public static function fromInvalidInitializationVectorLength(
+        int $expectedBytes,
+        int $actualBytes,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Initialization vector must be %d bytes, got %d',
+                $expectedBytes,
+                $actualBytes,
+            ),
+        );
+    }
+
     public static function fromInvalidAuthenticationTagLength(
         int $expectedBytes,
         int $actualBytes,

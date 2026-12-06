@@ -18,6 +18,8 @@ use Tuxxedo\Security\Jwt\JwtException;
 
 class AesCbcHmacContentDecrypter implements ContentDecrypterInterface
 {
+    private const int IV_LENGTH_BYTES = 16;
+
     private readonly string $cipher;
     private readonly string $hashAlgorithm;
     private readonly int $keyLengthBytes;
@@ -73,6 +75,15 @@ class AesCbcHmacContentDecrypter implements ContentDecrypterInterface
                 algorithm: $this->cipher,
                 expectedBytes: \strval($this->keyLengthBytes),
                 actualBytes: $actual,
+            );
+        }
+
+        $ivLength = \strlen($initializationVector);
+
+        if ($ivLength !== self::IV_LENGTH_BYTES) {
+            throw JwtException::fromInvalidInitializationVectorLength(
+                expectedBytes: self::IV_LENGTH_BYTES,
+                actualBytes: $ivLength,
             );
         }
 

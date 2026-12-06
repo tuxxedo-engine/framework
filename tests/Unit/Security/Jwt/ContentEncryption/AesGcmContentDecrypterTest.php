@@ -172,4 +172,56 @@ class AesGcmContentDecrypterTest extends TestCase
             algorithm: ContentEncryptionAlgorithm::A256CBC_HS512,
         );
     }
+
+    /**
+     * @return \Generator<string, array{int}>
+     */
+    public static function invalidIvLengthDataProvider(): \Generator
+    {
+        yield '0 bytes' => [
+            0,
+        ];
+
+        yield '1 bytes' => [
+            1,
+        ];
+
+        yield '16 bytes' => [
+            16,
+        ];
+
+        yield '64 bytes' => [
+            64,
+        ];
+    }
+
+    #[DataProvider('invalidIvLengthDataProvider')]
+    public function testDecryptThrowsForIvThatIsNotTwelveBytes(
+        int $length,
+    ): void {
+        $cek = \random_bytes(16);
+
+        $result = (new AesGcmContentEncrypter(
+            algorithm: ContentEncryptionAlgorithm::A128GCM,
+        ))->encrypt(
+            plaintext: 'payload',
+            contentEncryptionKey: $cek,
+            additionalAuthenticatedData: '',
+        );
+
+        $iv = \substr(\str_pad($result->initializationVector, $length, "\x00"), 0, $length);
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('Initialization vector must be 12 bytes, got ' . $length);
+
+        (new AesGcmContentDecrypter(
+            algorithm: ContentEncryptionAlgorithm::A128GCM,
+        ))->decrypt(
+            ciphertext: $result->ciphertext,
+            initializationVector: $iv,
+            authenticationTag: $result->authenticationTag,
+            contentEncryptionKey: $cek,
+            additionalAuthenticatedData: '',
+        );
+    }
 }

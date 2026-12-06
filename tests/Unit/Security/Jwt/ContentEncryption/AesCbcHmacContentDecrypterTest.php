@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Security\Jwt\ContentEncryption;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Security\Jwt\ContentEncryption\AesCbcHmacContentDecrypter;
 use Tuxxedo\Security\Jwt\ContentEncryption\AesCbcHmacContentEncrypter;
@@ -124,6 +125,54 @@ class AesCbcHmacContentDecrypterTest extends TestCase
 
         new AesCbcHmacContentDecrypter(
             algorithm: ContentEncryptionAlgorithm::A256GCM,
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{int}>
+     */
+    public static function invalidIvLengthDataProvider(): \Generator
+    {
+        yield '0 bytes' => [
+            0,
+        ];
+
+        yield '12 bytes' => [
+            12,
+        ];
+
+        yield '17 bytes' => [
+            17,
+        ];
+    }
+
+    #[DataProvider('invalidIvLengthDataProvider')]
+    public function testDecryptThrowsForIvThatIsNotSixteenBytes(
+        int $length,
+    ): void {
+        $cek = \random_bytes(32);
+
+        $result = (new AesCbcHmacContentEncrypter(
+            algorithm: ContentEncryptionAlgorithm::A128CBC_HS256,
+        ))->encrypt(
+            plaintext: 'payload',
+            contentEncryptionKey: $cek,
+            additionalAuthenticatedData: '',
+        );
+
+        $iv = \substr(\str_pad($result->initializationVector, $length, "\x00"), 0, $length);
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('Initialization vector must be 16 bytes, got ' . $length);
+
+        (new AesCbcHmacContentDecrypter(
+            algorithm: ContentEncryptionAlgorithm::A128CBC_HS256,
+        ))->decrypt(
+            ciphertext: $result->ciphertext,
+            initializationVector: $iv,
+            authenticationTag: $result->authenticationTag,
+            contentEncryptionKey: $cek,
+            additionalAuthenticatedData: '',
         );
     }
 }
