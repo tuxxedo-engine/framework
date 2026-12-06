@@ -16,6 +16,9 @@ namespace Integration\Model;
 use Fixture\Model\Comment;
 use Fixture\Model\Sentinel;
 use Fixture\Model\User;
+use Tuxxedo\Database\Query\Statement\CountStatementInterface;
+use Tuxxedo\Database\Query\Statement\ExistsStatementInterface;
+use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
 use Tuxxedo\Model\ModelException;
 use Tuxxedo\Temporal\InstantInterface;
 
@@ -268,6 +271,144 @@ abstract class AbstractBehaviorIntegrationTestCase extends AbstractModelIntegrat
         self::assertCount(
             1,
             $comments,
+        );
+    }
+
+    public function testSoftDeleteFilterIsNotBypassedByOrCriteria(): void
+    {
+        $this->seedComment(
+            id: 10,
+            body: 'mine',
+            createdAt: '2026-01-01 00:00:00',
+            deletedAt: '2026-01-02 00:00:00',
+        );
+
+        $this->seedComment(
+            id: 11,
+            body: 'featured',
+            createdAt: '2026-01-01 00:00:00',
+            deletedAt: null,
+        );
+
+        $comments = \iterator_to_array(
+            $this->modelsManager->findAll(
+                class: Comment::class,
+                criteria: static function (SelectStatementInterface $statement): void {
+                    $statement
+                        ->where(column: 'body', value: 'mine')
+                        ->orWhere(column: 'body', value: 'featured');
+                },
+            ),
+            preserve_keys: false,
+        );
+
+        self::assertCount(
+            1,
+            $comments,
+        );
+
+        self::assertSame(
+            11,
+            $comments[0]->id,
+        );
+
+        $first = $this->modelsManager->findFirst(
+            class: Comment::class,
+            criteria: static function (SelectStatementInterface $statement): void {
+                $statement
+                    ->where(column: 'body', value: 'mine')
+                    ->orWhere(column: 'body', value: 'nothing');
+            },
+        );
+
+        self::assertNull(
+            $first,
+        );
+
+        $count = $this->modelsManager->count(
+            class: Comment::class,
+            criteria: static function (CountStatementInterface $statement): void {
+                $statement
+                    ->where(column: 'body', value: 'mine')
+                    ->orWhere(column: 'body', value: 'featured');
+            },
+        );
+
+        self::assertSame(
+            1,
+            $count,
+        );
+
+        $exists = $this->modelsManager->exists(
+            class: Comment::class,
+            criteria: static function (ExistsStatementInterface $statement): void {
+                $statement
+                    ->where(column: 'body', value: 'mine')
+                    ->orWhere(column: 'body', value: 'nothing');
+            },
+        );
+
+        self::assertFalse(
+            $exists,
+        );
+
+        $query = $this->modelsManager->query(Comment::class)
+            ->where(column: 'body', value: 'mine')
+            ->orWhere(column: 'body', value: 'featured');
+
+        self::assertSame(
+            1,
+            $query->totalCount,
+        );
+
+        self::assertCount(
+            1,
+            \iterator_to_array($query, preserve_keys: false),
+        );
+    }
+
+    public function testFindByIdIsNotBypassedByOrCriteria(): void
+    {
+        $this->seedComment(
+            id: 20,
+            body: 'shared',
+            createdAt: '2026-01-01 00:00:00',
+            deletedAt: null,
+        );
+
+        $this->seedComment(
+            id: 21,
+            body: 'private',
+            createdAt: '2026-01-01 00:00:00',
+            deletedAt: null,
+        );
+
+        $result = $this->modelsManager->findById(
+            class: Comment::class,
+            id: 21,
+            criteria: static function (SelectStatementInterface $statement): void {
+                $statement
+                    ->where(column: 'body', value: 'shared')
+                    ->orWhere(column: 'body', value: 'public');
+            },
+        );
+
+        self::assertNull(
+            $result,
+        );
+
+        $exists = $this->modelsManager->existsById(
+            class: Comment::class,
+            id: 21,
+            criteria: static function (ExistsStatementInterface $statement): void {
+                $statement
+                    ->where(column: 'body', value: 'shared')
+                    ->orWhere(column: 'body', value: 'public');
+            },
+        );
+
+        self::assertFalse(
+            $exists,
         );
     }
 

@@ -2319,7 +2319,11 @@ class ModelsManager implements ModelsManagerInterface
         $query = $this->connection->select($metaData->table);
 
         if ($criteria !== null) {
-            $criteria($query);
+            $query->whereGroup(
+                static function () use ($criteria, $query): void {
+                    $criteria($query);
+                },
+            );
         }
 
         if (!$includeDeleted) {
@@ -2399,7 +2403,11 @@ class ModelsManager implements ModelsManagerInterface
             class: $class,
             criteria: static function (SelectStatementInterface $statement) use ($criteria, $keyColumn, $id): void {
                 if ($criteria !== null) {
-                    $criteria($statement);
+                    $statement->whereGroup(
+                        static function () use ($criteria, $statement): void {
+                            $criteria($statement);
+                        },
+                    );
                 }
 
                 $statement->where(
@@ -2468,7 +2476,11 @@ class ModelsManager implements ModelsManagerInterface
             class: $class,
             criteria: static function (SelectStatementInterface $statement) use ($criteria, $keys): void {
                 if ($criteria !== null) {
-                    $criteria($statement);
+                    $statement->whereGroup(
+                        static function () use ($criteria, $statement): void {
+                            $criteria($statement);
+                        },
+                    );
                 }
 
                 foreach ($keys as $column => $value) {
@@ -2526,7 +2538,11 @@ class ModelsManager implements ModelsManagerInterface
         $query = $this->connection->select($metaData->table);
 
         if ($criteria !== null) {
-            $criteria($query);
+            $query->whereGroup(
+                static function () use ($criteria, $query): void {
+                    $criteria($query);
+                },
+            );
         }
 
         if (!$includeDeleted) {
@@ -2629,7 +2645,11 @@ class ModelsManager implements ModelsManagerInterface
         $metaData = $this->metaData->getModel($class);
         $query = $this->connection->exists($metaData->table);
 
-        $criteria($query);
+        $query->whereGroup(
+            static function () use ($criteria, $query): void {
+                $criteria($query);
+            },
+        );
 
         if (!$includeDeleted) {
             $this->applySoftDeleteFilter($query, $metaData);
@@ -2663,7 +2683,11 @@ class ModelsManager implements ModelsManagerInterface
             class: $class,
             criteria: static function (ExistsStatementInterface $statement) use ($criteria, $keyColumn, $id): void {
                 if ($criteria !== null) {
-                    $criteria($statement);
+                    $statement->whereGroup(
+                        static function () use ($criteria, $statement): void {
+                            $criteria($statement);
+                        },
+                    );
                 }
 
                 $statement->where(
@@ -2692,7 +2716,11 @@ class ModelsManager implements ModelsManagerInterface
         $metaData = $this->metaData->getModel($class);
         $query = $this->connection->count($metaData->table);
 
-        $criteria($query);
+        $query->whereGroup(
+            static function () use ($criteria, $query): void {
+                $criteria($query);
+            },
+        );
 
         if (!$includeDeleted) {
             $this->applySoftDeleteFilter($query, $metaData);
@@ -2740,9 +2768,13 @@ class ModelsManager implements ModelsManagerInterface
             countBuilder: static function (array $criteria) use ($manager, $metaData, $includeDeleted): int {
                 $statement = $manager->connection->count($metaData->table);
 
-                foreach ($criteria as $extra) {
-                    $extra($statement);
-                }
+                $statement->whereGroup(
+                    static function () use ($criteria, $statement): void {
+                        foreach ($criteria as $extra) {
+                            $extra($statement);
+                        }
+                    },
+                );
 
                 if (!$includeDeleted) {
                     $manager->applySoftDeleteFilter($statement, $metaData);
@@ -2773,9 +2805,13 @@ class ModelsManager implements ModelsManagerInterface
     ): SelectStatementInterface {
         $statement = $this->connection->select($metaData->table);
 
-        foreach ($criteria as $extra) {
-            $extra($statement);
-        }
+        $statement->whereGroup(
+            static function () use ($criteria, $statement): void {
+                foreach ($criteria as $extra) {
+                    $extra($statement);
+                }
+            },
+        );
 
         if (!$includeDeleted) {
             $this->applySoftDeleteFilter($statement, $metaData);
