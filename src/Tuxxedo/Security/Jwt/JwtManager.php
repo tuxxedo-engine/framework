@@ -495,6 +495,10 @@ class JwtManager implements JwtManagerInterface
         $tag = $this->base64UrlDecode($encodedTag);
 
         if ($keyAlgorithm === KeyManagementAlgorithm::DIR) {
+            if ($encryptedKey !== '') {
+                throw JwtException::fromNonEmptyDirectEncryptedKey();
+            }
+
             if (!$key instanceof SymmetricKey) {
                 throw JwtException::fromIncompatibleKey(
                     algorithm: $keyAlgorithm->identifier(),

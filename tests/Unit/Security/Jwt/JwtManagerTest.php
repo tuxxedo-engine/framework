@@ -980,6 +980,37 @@ class JwtManagerTest extends TestCase
         );
     }
 
+    public function testDecryptWithDirectAlgorithmThrowsForNonEmptyEncryptedKey(): void
+    {
+        $key = new SymmetricKey(
+            secret: \str_repeat("\x11", 32),
+        );
+
+        $token = $this->manager()->encrypt(
+            claims: [
+                'sub' => 'user-1',
+            ],
+            keyAlgorithm: KeyManagementAlgorithm::DIR,
+            contentAlgorithm: ContentEncryptionAlgorithm::A256GCM,
+            key: $key,
+        );
+
+        $segments = \explode('.', $token->compact);
+        $segments[1] = 'Zm9v';
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('Direct encryption requires an empty encrypted key');
+
+        $this->manager()->decrypt(
+            \join('.', $segments),
+            $key,
+            new EncryptedWith(
+                keyAlgorithm: KeyManagementAlgorithm::DIR,
+                contentAlgorithm: ContentEncryptionAlgorithm::A256GCM,
+            ),
+        );
+    }
+
     public function testEncryptWithKeyWrapAlgorithmThrowsForNonSymmetricKey(): void
     {
         $this->expectException(JwtException::class);

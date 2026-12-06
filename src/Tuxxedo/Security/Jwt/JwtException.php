@@ -439,6 +439,13 @@ class JwtException extends Exception
         );
     }
 
+    public static function fromNonEmptyDirectEncryptedKey(): self
+    {
+        return new self(
+            message: 'Direct encryption requires an empty encrypted key',
+        );
+    }
+
     public static function fromInvalidInitializationVectorLength(
         int $expectedBytes,
         int $actualBytes,
