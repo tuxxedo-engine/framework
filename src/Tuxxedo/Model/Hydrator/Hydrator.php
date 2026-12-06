@@ -2968,9 +2968,13 @@ class Hydrator implements HydratorInterface
             static function (SelectStatementInterface $statement) use ($constrain, $criteria, $orderBy, $limit, $offset): void {
                 $constrain($statement);
 
-                foreach ($criteria as $extra) {
-                    $extra($statement);
-                }
+                $statement->whereGroup(
+                    static function () use ($criteria, $statement): void {
+                        foreach ($criteria as $extra) {
+                            $extra($statement);
+                        }
+                    },
+                );
 
                 self::applyOrderBy($statement, $orderBy);
 
@@ -2985,9 +2989,13 @@ class Hydrator implements HydratorInterface
             static function (CountStatementInterface $statement) use ($constrain, $criteria): void {
                 $constrain($statement);
 
-                foreach ($criteria as $extra) {
-                    $extra($statement);
-                }
+                $statement->whereGroup(
+                    static function () use ($criteria, $statement): void {
+                        foreach ($criteria as $extra) {
+                            $extra($statement);
+                        }
+                    },
+                );
             },
         );
 
@@ -2996,9 +3004,13 @@ class Hydrator implements HydratorInterface
 
             $constrain($statement);
 
-            foreach ($criteria as $extra) {
-                $extra($statement);
-            }
+            $statement->whereGroup(
+                static function () use ($criteria, $statement): void {
+                    foreach ($criteria as $extra) {
+                        $extra($statement);
+                    }
+                },
+            );
 
             $manager->applySoftDeleteFilter($statement, $targetMetaData);
 

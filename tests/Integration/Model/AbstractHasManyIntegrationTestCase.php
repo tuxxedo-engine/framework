@@ -195,6 +195,55 @@ abstract class AbstractHasManyIntegrationTestCase extends AbstractModelIntegrati
         );
     }
 
+    public function testHasManyRelationOrCriteriaStayWithinRelation(): void
+    {
+        $this->seedPost(
+            id: 20,
+            userId: 2,
+            title: 'Bob published',
+            status: 'published',
+            viewCount: 10,
+            rating: '1.00',
+        );
+
+        $posts = $this->alicePosts()
+            ->where(
+                column: 'status',
+                value: 'draft',
+            )
+            ->orWhere(
+                column: 'status',
+                value: 'published',
+            );
+
+        $titles = [];
+
+        foreach ($posts as $post) {
+            $titles[] = $post->title;
+        }
+
+        \sort($titles);
+
+        self::assertSame(
+            [
+                'Alice first',
+                'Alice second',
+                'Alice third',
+            ],
+            $titles,
+        );
+
+        self::assertSame(
+            3,
+            $posts->totalCount,
+        );
+
+        self::assertCount(
+            3,
+            $posts->toSelect()->execute(),
+        );
+    }
+
     public function testHasManyRelationOrderByViewCountDescending(): void
     {
         $ordered = $this->alicePosts()->orderBy(
