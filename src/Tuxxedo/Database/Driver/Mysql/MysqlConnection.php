@@ -285,7 +285,7 @@ class MysqlConnection extends AbstractConnection
         return null;
     }
 
-    public function begin(): void
+    protected function beginTransaction(): void
     {
         $this->connectCheck();
 
@@ -302,7 +302,7 @@ class MysqlConnection extends AbstractConnection
         $this->inTransaction = true;
     }
 
-    public function commit(): void
+    protected function commitTransaction(): void
     {
         $this->connectCheck();
 
@@ -319,7 +319,7 @@ class MysqlConnection extends AbstractConnection
         $this->inTransaction = false;
     }
 
-    public function rollback(): void
+    protected function rollbackTransaction(): void
     {
         $this->connectCheck();
 

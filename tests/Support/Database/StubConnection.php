@@ -145,6 +145,12 @@ class StubConnection implements ConnectionInterface
         return false;
     }
 
+    public function afterCommit(
+        \Closure $callback,
+    ): void {
+        throw new \LogicException('StubConnection: afterCommit not implemented');
+    }
+
     public function transaction(
         \Closure $transaction,
     ): mixed {

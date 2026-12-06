@@ -58,9 +58,34 @@ abstract class AbstractConnection implements ConnectionInterface
     protected private(set) int $savepointCounter = 0;
 
     /**
+     * @var list<\Closure(): void>
+     */
+    private array $afterCommitCallbacks = [];
+
+    /**
+     * @var array<string, int>
+     */
+    private array $afterCommitMarks = [];
+
+    /**
      * @throws DatabaseException
      */
     abstract protected function isServerInTransaction(): bool;
+
+    /**
+     * @throws DatabaseException
+     */
+    abstract protected function beginTransaction(): void;
+
+    /**
+     * @throws DatabaseException
+     */
+    abstract protected function commitTransaction(): void;
+
+    /**
+     * @throws DatabaseException
+     */
+    abstract protected function rollbackTransaction(): void;
 
     protected function generateSavepointName(): string
     {
@@ -69,6 +94,47 @@ abstract class AbstractConnection implements ConnectionInterface
             \spl_object_id($this),
             $this->savepointCounter++,
         );
+    }
+
+    public function begin(): void
+    {
+        $this->beginTransaction();
+
+        $this->afterCommitCallbacks = [];
+        $this->afterCommitMarks = [];
+    }
+
+    public function commit(): void
+    {
+        $this->commitTransaction();
+
+        $callbacks = $this->afterCommitCallbacks;
+        $this->afterCommitCallbacks = [];
+        $this->afterCommitMarks = [];
+
+        foreach ($callbacks as $callback) {
+            $callback();
+        }
+    }
+
+    public function rollback(): void
+    {
+        $this->rollbackTransaction();
+
+        $this->afterCommitCallbacks = [];
+        $this->afterCommitMarks = [];
+    }
+
+    public function afterCommit(
+        \Closure $callback,
+    ): void {
+        if (!$this->inTransaction()) {
+            $callback();
+
+            return;
+        }
+
+        $this->afterCommitCallbacks[] = $callback;
     }
 
     #[\NoDiscard]
@@ -88,6 +154,8 @@ abstract class AbstractConnection implements ConnectionInterface
             native: true,
         );
 
+        $this->afterCommitMarks[$name] = \sizeof($this->afterCommitCallbacks);
+
         return $name;
     }
 
@@ -101,6 +169,8 @@ abstract class AbstractConnection implements ConnectionInterface
             ),
             native: true,
         );
+
+        unset($this->afterCommitMarks[$name]);
     }
 
     public function rollbackToSavepoint(
@@ -113,6 +183,14 @@ abstract class AbstractConnection implements ConnectionInterface
             ),
             native: true,
         );
+
+        if (isset($this->afterCommitMarks[$name])) {
+            $this->afterCommitCallbacks = \array_slice(
+                $this->afterCommitCallbacks,
+                0,
+                $this->afterCommitMarks[$name],
+            );
+        }
     }
 
     public function transaction(

@@ -307,7 +307,7 @@ class PgsqlConnection extends AbstractConnection
             : null;
     }
 
-    public function begin(): void
+    protected function beginTransaction(): void
     {
         $this->connectCheck();
 
@@ -322,7 +322,7 @@ class PgsqlConnection extends AbstractConnection
         $this->inTransaction = true;
     }
 
-    public function commit(): void
+    protected function commitTransaction(): void
     {
         $this->connectCheck();
 
@@ -341,7 +341,7 @@ class PgsqlConnection extends AbstractConnection
         $this->inTransaction = false;
     }
 
-    public function rollback(): void
+    protected function rollbackTransaction(): void
     {
         $this->connectCheck();
 

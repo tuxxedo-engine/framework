@@ -99,9 +99,11 @@ class UuidTest extends TestCase
         $a = new Uuid(
             value: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
         );
+
         $b = new Uuid(
             value: 'F47AC10B-58CC-4372-A567-0E02B2C3D479',
         );
+
         $c = new Uuid(
             value: '00000000-0000-4000-8000-000000000000',
         );

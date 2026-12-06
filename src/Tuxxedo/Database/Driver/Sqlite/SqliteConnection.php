@@ -194,7 +194,7 @@ class SqliteConnection extends AbstractConnection
         return null;
     }
 
-    public function begin(): void
+    protected function beginTransaction(): void
     {
         $this->connectCheck();
 
@@ -213,7 +213,7 @@ class SqliteConnection extends AbstractConnection
         }
     }
 
-    public function commit(): void
+    protected function commitTransaction(): void
     {
         $this->connectCheck();
 
@@ -232,7 +232,7 @@ class SqliteConnection extends AbstractConnection
         }
     }
 
-    public function rollback(): void
+    protected function rollbackTransaction(): void
     {
         $this->connectCheck();
 

@@ -117,6 +117,13 @@ interface ConnectionInterface
     public function inTransaction(): bool;
 
     /**
+     * @param \Closure(): void $callback
+     */
+    public function afterCommit(
+        \Closure $callback,
+    ): void;
+
+    /**
      * @template TReturn
      *
      * @param \Closure(self $connection): TReturn $transaction

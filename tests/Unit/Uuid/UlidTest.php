@@ -106,9 +106,11 @@ class UlidTest extends TestCase
         $a = new Ulid(
             value: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
         );
+
         $b = new Ulid(
             value: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
         );
+
         $c = Ulid::generate();
 
         self::assertTrue($a->equals($b));

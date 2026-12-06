@@ -129,6 +129,7 @@ class Instant implements InstantInterface
         $thisTotal = self::totalNanosecondsFromEpochOf(
             instant: $this,
         );
+
         $otherTotal = self::totalNanosecondsFromEpochOf(
             instant: $other,
         );
@@ -195,6 +196,7 @@ class Instant implements InstantInterface
         $microseconds = (int) $this->dateTime->format(
             format: 'u',
         );
+
         $nanoseconds = $microseconds * self::NANOS_PER_MICROSECOND + $this->nanosecondFraction;
 
         $value = $this->dateTime->format(

@@ -74,7 +74,7 @@ class PdoSqliteConnection extends AbstractPdoConnection
         ];
     }
 
-    public function begin(): void
+    protected function beginTransaction(): void
     {
         $this->connectCheck();
 

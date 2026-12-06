@@ -118,6 +118,7 @@ abstract class AbstractConnectionIntegrationTestCase extends TestCase
         $this->connection->connect(
             reconnect: true,
         );
+
         $driverAfter = $this->connection->getDriverInstance();
 
         self::assertNotSame(
@@ -268,6 +269,174 @@ abstract class AbstractConnectionIntegrationTestCase extends TestCase
         $this->expectException(DatabaseException::class);
 
         $this->connection->rollback();
+    }
+
+    public function testAfterCommitRunsCallbacksInOrderOnCommit(): void
+    {
+        $calls = [];
+
+        $this->connection->begin();
+
+        $this->connection->afterCommit(
+            callback: function () use (&$calls): void {
+                $calls[] = 'first';
+            },
+        );
+
+        $this->connection->afterCommit(
+            callback: function () use (&$calls): void {
+                $calls[] = 'second';
+            },
+        );
+
+        self::assertSame(
+            [],
+            $calls,
+        );
+
+        $this->connection->commit();
+
+        self::assertSame(
+            [
+                'first',
+                'second',
+            ],
+            $calls,
+        );
+    }
+
+    public function testAfterCommitDiscardsCallbacksOnRollback(): void
+    {
+        $calls = [];
+
+        $this->connection->begin();
+
+        $this->connection->afterCommit(
+            callback: function () use (&$calls): void {
+                $calls[] = 'discarded';
+            },
+        );
+
+        $this->connection->rollback();
+        $this->connection->begin();
+        $this->connection->commit();
+
+        self::assertSame(
+            [],
+            $calls,
+        );
+    }
+
+    public function testAfterCommitRunsImmediatelyOutsideTransaction(): void
+    {
+        $calls = [];
+
+        $this->connection->afterCommit(
+            callback: function () use (&$calls): void {
+                $calls[] = 'immediate';
+            },
+        );
+
+        self::assertSame(
+            [
+                'immediate',
+            ],
+            $calls,
+        );
+    }
+
+    public function testAfterCommitDiscardsCallbacksFromRolledBackSavepoint(): void
+    {
+        $calls = [];
+
+        $this->connection->begin();
+
+        $this->connection->afterCommit(
+            callback: function () use (&$calls): void {
+                $calls[] = 'outer';
+            },
+        );
+
+        $savepoint = $this->connection->savepoint();
+
+        $this->connection->afterCommit(
+            callback: function () use (&$calls): void {
+                $calls[] = 'inner';
+            },
+        );
+
+        $this->connection->rollbackToSavepoint($savepoint);
+        $this->connection->releaseSavepoint($savepoint);
+        $this->connection->commit();
+
+        self::assertSame(
+            [
+                'outer',
+            ],
+            $calls,
+        );
+    }
+
+    public function testAfterCommitKeepsCallbacksFromReleasedSavepointUntilOuterCommit(): void
+    {
+        $calls = [];
+
+        $this->connection->begin();
+
+        $this->connection->nestedTransaction(
+            transaction: function ($connection) use (&$calls): void {
+                $connection->afterCommit(
+                    callback: function () use (&$calls): void {
+                        $calls[] = 'inner';
+                    },
+                );
+            },
+        );
+
+        self::assertSame(
+            [],
+            $calls,
+        );
+
+        $this->connection->commit();
+
+        self::assertSame(
+            [
+                'inner',
+            ],
+            $calls,
+        );
+    }
+
+    public function testAfterCommitRunsNothingWhenTransactionClosureThrows(): void
+    {
+        $calls = [];
+
+        try {
+            $this->connection->transaction(
+                transaction: function ($connection) use (&$calls): void {
+                    $connection->afterCommit(
+                        callback: function () use (&$calls): void {
+                            $calls[] = 'discarded';
+                        },
+                    );
+
+                    throw new \RuntimeException(
+                        message: 'aborts',
+                    );
+                },
+            );
+        } catch (\RuntimeException $exception) {
+            self::assertSame(
+                'aborts',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertSame(
+            [],
+            $calls,
+        );
     }
 
     public function testLastInsertIdIsNullBeforeAnyInsert(): void

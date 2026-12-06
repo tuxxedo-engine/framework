@@ -213,6 +213,7 @@ class Duration implements DurationInterface
                 pad_string: '0',
                 pad_type: \STR_PAD_RIGHT,
             );
+
             $nanoseconds = (int) $padded;
         }
 
@@ -263,6 +264,7 @@ class Duration implements DurationInterface
             a: $this->nanoseconds,
             b: $factorAbs,
         );
+
         $totalNanos = $this->nanoseconds * $factorAbs;
         $carry = \intdiv($totalNanos, self::NANOS_PER_SECOND);
         $newNanos = $totalNanos % self::NANOS_PER_SECOND;

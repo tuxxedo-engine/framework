@@ -30,6 +30,7 @@ class InstantTest extends TestCase
         $fixed = Instant::parse(
             input: '2026-01-01T00:00:00Z',
         );
+
         $clock = new FixedClock(
             instant: $fixed,
         );
@@ -346,6 +347,7 @@ class InstantTest extends TestCase
             'America/New_York',
             $shifted->toDateTime()->getTimezone()->getName(),
         );
+
         self::assertSame($instant->toUnixTimestamp(), $shifted->toUnixTimestamp());
     }
 
