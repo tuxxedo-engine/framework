@@ -618,6 +618,8 @@ class ModelsManager implements ModelsManagerInterface
 
             $result = $this->insert($target, $metaData);
         } else {
+            $this->assertKeyUnchanged($model, $metaData);
+
             $dirty = $this->getDirtyColumnsExcludingKeys($model, $metaData);
 
             if ($dirty === []) {
@@ -634,6 +636,32 @@ class ModelsManager implements ModelsManagerInterface
         }
 
         return $result;
+    }
+
+    private function assertKeyUnchanged(
+        object $model,
+        ModelMetaDataInterface $metaData,
+    ): void {
+        if (!$this->dirtyTracker->hasSnapshot($model)) {
+            return;
+        }
+
+        $properties = [];
+
+        if ($metaData->key instanceof ModelPrimaryKeyInterface) {
+            $properties[] = $metaData->key->property;
+        } elseif ($metaData->key instanceof ModelCompositeKeyInterface) {
+            $properties = $metaData->key->properties;
+        }
+
+        foreach ($properties as $property) {
+            if ($this->dirtyTracker->isDirtyProperty($model, $metaData, $property)) {
+                throw ModelException::fromKeyChanged(
+                    modelClass: $metaData->model,
+                    property: $property,
+                );
+            }
+        }
     }
 
     /**
@@ -2871,6 +2899,8 @@ class ModelsManager implements ModelsManagerInterface
             // @codeCoverageIgnoreEnd
         }
 
+        $this->assertKeyUnchanged($model, $metaData);
+
         $this->dispatchBeforeDelete($model, $metaData);
 
         $this->cascadeDeleteRelations($model, $metaData, force: false);
@@ -2894,6 +2924,8 @@ class ModelsManager implements ModelsManagerInterface
             );
             // @codeCoverageIgnoreEnd
         }
+
+        $this->assertKeyUnchanged($model, $metaData);
 
         $this->dispatchBeforeDelete($model, $metaData);
 

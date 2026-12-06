@@ -281,6 +281,219 @@ abstract class AbstractModelsManagerIntegrationTestCase extends AbstractModelInt
             ->count();
     }
 
+    public function testSaveThrowsWhenPrimaryKeyOfLoadedModelChanged(): void
+    {
+        $this->seedCountry(
+            id: 1,
+        );
+
+        $this->seedUser(
+            id: 1,
+            name: 'Alice',
+        );
+
+        $this->seedUser(
+            id: 2,
+            name: 'Bob',
+        );
+
+        $user = $this->modelsManager->fetchById(
+            class: User::class,
+            id: 1,
+        );
+
+        $user->id = 2;
+        $user->name = 'Mallory';
+
+        try {
+            (void) $this->modelsManager->save($user);
+
+            self::fail('Expected ModelException was not thrown');
+        } catch (ModelException $exception) {
+            self::assertStringContainsString(
+                '"id"',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertSame(
+            0,
+            $this->countRowsWhere(
+                table: 'users',
+                column: 'name',
+                value: 'Mallory',
+            ),
+        );
+    }
+
+    public function testSaveThrowsWhenOnlyPrimaryKeyOfLoadedModelChanged(): void
+    {
+        $this->seedCountry(
+            id: 1,
+        );
+
+        $this->seedUser(
+            id: 1,
+        );
+
+        $user = $this->modelsManager->fetchById(
+            class: User::class,
+            id: 1,
+        );
+
+        $user->id = 2;
+
+        $this->expectException(ModelException::class);
+
+        (void) $this->modelsManager->save($user);
+    }
+
+    public function testDeleteThrowsWhenPrimaryKeyOfLoadedModelChanged(): void
+    {
+        $this->seedCountry(
+            id: 1,
+        );
+
+        $this->seedUser(
+            id: 1,
+            name: 'Alice',
+        );
+
+        $this->seedUser(
+            id: 2,
+            name: 'Bob',
+        );
+
+        $user = $this->modelsManager->fetchById(
+            class: User::class,
+            id: 1,
+        );
+
+        $user->id = 2;
+
+        try {
+            (void) $this->modelsManager->delete($user);
+
+            self::fail('Expected ModelException was not thrown');
+        } catch (ModelException $exception) {
+            self::assertStringContainsString(
+                '"id"',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertSame(
+            1,
+            $this->countRowsWhere(
+                table: 'users',
+                column: 'id',
+                value: 1,
+            ),
+        );
+
+        self::assertSame(
+            1,
+            $this->countRowsWhere(
+                table: 'users',
+                column: 'id',
+                value: 2,
+            ),
+        );
+    }
+
+    public function testForceDeleteThrowsWhenPrimaryKeyOfLoadedModelChanged(): void
+    {
+        $this->seedCountry(
+            id: 1,
+        );
+
+        $this->seedUser(
+            id: 1,
+        );
+
+        $user = $this->modelsManager->fetchById(
+            class: User::class,
+            id: 1,
+        );
+
+        $user->id = 2;
+
+        $this->expectException(ModelException::class);
+
+        (void) $this->modelsManager->forceDelete($user);
+    }
+
+    public function testSaveThrowsWhenCompositeKeyOfLoadedModelChanged(): void
+    {
+        $this->seedSetting(
+            scope: 'ui',
+            name: 'lang',
+            value: 'en',
+        );
+
+        $this->seedSetting(
+            scope: 'ui',
+            name: 'theme',
+            value: 'dark',
+        );
+
+        $setting = $this->modelsManager->fetchByCompositeKey(
+            class: Setting::class,
+            keys: [
+                'scope' => 'ui',
+                'name' => 'lang',
+            ],
+        );
+
+        $setting->name = 'theme';
+        $setting->value = 'light';
+
+        try {
+            (void) $this->modelsManager->save($setting);
+
+            self::fail('Expected ModelException was not thrown');
+        } catch (ModelException $exception) {
+            self::assertStringContainsString(
+                '"name"',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertSame(
+            0,
+            $this->countRowsWhere(
+                table: 'settings',
+                column: 'value',
+                value: 'light',
+            ),
+        );
+    }
+
+    public function testDeleteOfHandBuiltModelWithKeyStillDeletes(): void
+    {
+        $this->seedCountry(
+            id: 1,
+        );
+
+        $this->seedUser(
+            id: 1,
+        );
+
+        $user = new User();
+        $user->id = 1;
+
+        (void) $this->modelsManager->delete($user);
+
+        self::assertSame(
+            0,
+            $this->countRowsWhere(
+                table: 'users',
+                column: 'id',
+                value: 1,
+            ),
+        );
+    }
+
     public function testReadonlyModelInsertUsesCloneWithChangesForAutoIncrementKey(): void
     {
         $record = new ReadonlyRecord(

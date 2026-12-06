@@ -394,6 +394,22 @@ class ModelException extends Exception
     /**
      * @param class-string $modelClass
      */
+    public static function fromKeyChanged(
+        string $modelClass,
+        string $property,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Key property "%s" on model "%s" was changed after the model was loaded',
+                $property,
+                $modelClass,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
+     */
     public static function fromPropertyIsNotAColumn(
         string $modelClass,
         string $property,
