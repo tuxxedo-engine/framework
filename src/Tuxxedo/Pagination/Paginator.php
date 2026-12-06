@@ -23,7 +23,16 @@ class Paginator implements PaginatorInterface
     /**
      * @var int<1, max>
      */
-    public int $page;
+    private int $requestedPage;
+
+    /**
+     * @var int<1, max>
+     */
+    public int $page {
+        get {
+            return \min($this->requestedPage, \max(1, $this->totalPages));
+        }
+    }
 
     /**
      * @var int<1, max>
@@ -53,7 +62,7 @@ class Paginator implements PaginatorInterface
 
     public int $nextPage {
         get {
-            return \min($this->page + 1, $this->totalPages);
+            return \min($this->page + 1, \max(1, $this->totalPages));
         }
     }
 
@@ -77,7 +86,7 @@ class Paginator implements PaginatorInterface
         int $page,
         int $perPage = 20,
     ) {
-        $this->page = \max(1, $page);
+        $this->requestedPage = \max(1, $page);
         $this->perPage = \max(1, $perPage);
     }
 

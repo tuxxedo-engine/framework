@@ -532,6 +532,61 @@ class PaginatorTest extends TestCase
         );
     }
 
+    public function testPagePastEndClampsToLastPage(): void
+    {
+        $paginator = new Paginator(
+            paged: new ArrayPaged(
+                items: $this->makeItems(count: 10),
+            ),
+            page: 50,
+            perPage: 3,
+        );
+
+        $items = \iterator_to_array($paginator, preserve_keys: false);
+
+        self::assertSame(4, $paginator->page);
+        self::assertFalse($paginator->hasNextPage);
+        self::assertSame(4, $paginator->nextPage);
+        self::assertTrue($paginator->hasPreviousPage);
+        self::assertSame(3, $paginator->previousPage);
+        self::assertCount(1, $items);
+        self::assertSame(10, $items[0]->id);
+    }
+
+    public function testEmptySourceStaysOnFirstPage(): void
+    {
+        $paginator = new Paginator(
+            paged: new ArrayPaged(
+                items: [],
+            ),
+            page: 5,
+            perPage: 10,
+        );
+
+        self::assertSame(1, $paginator->page);
+        self::assertFalse($paginator->hasNextPage);
+        self::assertSame(1, $paginator->nextPage);
+        self::assertFalse($paginator->hasPreviousPage);
+        self::assertSame(1, $paginator->previousPage);
+    }
+
+    public function testHugePageSlicesLastPageWithoutOverflow(): void
+    {
+        $paginator = new Paginator(
+            paged: new ArrayPaged(
+                items: $this->makeItems(count: 10),
+            ),
+            page: \PHP_INT_MAX,
+            perPage: 3,
+        );
+
+        $items = \iterator_to_array($paginator, preserve_keys: false);
+
+        self::assertSame(4, $paginator->page);
+        self::assertCount(1, $items);
+        self::assertSame(10, $items[0]->id);
+    }
+
     /**
      * @return list<TestItem>
      */
