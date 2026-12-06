@@ -183,7 +183,11 @@ class Collection implements CollectionInterface
 
     public function shift(): static
     {
-        \array_shift($this->collection);
+        $key = \array_key_first($this->collection);
+
+        if ($key !== null) {
+            unset($this->collection[$key]);
+        }
 
         return $this;
     }

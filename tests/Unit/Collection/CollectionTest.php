@@ -212,6 +212,39 @@ class CollectionTest extends TestCase
         self::assertSame($ints->first(), 1);
     }
 
+    public function testShiftKeepsRemainingKeys(): void
+    {
+        $collection = new Collection(
+            collection: [
+                3 => 'a',
+                7 => 'b',
+                9 => 'c',
+            ],
+        );
+
+        $collection->shift();
+
+        self::assertSame(
+            [
+                7 => 'b',
+                9 => 'c',
+            ],
+            $collection->toArray(),
+        );
+    }
+
+    public function testShiftOnEmptyCollectionDoesNothing(): void
+    {
+        $collection = new Collection();
+
+        $collection->shift();
+
+        self::assertSame(
+            0,
+            $collection->count(),
+        );
+    }
+
     public function testPrepend(): void
     {
         $ints = $this->intRange(1, 5);
