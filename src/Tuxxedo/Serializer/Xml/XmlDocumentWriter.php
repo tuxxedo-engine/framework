@@ -105,7 +105,7 @@ class XmlDocumentWriter
             }
 
             if ($property->xmlAttribute) {
-                $attributes .= ' ' . self::name($property->key) . '="' . self::escape(self::scalar($value, $metaData, $property)) . '"';
+                $attributes .= ' ' . self::name($property->key) . '="' . self::escapeAttribute(self::scalar($value, $metaData, $property)) . '"';
 
                 continue;
             }
@@ -319,11 +319,34 @@ class XmlDocumentWriter
     private static function escape(
         string $value,
     ): string {
-        if (\preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $value) === 1) {
+        if (\preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]|\xEF\xBF[\xBE\xBF]/', $value) === 1) {
             throw SerializerException::fromXmlCharacter();
         }
 
-        return \htmlspecialchars($value, \ENT_XML1 | \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
+        return \str_replace(
+            "\r",
+            '&#13;',
+            \htmlspecialchars($value, \ENT_XML1 | \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8'),
+        );
+    }
+
+    /**
+     * @throws SerializerException
+     */
+    private static function escapeAttribute(
+        string $value,
+    ): string {
+        return \str_replace(
+            [
+                "\t",
+                "\n",
+            ],
+            [
+                '&#9;',
+                '&#10;',
+            ],
+            self::escape($value),
+        );
     }
 
     /**

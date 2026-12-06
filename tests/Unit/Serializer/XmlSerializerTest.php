@@ -21,6 +21,7 @@ use Fixture\Serializer\Validated;
 use Fixture\Serializer\XmlLine;
 use Fixture\Serializer\XmlMoney;
 use Fixture\Serializer\XmlOrder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Container\Container;
 use Tuxxedo\Serializer\SerializerException;
@@ -280,6 +281,56 @@ class XmlSerializerTest extends TestCase
     {
         try {
             $this->serializer()->encode(new XmlLine("A\x01", 1));
+
+            self::fail('Expected SerializerException was not thrown');
+        } catch (SerializerException $exception) {
+            self::assertStringContainsString('not allowed in XML', $exception->getMessage());
+        }
+    }
+
+    public function testWhitespaceInAttributesAndCarriageReturnsInTextRoundTrip(): void
+    {
+        $money = new XmlMoney("1\r\n2", "E\tU\nR");
+        $serializer = $this->serializer();
+
+        $xml = $serializer->encode($money);
+
+        self::assertStringContainsString(
+            'currency="E&#9;U&#10;R"',
+            $xml,
+        );
+
+        self::assertStringContainsString(
+            "1&#13;\n2",
+            $xml,
+        );
+
+        self::assertEquals(
+            $money,
+            $serializer->decode($xml, XmlMoney::class),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{string}>
+     */
+    public static function nonCharacterDataProvider(): \Generator
+    {
+        yield 'U+FFFE' => [
+            "A\u{FFFE}",
+        ];
+
+        yield 'U+FFFF' => [
+            "A\u{FFFF}",
+        ];
+    }
+
+    #[DataProvider('nonCharacterDataProvider')]
+    public function testNonCharactersFailToEncode(
+        string $sku,
+    ): void {
+        try {
+            $this->serializer()->encode(new XmlLine($sku, 1));
 
             self::fail('Expected SerializerException was not thrown');
         } catch (SerializerException $exception) {
