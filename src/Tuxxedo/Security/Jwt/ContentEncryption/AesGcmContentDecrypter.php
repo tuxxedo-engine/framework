@@ -18,6 +18,8 @@ use Tuxxedo\Security\Jwt\JwtException;
 
 class AesGcmContentDecrypter implements ContentDecrypterInterface
 {
+    private const int TAG_LENGTH_BYTES = 16;
+
     private readonly string $cipher;
     private readonly int $keyLengthBytes;
 
@@ -54,6 +56,15 @@ class AesGcmContentDecrypter implements ContentDecrypterInterface
                 algorithm: $this->cipher,
                 expectedBytes: \strval($this->keyLengthBytes),
                 actualBytes: $actual,
+            );
+        }
+
+        $tagLength = \strlen($authenticationTag);
+
+        if ($tagLength !== self::TAG_LENGTH_BYTES) {
+            throw JwtException::fromInvalidAuthenticationTagLength(
+                expectedBytes: self::TAG_LENGTH_BYTES,
+                actualBytes: $tagLength,
             );
         }
 

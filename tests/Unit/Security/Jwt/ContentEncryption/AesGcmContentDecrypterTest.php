@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Security\Jwt\ContentEncryption;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Security\Jwt\ContentEncryption\AesGcmContentDecrypter;
 use Tuxxedo\Security\Jwt\ContentEncryption\AesGcmContentEncrypter;
@@ -81,6 +82,58 @@ class AesGcmContentDecrypterTest extends TestCase
             ciphertext: $result->ciphertext,
             initializationVector: $result->initializationVector,
             authenticationTag: $result->authenticationTag ^ \str_repeat("\x01", 16),
+            contentEncryptionKey: $cek,
+            additionalAuthenticatedData: '',
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{int}>
+     */
+    public static function invalidTagLengthDataProvider(): \Generator
+    {
+        yield 'empty' => [
+            0,
+        ];
+
+        yield 'one byte' => [
+            1,
+        ];
+
+        yield 'twelve bytes' => [
+            12,
+        ];
+
+        yield 'seventeen bytes' => [
+            17,
+        ];
+    }
+
+    #[DataProvider('invalidTagLengthDataProvider')]
+    public function testDecryptThrowsForTagThatIsNotSixteenBytes(
+        int $length,
+    ): void {
+        $cek = \random_bytes(16);
+
+        $result = (new AesGcmContentEncrypter(
+            algorithm: ContentEncryptionAlgorithm::A128GCM,
+        ))->encrypt(
+            plaintext: 'payload',
+            contentEncryptionKey: $cek,
+            additionalAuthenticatedData: '',
+        );
+
+        $tag = \substr(\str_pad($result->authenticationTag, $length, "\x00"), 0, $length);
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('Authentication tag must be 16 bytes, got ' . $length);
+
+        (new AesGcmContentDecrypter(
+            algorithm: ContentEncryptionAlgorithm::A128GCM,
+        ))->decrypt(
+            ciphertext: $result->ciphertext,
+            initializationVector: $result->initializationVector,
+            authenticationTag: $tag,
             contentEncryptionKey: $cek,
             additionalAuthenticatedData: '',
         );
