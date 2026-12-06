@@ -155,6 +155,29 @@ class PhpSessionAdapterTest extends TestCase
         self::assertSame([], $_SESSION);
     }
 
+    public function testStartRejectsIdentifierChosenByClient(): void
+    {
+        \session_id('attackerchosen1234');
+
+        $adapter = new PhpSessionAdapter();
+
+        $adapter->start();
+
+        self::assertNotSame('attackerchosen1234', $adapter->getIdentifier());
+    }
+
+    public function testStartAfterStopUsesNewIdentifier(): void
+    {
+        $adapter = new PhpSessionAdapter();
+
+        $originalIdentifier = $adapter->getIdentifier();
+
+        $adapter->stop();
+        $adapter->start();
+
+        self::assertNotSame($originalIdentifier, $adapter->getIdentifier());
+    }
+
     public function testDataAccessStartsSessionLazily(): void
     {
         $adapter = new PhpSessionAdapter();

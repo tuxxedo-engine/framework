@@ -84,7 +84,11 @@ class PhpSessionAdapter implements SessionAdapterInterface
                 ],
             ) or throw SessionException::fromCannotStart();
 
-            \session_start() or throw SessionException::fromCannotStart();
+            \session_start(
+                options: [
+                    'use_strict_mode' => true,
+                ],
+            ) or throw SessionException::fromCannotStart();
 
             $this->started = true;
         }
@@ -95,7 +99,26 @@ class PhpSessionAdapter implements SessionAdapterInterface
     public function stop(): static
     {
         if ($this->started) {
+            $name = \session_name();
+
+            if ($name === false) {
+                throw SessionException::fromCannotStop(); // @codeCoverageIgnore
+            }
+
             \session_destroy() or throw SessionException::fromCannotStop();
+
+            \setcookie(
+                $name,
+                '',
+                [
+                    'expires' => 1,
+                    'path' => $this->path,
+                    'domain' => $this->domain,
+                    'secure' => $this->secure,
+                    'httponly' => $this->httpOnly,
+                    'samesite' => $this->sameSite->value,
+                ],
+            ) or throw SessionException::fromCannotStop();
 
             $this->started = false;
         }
