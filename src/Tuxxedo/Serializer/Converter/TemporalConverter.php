@@ -28,6 +28,7 @@ use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\Temporal\LocalTimeInterface;
 use Tuxxedo\Temporal\Period;
 use Tuxxedo\Temporal\PeriodInterface;
+use Tuxxedo\Temporal\Rfc9557Interface;
 use Tuxxedo\Temporal\TemporalException;
 use Tuxxedo\Temporal\TimeZone;
 use Tuxxedo\Temporal\TimeZoneInterface;
@@ -36,6 +37,7 @@ class TemporalConverter implements ValueConverterInterface
 {
     public function __construct(
         public readonly ?string $format = null,
+        public readonly bool $lossless = false,
     ) {
     }
 
@@ -136,6 +138,10 @@ class TemporalConverter implements ValueConverterInterface
             return $value->format($this->format);
         }
 
+        if ($this->lossless && $value instanceof Rfc9557Interface) {
+            return $value->toRfc9557();
+        }
+
         if ($value instanceof Iso8601Interface) {
             return $value->toIso8601();
         }
@@ -154,9 +160,9 @@ class TemporalConverter implements ValueConverterInterface
     private static function parsePeriod(
         string $value,
     ): PeriodInterface {
-        $parts = \explode('/', $value);
+        $parts = \preg_split('#/(?![^\[\]]*\])#', $value);
 
-        if (\sizeof($parts) !== 2) {
+        if ($parts === false || \sizeof($parts) !== 2) {
             throw SerializerException::fromInvalidPeriod();
         }
 

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Temporal;
 
-interface PeriodInterface extends Iso8601Interface
+interface PeriodInterface extends Iso8601Interface, Rfc9557Interface
 {
     public InstantInterface $start {
         get;

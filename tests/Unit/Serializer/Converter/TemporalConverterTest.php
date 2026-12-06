@@ -293,6 +293,69 @@ class TemporalConverterTest extends TestCase
         }
     }
 
+    public function testDecodePeriodWithZoneSuffixes(): void
+    {
+        $period = new TemporalConverter()->decode(
+            '2026-12-06T15:00:00+01:00[Europe/Copenhagen]/2026-12-06T16:00:00+01:00[Europe/Copenhagen]',
+            self::context(PeriodInterface::class),
+        );
+
+        self::assertInstanceOf(
+            PeriodInterface::class,
+            $period,
+        );
+
+        self::assertSame(
+            'Europe/Copenhagen',
+            $period->end->toDateTime()->getTimezone()->getName(),
+        );
+    }
+
+    public function testEncodeLosslessUsesRfc9557(): void
+    {
+        $converter = new TemporalConverter(
+            lossless: true,
+        );
+
+        self::assertSame(
+            '2026-12-06T15:00:00.123456789+01:00[Europe/Copenhagen]',
+            $converter->encode(
+                Instant::parse('2026-12-06T15:00:00.123456789+01:00[Europe/Copenhagen]'),
+                self::context(InstantInterface::class),
+            ),
+        );
+
+        self::assertSame(
+            '2026-12-06T15:00:00.5+01:00/2026-12-06T16:00:00+01:00',
+            $converter->encode(
+                Period::of(
+                    start: Instant::parse('2026-12-06T15:00:00.5+01:00'),
+                    end: Instant::parse('2026-12-06T16:00:00+01:00'),
+                ),
+                self::context(PeriodInterface::class),
+            ),
+        );
+
+        self::assertSame(
+            'PT1H30M',
+            $converter->encode(
+                Duration::fromMinutes(90),
+                self::context(DurationInterface::class),
+            ),
+        );
+    }
+
+    public function testEncodeDefaultKeepsIso8601(): void
+    {
+        self::assertSame(
+            '2026-12-06T15:00:00+01:00',
+            new TemporalConverter()->encode(
+                Instant::parse('2026-12-06T15:00:00.123456789+01:00[Europe/Copenhagen]'),
+                self::context(InstantInterface::class),
+            ),
+        );
+    }
+
     public function testSupports(): void
     {
         self::assertTrue(

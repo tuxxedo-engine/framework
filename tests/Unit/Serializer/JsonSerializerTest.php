@@ -26,6 +26,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Container\Container;
 use Tuxxedo\Serializer\ArraySerializer;
+use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\JsonSerializer;
 use Tuxxedo\Serializer\SerializerException;
 use Tuxxedo\Serializer\SerializerInputException;
@@ -318,6 +319,37 @@ class JsonSerializerTest extends TestCase
         self::assertSame('"text"', $serializer->encodeValue('text'));
         self::assertSame('null', $serializer->encodeValue(null));
         self::assertSame('[]', $serializer->encodeValue([]));
+    }
+
+    public function testLosslessTemporalRoundTrip(): void
+    {
+        $json = '{"length":"PT1H30M","zone":"Europe\/Copenhagen",' .
+            '"window":"2026-12-06T15:00:00.123456789+01:00[Europe\/Copenhagen]' .
+            '\/2026-12-06T16:00:00.5+01:00[Europe\/Copenhagen]"}';
+
+        $serializer = new JsonSerializer(
+            validator: new Validator(new Container()),
+            temporalConverter: new TemporalConverter(
+                lossless: true,
+            ),
+        );
+
+        $timetable = $serializer->decode($json, Timetable::class);
+
+        self::assertSame(
+            789,
+            $timetable->window->start->nanosecondFraction,
+        );
+
+        self::assertSame(
+            'Europe/Copenhagen',
+            $timetable->window->start->toDateTime()->getTimezone()->getName(),
+        );
+
+        self::assertSame(
+            $json,
+            $serializer->encode($timetable),
+        );
     }
 
     public function testEncodeValueEncodesEnumsAndTemporalValues(): void

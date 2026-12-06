@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Temporal;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Temporal\DayOfWeek;
 use Tuxxedo\Temporal\Duration;
@@ -356,5 +357,174 @@ class InstantTest extends TestCase
         $shifted = $instant->withTimeZone(timeZone: TimeZone::utc());
 
         self::assertSame($instant->nanosecondFraction, $shifted->nanosecondFraction);
+    }
+
+    public function testParseKeepsNanosecondFraction(): void
+    {
+        $instant = Instant::parse(
+            input: '2026-12-06T15:00:00.123456789+01:00',
+        );
+
+        self::assertSame(
+            '123456',
+            $instant->toDateTime()->format(format: 'u'),
+        );
+
+        self::assertSame(
+            789,
+            $instant->nanosecondFraction,
+        );
+    }
+
+    public function testToIso8601OmitsFraction(): void
+    {
+        $instant = Instant::parse(
+            input: '2026-12-06T15:00:00.123456789+01:00',
+        );
+
+        self::assertSame(
+            '2026-12-06T15:00:00+01:00',
+            $instant->toIso8601(),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function toRfc9557DataProvider(): iterable
+    {
+        yield 'whole seconds' => [
+            '2026-12-06T15:00:00+01:00',
+            '2026-12-06T15:00:00+01:00',
+        ];
+
+        yield 'tenths' => [
+            '2026-12-06T15:00:00.5+01:00',
+            '2026-12-06T15:00:00.5+01:00',
+        ];
+
+        yield 'trailing zeros trimmed' => [
+            '2026-12-06T15:00:00.120+01:00',
+            '2026-12-06T15:00:00.12+01:00',
+        ];
+
+        yield 'microseconds' => [
+            '2026-12-06T15:00:00.000001+01:00',
+            '2026-12-06T15:00:00.000001+01:00',
+        ];
+
+        yield 'nanoseconds' => [
+            '2026-12-06T15:00:00.123456789+01:00',
+            '2026-12-06T15:00:00.123456789+01:00',
+        ];
+
+        yield 'named zone' => [
+            '2026-12-06T15:00:00+01:00[Europe/Copenhagen]',
+            '2026-12-06T15:00:00+01:00[Europe/Copenhagen]',
+        ];
+
+        yield 'named zone with nanoseconds' => [
+            '2026-07-16T12:00:00.000000007+02:00[Europe/Copenhagen]',
+            '2026-07-16T12:00:00.000000007+02:00[Europe/Copenhagen]',
+        ];
+    }
+
+    #[DataProvider('toRfc9557DataProvider')]
+    public function testToRfc9557(
+        string $input,
+        string $expected,
+    ): void {
+        $instant = Instant::parse(
+            input: $input,
+        );
+
+        self::assertSame(
+            $expected,
+            $instant->toRfc9557(),
+        );
+    }
+
+    public function testParseZoneSuffixKeepsMomentAndNamesZone(): void
+    {
+        $instant = Instant::parse(
+            input: '2026-07-16T12:00:00+02:00[Europe/Copenhagen]',
+        );
+
+        self::assertSame(
+            'Europe/Copenhagen',
+            $instant->toDateTime()->getTimezone()->getName(),
+        );
+
+        self::assertTrue(
+            $instant->equals(
+                Instant::parse(
+                    input: '2026-07-16T10:00:00Z',
+                ),
+            ),
+        );
+    }
+
+    public function testParseZoneSuffixLetsOffsetDecideMoment(): void
+    {
+        $instant = Instant::parse(
+            input: '2026-07-16T12:00:00+00:00[Europe/Copenhagen]',
+        );
+
+        self::assertTrue(
+            $instant->equals(
+                Instant::parse(
+                    input: '2026-07-16T12:00:00Z',
+                ),
+            ),
+        );
+
+        self::assertSame(
+            '2026-07-16T14:00:00+02:00',
+            $instant->toIso8601(),
+        );
+    }
+
+    public function testParseZoneSuffixWithoutOffsetUsesZone(): void
+    {
+        $instant = Instant::parse(
+            input: '2026-07-16T12:00:00[Europe/Copenhagen]',
+        );
+
+        self::assertTrue(
+            $instant->equals(
+                Instant::parse(
+                    input: '2026-07-16T10:00:00Z',
+                ),
+            ),
+        );
+    }
+
+    public function testParseRejectsUnknownZoneSuffix(): void
+    {
+        $this->expectException(TemporalException::class);
+
+        Instant::parse(
+            input: '2026-07-16T12:00:00+02:00[Mars/Olympus_Mons]',
+        );
+    }
+
+    public function testToRfc9557RoundTripsThroughParse(): void
+    {
+        $instant = Instant::now()
+            ->withTimeZone(timeZone: TimeZone::parse(input: 'Europe/Copenhagen'))
+            ->plus(duration: Duration::fromNanoseconds(nanoseconds: 7));
+
+        $parsed = Instant::parse(
+            input: $instant->toRfc9557(),
+        );
+
+        self::assertTrue(
+            $parsed->equals($instant),
+        );
+
+        self::assertSame(
+            'Europe/Copenhagen',
+            $parsed->toDateTime()->getTimezone()->getName(),
+        );
     }
 }

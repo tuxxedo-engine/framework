@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Serializer;
 
+use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\MetaData\MetaDataReaderInterface;
 use Tuxxedo\Validator\ValidatorInterface;
 
@@ -32,12 +33,14 @@ class JsonSerializer extends AbstractSerializer implements JsonSerializerInterfa
         public readonly int $flags = 0,
         public readonly int $depth = 512,
         ?MetaDataReaderInterface $metaData = null,
+        ?TemporalConverter $temporalConverter = null,
     ) {
         parent::__construct(
             validator: $validator,
             skipUnknownKeys: $skipUnknownKeys,
             skipValidation: $skipValidation,
             metaData: $metaData,
+            temporalConverter: $temporalConverter,
         );
     }
 

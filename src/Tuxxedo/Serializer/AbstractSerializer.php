@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Serializer;
 
+use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\MetaData\MetaDataReader;
 use Tuxxedo\Serializer\MetaData\MetaDataReaderInterface;
 use Tuxxedo\Validator\CommonViolationCode;
@@ -36,6 +37,7 @@ abstract class AbstractSerializer
         bool $skipUnknownKeys = true,
         private readonly bool $skipValidation = false,
         ?MetaDataReaderInterface $metaData = null,
+        ?TemporalConverter $temporalConverter = null,
     ) {
         if (!$skipValidation && $validator === null) {
             throw SerializerException::fromValidatorRequired(static::class);
@@ -45,6 +47,7 @@ abstract class AbstractSerializer
         $this->mapper = new ObjectMapper(
             metaData: $this->metaData,
             skipUnknownKeys: $skipUnknownKeys,
+            temporalConverter: $temporalConverter ?? new TemporalConverter(),
         );
     }
 

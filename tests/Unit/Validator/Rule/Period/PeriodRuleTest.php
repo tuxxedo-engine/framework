@@ -115,6 +115,11 @@ class PeriodRuleTest extends TestCase
             {
                 return '';
             }
+
+            public function toRfc9557(): string
+            {
+                return '';
+            }
         };
     }
 }

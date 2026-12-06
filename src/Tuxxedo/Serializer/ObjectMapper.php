@@ -51,14 +51,13 @@ class ObjectMapper
     ];
 
     private readonly EnumConverter $enumConverter;
-    private readonly TemporalConverter $temporalConverter;
 
     public function __construct(
         private readonly MetaDataReaderInterface $metaData,
         private readonly bool $skipUnknownKeys,
+        private readonly TemporalConverter $temporalConverter,
     ) {
         $this->enumConverter = new EnumConverter();
-        $this->temporalConverter = new TemporalConverter();
     }
 
     /**

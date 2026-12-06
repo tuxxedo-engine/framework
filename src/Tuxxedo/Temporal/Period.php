@@ -92,4 +92,9 @@ class Period implements PeriodInterface
     {
         return $this->start->toIso8601() . '/' . $this->end->toIso8601();
     }
+
+    public function toRfc9557(): string
+    {
+        return $this->start->toRfc9557() . '/' . $this->end->toRfc9557();
+    }
 }

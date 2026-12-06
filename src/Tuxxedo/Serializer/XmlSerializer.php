@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Serializer;
 
+use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\MetaData\MetaDataReaderInterface;
 use Tuxxedo\Serializer\Xml\XmlDocumentReader;
 use Tuxxedo\Serializer\Xml\XmlDocumentWriter;
@@ -35,12 +36,14 @@ class XmlSerializer extends AbstractSerializer implements XmlSerializerInterface
         bool $skipValidation = false,
         public readonly ?string $indent = null,
         ?MetaDataReaderInterface $metaData = null,
+        ?TemporalConverter $temporalConverter = null,
     ) {
         parent::__construct(
             validator: $validator,
             skipUnknownKeys: $skipUnknownKeys,
             skipValidation: $skipValidation,
             metaData: $metaData,
+            temporalConverter: $temporalConverter,
         );
 
         $this->reader = new XmlDocumentReader($this->metaData);

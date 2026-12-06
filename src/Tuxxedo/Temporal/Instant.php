@@ -34,10 +34,27 @@ class Instant implements InstantInterface
         string $input,
         ?TimeZoneInterface $default = null,
     ): self {
+        $value = $input;
+        $timeZone = null;
+        $nanosecondFraction = 0;
+
+        if (\preg_match('/^(.+)\[([^\[\]]+)\]$/D', $value, $matches) === 1) {
+            $value = $matches[1];
+            $timeZone = TimeZone::parse(
+                input: $matches[2],
+            );
+        }
+
+        if (\preg_match('/^(.*\d{2}:\d{2}:\d{2})\.(\d{1,9})(?!\d)(.*)$/D', $value, $matches) === 1) {
+            $fraction = \str_pad($matches[2], 9, '0');
+            $value = $matches[1] . '.' . \substr($fraction, 0, 6) . $matches[3];
+            $nanosecondFraction = (int) \substr($fraction, 6);
+        }
+
         try {
             $dateTime = new \DateTimeImmutable(
-                datetime: $input,
-                timezone: $default?->dateTimeZone,
+                datetime: $value,
+                timezone: $timeZone->dateTimeZone ?? $default?->dateTimeZone,
             );
         } catch (\Exception $exception) {
             throw TemporalException::fromMalformedInstantParse(
@@ -45,9 +62,15 @@ class Instant implements InstantInterface
             );
         }
 
+        if ($timeZone !== null) {
+            $dateTime = $dateTime->setTimezone(
+                timezone: $timeZone->dateTimeZone,
+            );
+        }
+
         return new self(
             dateTime: $dateTime,
-            nanosecondFraction: 0,
+            nanosecondFraction: $nanosecondFraction,
         );
     }
 
@@ -165,6 +188,34 @@ class Instant implements InstantInterface
         return $this->dateTime->format(
             format: \DateTimeInterface::ATOM,
         );
+    }
+
+    public function toRfc9557(): string
+    {
+        $microseconds = (int) $this->dateTime->format(
+            format: 'u',
+        );
+        $nanoseconds = $microseconds * self::NANOS_PER_MICROSECOND + $this->nanosecondFraction;
+
+        $value = $this->dateTime->format(
+            format: 'Y-m-d\TH:i:s',
+        );
+
+        if ($nanoseconds !== 0) {
+            $value .= '.' . \rtrim(\sprintf('%09d', $nanoseconds), '0');
+        }
+
+        $value .= $this->dateTime->format(
+            format: 'P',
+        );
+
+        $timeZone = $this->dateTime->getTimezone();
+
+        if ($timeZone->getLocation() !== false) {
+            $value .= '[' . $timeZone->getName() . ']';
+        }
+
+        return $value;
     }
 
     public function toRfc3339(): string

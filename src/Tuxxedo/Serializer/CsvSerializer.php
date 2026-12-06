@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Serializer;
 
+use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\MetaData\ClassMetaData;
 use Tuxxedo\Serializer\MetaData\MetaDataReaderInterface;
 use Tuxxedo\Validator\ValidatorInterface;
@@ -32,6 +33,7 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
         public readonly string $enclosure = '"',
         public readonly bool $bom = false,
         ?MetaDataReaderInterface $metaData = null,
+        ?TemporalConverter $temporalConverter = null,
     ) {
         if (\strlen($separator) !== 1) {
             throw SerializerException::fromCsvCharacter(
@@ -52,6 +54,7 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
             skipUnknownKeys: $skipUnknownKeys,
             skipValidation: $skipValidation,
             metaData: $metaData,
+            temporalConverter: $temporalConverter,
         );
     }
 
