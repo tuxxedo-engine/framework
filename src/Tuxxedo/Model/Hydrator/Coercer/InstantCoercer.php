@@ -17,6 +17,7 @@ use Tuxxedo\Model\Attribute\Column\DateTimeFormat;
 use Tuxxedo\Model\ModelException;
 use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\InstantInterface;
+use Tuxxedo\Temporal\TimeZone;
 use Tuxxedo\Temporal\TimeZoneInterface;
 
 class InstantCoercer implements CoercerInterface
@@ -43,7 +44,7 @@ class InstantCoercer implements CoercerInterface
             );
         }
 
-        $dateTime = \DateTimeImmutable::createFromFormat($this->formatString, $value);
+        $dateTime = \DateTimeImmutable::createFromFormat($this->formatString, $value, TimeZone::utc()->dateTimeZone);
 
         if ($dateTime === false) {
             throw ModelException::fromCoercionFailure(
@@ -81,6 +82,6 @@ class InstantCoercer implements CoercerInterface
             );
         }
 
-        return $value->dateTime->format($this->formatString);
+        return $value->withTimeZone(timeZone: TimeZone::utc())->format($this->formatString);
     }
 }

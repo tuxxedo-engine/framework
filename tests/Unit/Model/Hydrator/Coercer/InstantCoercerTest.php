@@ -117,16 +117,55 @@ class InstantCoercerTest extends TestCase
         self::assertInstanceOf(ModelException::class, $caught);
     }
 
-    public function testCustomStringFormatPreservesTimezoneOffset(): void
+    public function testOffsetFormatIsWrittenInUtc(): void
     {
         $coercer = new InstantCoercer(format: 'Y-m-d\TH:i:sP');
-        $original = '2026-07-16T10:30:45+02:00';
 
         $rehydrated = $coercer->dehydrate(
-            value: $coercer->hydrate(value: $original),
+            value: $coercer->hydrate(value: '2026-07-16T10:30:45+02:00'),
         );
 
-        self::assertSame($original, $rehydrated);
+        self::assertSame('2026-07-16T08:30:45+00:00', $rehydrated);
+    }
+
+    public function testDefaultFormatStoresInUtc(): void
+    {
+        $coercer = new InstantCoercer();
+        $instant = Instant::parse(input: '2026-07-16T13:00:00+02:00[Europe/Copenhagen]');
+
+        self::assertSame('2026-07-16 11:00:00', $coercer->dehydrate(value: $instant));
+    }
+
+    public function testDefaultFormatReadsAsUtcRegardlessOfDefaultTimeZone(): void
+    {
+        $coercer = new InstantCoercer();
+        $original = Instant::parse(input: '2026-07-16T13:00:00+02:00[Europe/Copenhagen]');
+        $defaultTimeZone = \date_default_timezone_get();
+
+        \date_default_timezone_set('America/New_York');
+
+        try {
+            $rehydrated = $coercer->hydrate(
+                value: $coercer->dehydrate(value: $original),
+            );
+        } finally {
+            \date_default_timezone_set($defaultTimeZone);
+        }
+
+        self::assertTrue($rehydrated->equals($original));
+        self::assertSame('UTC', $rehydrated->toDateTime()->getTimezone()->getName());
+    }
+
+    public function testForceTimeZoneAppliesAfterReadingUtc(): void
+    {
+        $coercer = new InstantCoercer(
+            forceTimeZone: TimeZone::parse(input: 'Europe/Copenhagen'),
+        );
+
+        $instant = $coercer->hydrate(value: '2026-07-16 11:00:00');
+
+        self::assertSame('2026-07-16 13:00:00', $instant->format('Y-m-d H:i:s'));
+        self::assertSame('Europe/Copenhagen', $instant->toDateTime()->getTimezone()->getName());
     }
 
     public function testForceTimeZoneConvertsHydratedInstant(): void
