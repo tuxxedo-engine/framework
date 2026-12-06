@@ -263,6 +263,21 @@ class EscaperTest extends TestCase
             "\n",
             '\\A ',
         ];
+
+        yield [
+            'café',
+            'caf\\E9 ',
+        ];
+
+        yield [
+            '€',
+            '\\20AC ',
+        ];
+
+        yield [
+            '😀',
+            '\\1F600 ',
+        ];
     }
 
     #[DataProvider('cssDataProvider')]

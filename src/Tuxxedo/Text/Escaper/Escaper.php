@@ -64,21 +64,19 @@ class Escaper implements EscaperInterface
     public function css(
         string $input,
     ): string {
-        $length = \strlen($input);
         $result = '';
 
-        for ($i = 0; $i < $length; $i++) {
-            $char = $input[$i];
-            $ord = \ord($char);
+        foreach (\mb_str_split($input, 1, 'UTF-8') as $char) {
+            $codePoint = \mb_ord($char, 'UTF-8');
 
-            $isDigit = $ord >= 48 && $ord <= 57;
-            $isUpper = $ord >= 65 && $ord <= 90;
-            $isLower = $ord >= 97 && $ord <= 122;
+            $isDigit = $codePoint >= 48 && $codePoint <= 57;
+            $isUpper = $codePoint >= 65 && $codePoint <= 90;
+            $isLower = $codePoint >= 97 && $codePoint <= 122;
 
             if ($isDigit || $isUpper || $isLower) {
                 $result .= $char;
             } else {
-                $result .= '\\' . \strtoupper(\dechex($ord)) . ' ';
+                $result .= '\\' . \strtoupper(\dechex($codePoint)) . ' ';
             }
         }
 
