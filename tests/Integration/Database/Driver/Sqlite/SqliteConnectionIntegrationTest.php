@@ -52,6 +52,104 @@ class SqliteConnectionIntegrationTest extends AbstractConnectionIntegrationTestC
         $connection->close();
     }
 
+    private function fileConnection(
+        string $file,
+        int $timeout,
+    ): ConnectionInterface {
+        $container = new Container();
+
+        $container->singleton(
+            class: $container,
+        );
+
+        return SqliteConnection::create(
+            container: $container,
+            config: new SqliteConnectionConfig(
+                name: 'file',
+                database: $file,
+                timeout: $timeout,
+            ),
+        );
+    }
+
+    public function testBeginTakesWriteLockImmediately(): void
+    {
+        $file = \tempnam(\sys_get_temp_dir(), 'tuxxedo-sqlite-');
+
+        self::assertIsString($file);
+
+        $first = $this->fileConnection(
+            file: $file,
+            timeout: 0,
+        );
+
+        $second = $this->fileConnection(
+            file: $file,
+            timeout: 0,
+        );
+
+        try {
+            $first->begin();
+
+            $this->expectException(DatabaseException::class);
+
+            $second->begin();
+        } finally {
+            $first->close();
+            $second->close();
+
+            \unlink($file);
+        }
+    }
+
+    public function testBusyTimeoutWaitsBeforeFailing(): void
+    {
+        $file = \tempnam(\sys_get_temp_dir(), 'tuxxedo-sqlite-');
+
+        self::assertIsString($file);
+
+        $first = $this->fileConnection(
+            file: $file,
+            timeout: 1,
+        );
+
+        $second = $this->fileConnection(
+            file: $file,
+            timeout: 1,
+        );
+
+        $caught = null;
+
+        try {
+            $first->begin();
+
+            $start = \hrtime(true);
+
+            try {
+                $second->begin();
+            } catch (DatabaseException $exception) {
+                $caught = $exception;
+            }
+
+            $elapsed = (\hrtime(true) - $start) / 1e9;
+        } finally {
+            $first->close();
+            $second->close();
+
+            \unlink($file);
+        }
+
+        self::assertInstanceOf(
+            DatabaseException::class,
+            $caught,
+        );
+
+        self::assertGreaterThanOrEqual(
+            0.9,
+            $elapsed,
+        );
+    }
+
     public function testSwitchDatabaseThrowsUnsupportedFeature(): void
     {
         $this->expectException(DatabaseException::class);

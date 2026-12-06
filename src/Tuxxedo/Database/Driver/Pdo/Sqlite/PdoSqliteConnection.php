@@ -74,6 +74,21 @@ class PdoSqliteConnection extends AbstractPdoConnection
         ];
     }
 
+    public function begin(): void
+    {
+        $this->connectCheck();
+
+        if ($this->pdo->inTransaction()) {
+            throw DatabaseException::fromAlreadyInTransaction();
+        }
+
+        try {
+            $this->pdo->exec('BEGIN IMMEDIATE');
+        } catch (\PDOException $exception) {
+            self::throwFromPdoException($exception);
+        }
+    }
+
     public function switchDatabase(
         string $database,
     ): void {

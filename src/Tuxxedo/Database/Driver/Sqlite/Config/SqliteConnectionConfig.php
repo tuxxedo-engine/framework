@@ -27,6 +27,7 @@ class SqliteConnectionConfig implements SqliteConnectionConfigInterface
         #[\SensitiveParameter] public readonly string $encryptionKey = '',
         public readonly ?int $flags = null,
         public readonly bool $lazy = true,
+        public readonly ?int $timeout = null,
     ) {
     }
 }

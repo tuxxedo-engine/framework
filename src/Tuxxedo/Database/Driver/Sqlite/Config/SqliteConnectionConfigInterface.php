@@ -35,4 +35,8 @@ interface SqliteConnectionConfigInterface extends ConnectionConfigInterface
     public bool $lazy {
         get;
     }
+
+    public ?int $timeout {
+        get;
+    }
 }

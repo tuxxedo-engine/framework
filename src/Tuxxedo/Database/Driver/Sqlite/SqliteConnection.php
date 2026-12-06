@@ -58,6 +58,7 @@ class SqliteConnection extends AbstractConnection
 
                 $this->sqlite->enableExceptions(true);
                 $this->sqlite->enableExtendedResultCodes(true);
+                $this->sqlite->busyTimeout(($config->timeout ?? 60) * 1000);
             } catch (\Exception $exception) { // @codeCoverageIgnore
                 // @codeCoverageIgnoreStart
                 throw DatabaseException::fromCannotConnect(

@@ -126,6 +126,56 @@ class PdoSqliteConnectionIntegrationTest extends AbstractConnectionIntegrationTe
         $connection->connect();
     }
 
+    private function fileConnection(
+        string $file,
+        int $timeout,
+    ): ConnectionInterface {
+        $container = new Container();
+
+        $container->singleton(
+            class: $container,
+        );
+
+        return PdoSqliteConnection::create(
+            container: $container,
+            config: new PdoSqliteConnectionConfig(
+                name: 'file',
+                database: $file,
+                timeout: $timeout,
+            ),
+        );
+    }
+
+    public function testBeginTakesWriteLockImmediately(): void
+    {
+        $file = \tempnam(\sys_get_temp_dir(), 'tuxxedo-sqlite-');
+
+        self::assertIsString($file);
+
+        $first = $this->fileConnection(
+            file: $file,
+            timeout: 0,
+        );
+
+        $second = $this->fileConnection(
+            file: $file,
+            timeout: 0,
+        );
+
+        try {
+            $first->begin();
+
+            $this->expectException(DatabaseException::class);
+
+            $second->begin();
+        } finally {
+            $first->close();
+            $second->close();
+
+            \unlink($file);
+        }
+    }
+
     public function testSwitchDatabaseThrowsUnsupportedFeature(): void
     {
         $this->expectException(DatabaseException::class);
