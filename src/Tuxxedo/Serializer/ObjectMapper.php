@@ -14,10 +14,12 @@ declare(strict_types=1);
 namespace Tuxxedo\Serializer;
 
 use Tuxxedo\Serializer\Converter\EnumConverter;
+use Tuxxedo\Serializer\Converter\IdentifierConverter;
 use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\MetaData\ClassMetaData;
 use Tuxxedo\Serializer\MetaData\MetaDataReaderInterface;
 use Tuxxedo\Serializer\MetaData\PropertyMetaData;
+use Tuxxedo\Uuid\IdentifierInterface;
 use Tuxxedo\Validator\CommonViolationCode;
 use Tuxxedo\Validator\Violation;
 use Tuxxedo\Validator\ViolationInterface;
@@ -51,6 +53,7 @@ class ObjectMapper
     ];
 
     private readonly EnumConverter $enumConverter;
+    private readonly IdentifierConverter $identifierConverter;
 
     public function __construct(
         private readonly MetaDataReaderInterface $metaData,
@@ -58,6 +61,7 @@ class ObjectMapper
         private readonly TemporalConverter $temporalConverter,
     ) {
         $this->enumConverter = new EnumConverter();
+        $this->identifierConverter = new IdentifierConverter();
     }
 
     /**
@@ -332,6 +336,15 @@ class ObjectMapper
             );
         }
 
+        if (IdentifierConverter::supports($type)) {
+            return $this->callConverter(
+                converter: $this->identifierConverter,
+                value: $value,
+                context: $context,
+                violations: $violations,
+            );
+        }
+
         if ($value instanceof $type) {
             return $value;
         }
@@ -528,6 +541,10 @@ class ObjectMapper
 
         if (\is_object($value) && TemporalConverter::supports($value::class)) {
             return $this->temporalConverter->encodeValue($value);
+        }
+
+        if ($value instanceof IdentifierInterface) {
+            return $value->value;
         }
 
         if (\is_object($value)) {

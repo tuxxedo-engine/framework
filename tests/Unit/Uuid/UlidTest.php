@@ -114,4 +114,22 @@ class UlidTest extends TestCase
         self::assertTrue($a->equals($b));
         self::assertFalse($a->equals($c));
     }
+
+    public function testFromStringBuildsNormalizedUlid(): void
+    {
+        $ulid = Ulid::fromString(
+            value: '01arz3ndektsv4rrffq69g5fav',
+        );
+
+        self::assertSame('01ARZ3NDEKTSV4RRFFQ69G5FAV', $ulid->value);
+    }
+
+    public function testFromStringRejectsMalformedValue(): void
+    {
+        $this->expectException(UuidException::class);
+
+        Ulid::fromString(
+            value: 'not-a-ulid',
+        );
+    }
 }

@@ -203,6 +203,17 @@ class SerializerException extends Exception
         );
     }
 
+    public static function fromInvalidIdentifier(
+        string $type,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid value, expected a valid "%s" identifier',
+                $type,
+            ),
+        );
+    }
+
     public static function fromInvalidPeriod(): self
     {
         return new self(

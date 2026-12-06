@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Uuid;
 
-class Uuid
+class Uuid implements IdentifierInterface
 {
     private const string PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
 
@@ -34,6 +34,17 @@ class Uuid
         }
 
         $this->value = $normalized;
+    }
+
+    /**
+     * @throws UuidException
+     */
+    public static function fromString(
+        string $value,
+    ): self {
+        return new self(
+            value: $value,
+        );
     }
 
     /**

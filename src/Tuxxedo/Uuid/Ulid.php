@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Uuid;
 
-class Ulid
+class Ulid implements IdentifierInterface
 {
     private const string ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
@@ -36,6 +36,17 @@ class Ulid
         }
 
         $this->value = $normalized;
+    }
+
+    /**
+     * @throws UuidException
+     */
+    public static function fromString(
+        string $value,
+    ): self {
+        return new self(
+            value: $value,
+        );
     }
 
     public static function generate(): self

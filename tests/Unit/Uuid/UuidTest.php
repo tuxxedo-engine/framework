@@ -109,4 +109,22 @@ class UuidTest extends TestCase
         self::assertTrue($a->equals($b));
         self::assertFalse($a->equals($c));
     }
+
+    public function testFromStringBuildsNormalizedUuid(): void
+    {
+        $uuid = Uuid::fromString(
+            value: 'F47AC10B-58CC-4372-A567-0E02B2C3D479',
+        );
+
+        self::assertSame('f47ac10b-58cc-4372-a567-0e02b2c3d479', $uuid->value);
+    }
+
+    public function testFromStringRejectsMalformedValue(): void
+    {
+        $this->expectException(UuidException::class);
+
+        Uuid::fromString(
+            value: 'not-a-uuid',
+        );
+    }
 }

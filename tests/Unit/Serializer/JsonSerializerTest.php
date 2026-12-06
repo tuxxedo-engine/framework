@@ -21,6 +21,7 @@ use Fixture\Serializer\Node;
 use Fixture\Serializer\Plain;
 use Fixture\Serializer\Priority;
 use Fixture\Serializer\Status;
+use Fixture\Serializer\Ticket;
 use Fixture\Serializer\Timetable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -319,6 +320,29 @@ class JsonSerializerTest extends TestCase
         self::assertSame('"text"', $serializer->encodeValue('text'));
         self::assertSame('null', $serializer->encodeValue(null));
         self::assertSame('[]', $serializer->encodeValue([]));
+    }
+
+    public function testIdentifiersRoundTripAsStrings(): void
+    {
+        $json = '{"id":"f47ac10b-58cc-4372-a567-0e02b2c3d479","reference":"01ARZ3NDEKTSV4RRFFQ69G5FAV"}';
+
+        $serializer = $this->serializer();
+        $ticket = $serializer->decode($json, Ticket::class);
+
+        self::assertSame(
+            'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+            $ticket->id->value,
+        );
+
+        self::assertSame(
+            '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+            $ticket->reference->value,
+        );
+
+        self::assertSame(
+            $json,
+            $serializer->encode($ticket),
+        );
     }
 
     public function testLosslessTemporalRoundTrip(): void
