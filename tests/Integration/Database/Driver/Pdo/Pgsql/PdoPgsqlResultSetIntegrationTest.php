@@ -91,4 +91,15 @@ class PdoPgsqlResultSetIntegrationTest extends AbstractResultSetIntegrationTestC
             $result,
         );
     }
+
+    public function testNumericIsReturnedAsExactString(): void
+    {
+        $row = $this->connection->query(
+            sql: "SELECT CAST('12345678901234567.89' AS NUMERIC(20,2)) AS big, CAST('4.50' AS NUMERIC(10,2)) AS scaled",
+            native: true,
+        )->fetchAssoc();
+
+        self::assertSame('12345678901234567.89', $row['big']);
+        self::assertSame('4.50', $row['scaled']);
+    }
 }

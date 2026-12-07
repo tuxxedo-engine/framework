@@ -177,7 +177,7 @@ class PgsqlResultSet extends AbstractResultSet
 
         return match ($type) {
             'int2', 'int4', 'int8' => (int) $value,
-            'float4', 'float8', 'numeric' => (float) $value,
+            'float4', 'float8' => (float) $value,
             'bool' => $value === 't',
             'bytea' => \pg_unescape_bytea($value),
             default => $value,
