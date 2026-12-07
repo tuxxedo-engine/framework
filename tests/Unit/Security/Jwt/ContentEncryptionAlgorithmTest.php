@@ -62,17 +62,9 @@ class ContentEncryptionAlgorithmTest extends TestCase
                 ContentEncryptionAlgorithm::A128GCM,
                 'A128GCM',
             ],
-            'lowercase A128GCM' => [
-                ContentEncryptionAlgorithm::A128GCM,
-                'a128gcm',
-            ],
             'hyphenated exact case' => [
                 ContentEncryptionAlgorithm::A128CBC_HS256,
                 'A128CBC-HS256',
-            ],
-            'hyphenated lowercase' => [
-                ContentEncryptionAlgorithm::A256CBC_HS512,
-                'a256cbc-hs512',
             ],
         ];
     }
@@ -102,6 +94,14 @@ class ContentEncryptionAlgorithmTest extends TestCase
             'underscore form for hyphenated variant' => [
                 ContentEncryptionAlgorithm::A128CBC_HS256,
                 'A128CBC_HS256',
+            ],
+            'lowercase A128GCM' => [
+                ContentEncryptionAlgorithm::A128GCM,
+                'a128gcm',
+            ],
+            'hyphenated lowercase' => [
+                ContentEncryptionAlgorithm::A256CBC_HS512,
+                'a256cbc-hs512',
             ],
         ];
     }

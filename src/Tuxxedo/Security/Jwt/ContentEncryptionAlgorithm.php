@@ -35,7 +35,7 @@ enum ContentEncryptionAlgorithm
     public function is(
         string $identifier,
     ): bool {
-        return \strcasecmp($this->identifier(), $identifier) === 0;
+        return $identifier === $this->identifier();
     }
 
     /**

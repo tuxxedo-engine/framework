@@ -741,7 +741,7 @@ class JwtManagerTest extends TestCase
         );
     }
 
-    public function testDecodeAcceptsLegacyUppercaseEddsaHeader(): void
+    public function testDecodeRejectsLegacyUppercaseEddsaHeader(): void
     {
         $legacyHeaderJson = '{"typ":"JWT","alg":"EDDSA"}';
         $legacyClaimsJson = '{"sub":"user-1"}';
@@ -779,7 +779,10 @@ class JwtManagerTest extends TestCase
 
         $legacyCompact = $signingInput . '.' . $encodedSignature;
 
-        $decoded = $this->manager()->decode(
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWT algorithm mismatch: expected "EdDSA", got "EDDSA"');
+
+        $this->manager()->decode(
             $legacyCompact,
             new SignedWith(
                 algorithm: Algorithm::EDDSA,
@@ -787,11 +790,6 @@ class JwtManagerTest extends TestCase
                     bytes: JwtKeyFixtures::eddsaPublicBytes(),
                 ),
             ),
-        );
-
-        self::assertSame(
-            'EDDSA',
-            $decoded->header->algorithm,
         );
     }
 

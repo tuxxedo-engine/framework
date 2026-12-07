@@ -27,9 +27,9 @@ class AlgorithmTest extends TestCase
         );
     }
 
-    public function testIsMatchesLowercaseInput(): void
+    public function testIsDoesNotMatchLowercaseInput(): void
     {
-        self::assertTrue(
+        self::assertFalse(
             Algorithm::HS256->is(
                 identifier: 'hs256',
             ),
@@ -107,9 +107,9 @@ class AlgorithmTest extends TestCase
         );
     }
 
-    public function testIsMatchesUppercaseEdDsaForCompatibility(): void
+    public function testIsDoesNotMatchUppercaseEdDsa(): void
     {
-        self::assertTrue(
+        self::assertFalse(
             Algorithm::EDDSA->is(
                 identifier: 'EDDSA',
             ),

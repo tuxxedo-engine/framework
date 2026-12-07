@@ -54,18 +54,6 @@ class KeyManagementAlgorithmTest extends TestCase
                 KeyManagementAlgorithm::A128KW,
                 'A128KW',
             ],
-            'lowercase A128KW' => [
-                KeyManagementAlgorithm::A128KW,
-                'a128kw',
-            ],
-            'mixed case DIR' => [
-                KeyManagementAlgorithm::DIR,
-                'Dir',
-            ],
-            'uppercase DIR' => [
-                KeyManagementAlgorithm::DIR,
-                'DIR',
-            ],
             'lowercase dir' => [
                 KeyManagementAlgorithm::DIR,
                 'dir',
@@ -98,6 +86,18 @@ class KeyManagementAlgorithmTest extends TestCase
             'DIR vs KW cross' => [
                 KeyManagementAlgorithm::DIR,
                 'A128KW',
+            ],
+            'lowercase A128KW' => [
+                KeyManagementAlgorithm::A128KW,
+                'a128kw',
+            ],
+            'mixed case dir' => [
+                KeyManagementAlgorithm::DIR,
+                'Dir',
+            ],
+            'uppercase dir' => [
+                KeyManagementAlgorithm::DIR,
+                'DIR',
             ],
         ];
     }
