@@ -525,6 +525,32 @@ abstract class AbstractSelectBuilderIntegrationTestCase extends AbstractWhereCla
         );
     }
 
+    public function testSelectQualifiedStarTakesOneTablesColumns(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+        $this->createPostsSchema();
+        $this->seedPosts();
+
+        $row = $this->connection->select(
+            table: 'posts',
+            alias: 'p',
+        )
+            ->select('p.*')
+            ->innerJoin(
+                table: 'users',
+                first: 'u.id',
+                second: 'p.user_id',
+                alias: 'u',
+            )
+            ->where('p.user_id', 1)
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertSame('Post by Alice', $row['title']);
+        self::assertArrayNotHasKey('name', $row);
+    }
+
     public function testSelfJoinOnColumnStartsWith(): void
     {
         $this->createUsersSchema();

@@ -1263,9 +1263,11 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
             'raw' => $expression,
             'aggregate' => $this->renderAggregate($dialect, $column['function'] ?? AggregateFunction::COUNT, $column['expression'], $column['distinct']) . $this->renderOver($dialect, $column['window']),
             'window' => $this->renderWindowFunction($dialect, $column['windowFunction'] ?? WindowFunction::ROW_NUMBER, $column['expression'], $column['argument'], $column['default']) . $this->renderOver($dialect, $column['window']),
-            'column' => $expression === '*'
-                ? '*'
-                : $dialect->qualifiedIdentifier($expression),
+            'column' => match (true) {
+                $expression === '*' => '*',
+                \str_ends_with($expression, '.*') => $dialect->qualifiedIdentifier(\substr($expression, 0, -2)) . '.*',
+                default => $dialect->qualifiedIdentifier($expression),
+            },
         };
 
         return $column['alias'] === null
