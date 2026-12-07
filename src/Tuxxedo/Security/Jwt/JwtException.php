@@ -439,6 +439,28 @@ class JwtException extends Exception
         );
     }
 
+    public static function fromInflateLimitExceeded(
+        int $maxBytes,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'JWE payload could not be inflated within %d bytes',
+                $maxBytes,
+            ),
+        );
+    }
+
+    public static function fromInvalidInflateLimit(
+        int $value,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'JWE inflate limit must be at least 1 byte, got %d',
+                $value,
+            ),
+        );
+    }
+
     public static function fromNonEmptyDirectEncryptedKey(): self
     {
         return new self(

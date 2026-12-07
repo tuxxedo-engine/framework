@@ -28,6 +28,19 @@ use Tuxxedo\Security\Jwt\Signer\SignerFactory;
 
 class JwtManager implements JwtManagerInterface
 {
+    /**
+     * @throws JwtException
+     */
+    public function __construct(
+        public readonly int $maxInflatedBytes = 1_048_576,
+    ) {
+        if ($this->maxInflatedBytes < 1) {
+            throw JwtException::fromInvalidInflateLimit(
+                value: $this->maxInflatedBytes,
+            );
+        }
+    }
+
     public function encode(
         array $claims,
         Algorithm $algorithm,
@@ -554,14 +567,12 @@ class JwtManager implements JwtManagerInterface
                 // @codeCoverageIgnoreEnd
             }
 
-            $inflated = \gzinflate($plaintext);
+            $inflated = @\gzinflate($plaintext, $this->maxInflatedBytes);
 
             if ($inflated === false) {
-                // @codeCoverageIgnoreStart
-                throw JwtException::fromCompressionFailure(
-                    context: 'gzinflate',
+                throw JwtException::fromInflateLimitExceeded(
+                    maxBytes: $this->maxInflatedBytes,
                 );
-                // @codeCoverageIgnoreEnd
             }
 
             $plaintext = $inflated;

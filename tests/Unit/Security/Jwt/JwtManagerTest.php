@@ -1011,6 +1011,49 @@ class JwtManagerTest extends TestCase
         );
     }
 
+    public function testDecryptThrowsWhenInflatedPayloadExceedsLimit(): void
+    {
+        $key = new SymmetricKey(
+            secret: \str_repeat("\x11", 32),
+        );
+
+        $token = $this->manager()->encrypt(
+            claims: [
+                'sub' => \str_repeat('a', 4096),
+            ],
+            keyAlgorithm: KeyManagementAlgorithm::DIR,
+            contentAlgorithm: ContentEncryptionAlgorithm::A256GCM,
+            key: $key,
+            extraHeader: [
+                'zip' => 'DEF',
+            ],
+        );
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWE payload could not be inflated within 1024 bytes');
+
+        (new JwtManager(
+            maxInflatedBytes: 1024,
+        ))->decrypt(
+            $token->compact,
+            $key,
+            new EncryptedWith(
+                keyAlgorithm: KeyManagementAlgorithm::DIR,
+                contentAlgorithm: ContentEncryptionAlgorithm::A256GCM,
+            ),
+        );
+    }
+
+    public function testConstructorThrowsForInflateLimitBelowOne(): void
+    {
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWE inflate limit must be at least 1 byte, got 0');
+
+        (void) new JwtManager(
+            maxInflatedBytes: 0,
+        );
+    }
+
     public function testEncryptWithKeyWrapAlgorithmThrowsForNonSymmetricKey(): void
     {
         $this->expectException(JwtException::class);
