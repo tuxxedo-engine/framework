@@ -28,9 +28,6 @@ class StorageException extends Exception
         );
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public static function fromKeyEscapesRoot(
         string $key,
     ): self {

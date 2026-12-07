@@ -71,36 +71,50 @@ class LocalStorage implements StorageInterface
             key: $key,
         );
 
-        $target = $this->resolvedRoot . '/' . $key;
+        $parent = \dirname($this->resolvedRoot . '/' . $key);
+        $existing = $parent;
 
-        if ($this->config->autoCreateDirectories) {
-            $parent = \dirname($target);
-
-            if (!\is_dir($parent) && !@\mkdir($parent, 0755, true) && !\is_dir($parent)) {
-                // @codeCoverageIgnoreStart
-                throw StorageException::fromWriteFailure(
-                    key: $key,
-                );
-                // @codeCoverageIgnoreEnd
-            }
+        while (!\file_exists($existing)) {
+            $existing = \dirname($existing);
         }
 
-        if ($file instanceof LocalFile) {
-            if (!@\copy($file->path, $target)) {
-                // @codeCoverageIgnoreStart
-                throw StorageException::fromWriteFailure(
-                    key: $key,
-                );
-                // @codeCoverageIgnoreEnd
-            }
+        $this->assertInsideRoot(
+            path: $existing,
+            key: $key,
+        );
 
-            return;
-        }
-
-        if (@\file_put_contents($target, $file->contents()) === false) {
+        if (
+            !\is_dir($parent) &&
+            (
+                !$this->config->autoCreateDirectories ||
+                (!@\mkdir($parent, 0755, true) && !\is_dir($parent))
+            )
+        ) {
             throw StorageException::fromWriteFailure(
                 key: $key,
             );
+        }
+
+        $directory = $this->assertInsideRoot(
+            path: $parent,
+            key: $key,
+        );
+
+        $target = $directory . \DIRECTORY_SEPARATOR . \basename($key);
+        $temporary = $directory . \DIRECTORY_SEPARATOR . '.' . \basename($key) . '.' . \bin2hex(\random_bytes(8)) . '.tmp';
+
+        $written = $file instanceof LocalFile
+            ? @\copy($file->path, $temporary)
+            : @\file_put_contents($temporary, $file->contents()) !== false;
+
+        if (!$written || !@\rename($temporary, $target)) {
+            // @codeCoverageIgnoreStart
+            @\unlink($temporary);
+
+            throw StorageException::fromWriteFailure(
+                key: $key,
+            );
+            // @codeCoverageIgnoreEnd
         }
     }
 
@@ -239,6 +253,30 @@ class LocalStorage implements StorageInterface
         }
 
         return $target;
+    }
+
+    /**
+     * @throws StorageException
+     */
+    private function assertInsideRoot(
+        string $path,
+        string $key,
+    ): string {
+        $resolved = \realpath($path);
+
+        if (
+            $resolved === false ||
+            (
+                $resolved !== $this->resolvedRoot &&
+                !\str_starts_with($resolved, $this->resolvedRoot . \DIRECTORY_SEPARATOR)
+            )
+        ) {
+            throw StorageException::fromKeyEscapesRoot(
+                key: $key,
+            );
+        }
+
+        return $resolved;
     }
 
     /**

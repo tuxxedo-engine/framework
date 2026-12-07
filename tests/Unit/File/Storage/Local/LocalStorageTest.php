@@ -95,6 +95,38 @@ class LocalStorageTest extends TestCase
         );
     }
 
+    /**
+     * @return array{StorageInterface, string}
+     *
+     * @throws StorageException
+     */
+    private function makeStorageWithEscapingSymlink(): array
+    {
+        $root = \sys_get_temp_dir() . '/tuxxedo-storage-' . \bin2hex(\random_bytes(6));
+        $outside = \sys_get_temp_dir() . '/tuxxedo-outside-' . \bin2hex(\random_bytes(6));
+
+        if (!\mkdir($root, 0755, true) || !\mkdir($outside, 0755, true)) {
+            self::fail('Failed to create temporary directories');
+        }
+
+        $this->temporaryRoots[] = $root;
+        $this->temporaryRoots[] = $outside;
+
+        if (!@\symlink($outside, $root . '/shared')) {
+            self::markTestSkipped('Creating symlinks is not permitted here');
+        }
+
+        return [
+            new LocalStorage(
+                config: new LocalStorageConfig(
+                    root: $root,
+                    allowCaseInsensitiveFilesystem: true,
+                ),
+            ),
+            $outside,
+        ];
+    }
+
     public function testConstructorRejectsMissingRoot(): void
     {
         $this->expectException(StorageException::class);
@@ -506,6 +538,80 @@ class LocalStorageTest extends TestCase
                 'file.txt',
             ],
             $keys,
+        );
+    }
+
+    public function testWriteRefusesSymlinkedDirectoryOutsideRoot(): void
+    {
+        [$storage, $outside] = $this->makeStorageWithEscapingSymlink();
+
+        try {
+            $storage->write(
+                key: 'shared/index.php',
+                file: FileFactory::fromBytes(
+                    bytes: '<?php',
+                ),
+            );
+
+            self::fail('Expected StorageException');
+        } catch (StorageException) {
+        }
+
+        self::assertFileDoesNotExist($outside . '/index.php');
+    }
+
+    public function testWriteDoesNotCreateDirectoriesThroughSymlinkOutsideRoot(): void
+    {
+        [$storage, $outside] = $this->makeStorageWithEscapingSymlink();
+
+        try {
+            $storage->write(
+                key: 'shared/nested/index.php',
+                file: FileFactory::fromBytes(
+                    bytes: '<?php',
+                ),
+            );
+
+            self::fail('Expected StorageException');
+        } catch (StorageException) {
+        }
+
+        self::assertDirectoryDoesNotExist($outside . '/nested');
+    }
+
+    public function testWriteReplacesExistingFileWithoutLeavingTemporaryFiles(): void
+    {
+        $storage = $this->makeStorage();
+
+        $storage->write(
+            key: 'docs/note.txt',
+            file: FileFactory::fromBytes(
+                bytes: 'first',
+            ),
+        );
+
+        $storage->write(
+            key: 'docs/note.txt',
+            file: FileFactory::fromBytes(
+                bytes: 'second',
+            ),
+        );
+
+        self::assertSame(
+            'second',
+            $storage->read(
+                key: 'docs/note.txt',
+            )->contents(),
+        );
+
+        self::assertSame(
+            [
+                'docs/note.txt',
+            ],
+            \iterator_to_array(
+                $storage->list(),
+                false,
+            ),
         );
     }
 }
