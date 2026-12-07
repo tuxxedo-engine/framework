@@ -58,6 +58,12 @@ class UuidColumnTest extends TestCase
                 '\'',
             ];
 
+            public bool $backslashEscapes = false;
+
+            public bool $hashComments = false;
+
+            public bool $dollarQuoting = false;
+
             public function placeholder(
                 int $position,
             ): string {

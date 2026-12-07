@@ -68,6 +68,18 @@ class StatementParser implements StatementParserInterface
                         continue;
                     }
 
+                    if (
+                        $this->dialect->backslashEscapes &&
+                        $queryByte === '\\' &&
+                        $quoteClose !== '`' &&
+                        $position + 1 < $length
+                    ) {
+                        $buffer .= $queryByte . $sql[$position + 1];
+                        $position += 2;
+
+                        continue;
+                    }
+
                     $buffer .= $queryByte;
                     $position++;
 
@@ -87,6 +99,27 @@ class StatementParser implements StatementParserInterface
                         break;
                     }
                 }
+
+                continue;
+            }
+
+            if (
+                $byte === '$' &&
+                $this->dialect->dollarQuoting &&
+                (
+                    $position === 0 ||
+                    \preg_match('/^[A-Za-z0-9_\x80-\xFF]$/', $sql[$position - 1]) !== 1
+                ) &&
+                \preg_match('/\G\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/', $sql, $tagMatch, 0, $position) === 1
+            ) {
+                $tag = $tagMatch[0];
+                $closing = \strpos($sql, $tag, $position + \strlen($tag));
+                $end = $closing === false
+                    ? $length
+                    : $closing + \strlen($tag);
+
+                $buffer .= \substr($sql, $position, $end - $position);
+                $position = $end;
 
                 continue;
             }
@@ -122,9 +155,15 @@ class StatementParser implements StatementParserInterface
             }
 
             if (
-                $byte === '-' &&
-                $position + 1 < $length &&
-                $sql[$position + 1] === '-'
+                (
+                    $byte === '-' &&
+                    $position + 1 < $length &&
+                    $sql[$position + 1] === '-'
+                ) ||
+                (
+                    $byte === '#' &&
+                    $this->dialect->hashComments
+                )
             ) {
                 while ($position < $length) {
                     $current = $sql[$position];

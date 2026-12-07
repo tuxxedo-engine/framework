@@ -15,6 +15,9 @@ namespace Unit\Database\Query\Parser;
 
 use PHPUnit\Framework\TestCase;
 use Support\Database\StubDialect;
+use Tuxxedo\Database\Query\Dialect\Mysql\MysqlDialect;
+use Tuxxedo\Database\Query\Dialect\Pgsql\PgsqlDialect;
+use Tuxxedo\Database\Query\Dialect\Sqlite\SqliteDialect;
 use Tuxxedo\Database\Query\Parser\StatementParser;
 use Tuxxedo\Database\SqlException;
 
@@ -894,6 +897,124 @@ class StatementParserTest extends TestCase
                 '{a,b}',
             ],
             $result->parameters,
+        );
+    }
+
+    public function testMysqlBackslashEscapedQuotesStayInsideTheString(): void
+    {
+        $parser = new StatementParser(
+            dialect: new MysqlDialect(),
+        );
+
+        $result = $parser->parse(
+            sql: 'SELECT \'it\\\'s :x\', "a\\"b :y" FROM t WHERE a = :a',
+            parameters: [
+                'a' => 1,
+            ],
+        );
+
+        self::assertSame(
+            'SELECT \'it\\\'s :x\', "a\\"b :y" FROM t WHERE a = ?',
+            $result->sql,
+        );
+
+        self::assertSame(
+            [
+                1,
+            ],
+            $result->parameters,
+        );
+    }
+
+    public function testMysqlHashCommentIsSkipped(): void
+    {
+        $parser = new StatementParser(
+            dialect: new MysqlDialect(),
+        );
+
+        $result = $parser->parse(
+            sql: "SELECT 1 # note :id\nFROM t WHERE a = :a",
+            parameters: [
+                'a' => 1,
+            ],
+        );
+
+        self::assertSame(
+            "SELECT 1 # note :id\nFROM t WHERE a = ?",
+            $result->sql,
+        );
+    }
+
+    public function testPgsqlDollarQuotedBodiesAreSkipped(): void
+    {
+        $parser = new StatementParser(
+            dialect: new PgsqlDialect(),
+        );
+
+        $result = $parser->parse(
+            sql: 'SELECT $$ :x ? $$, $fn$ :y $fn$, $a$ $b$ :z $b$ $a$ WHERE a = :a',
+            parameters: [
+                'a' => 1,
+            ],
+        );
+
+        self::assertSame(
+            'SELECT $$ :x ? $$, $fn$ :y $fn$, $a$ $b$ :z $b$ $a$ WHERE a = $1',
+            $result->sql,
+        );
+    }
+
+    public function testPgsqlUnterminatedDollarQuoteConsumesRestOfInput(): void
+    {
+        $parser = new StatementParser(
+            dialect: new PgsqlDialect(),
+        );
+
+        $result = $parser->parse(
+            sql: 'SELECT $$ :x',
+        );
+
+        self::assertSame(
+            'SELECT $$ :x',
+            $result->sql,
+        );
+    }
+
+    public function testPgsqlDollarInsideIdentifierIsNotAQuote(): void
+    {
+        $parser = new StatementParser(
+            dialect: new PgsqlDialect(),
+        );
+
+        $result = $parser->parse(
+            sql: 'SELECT a$b$c, 5 # 3 WHERE a = :a',
+            parameters: [
+                'a' => 1,
+            ],
+        );
+
+        self::assertSame(
+            'SELECT a$b$c, 5 # 3 WHERE a = $1',
+            $result->sql,
+        );
+    }
+
+    public function testSqliteBackslashDoesNotEscapeQuote(): void
+    {
+        $parser = new StatementParser(
+            dialect: new SqliteDialect(),
+        );
+
+        $result = $parser->parse(
+            sql: 'SELECT \'a\\\' , :a',
+            parameters: [
+                'a' => 1,
+            ],
+        );
+
+        self::assertSame(
+            'SELECT \'a\\\' , ?',
+            $result->sql,
         );
     }
 }

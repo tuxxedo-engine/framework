@@ -39,6 +39,12 @@ class SqliteDialect implements DialectInterface
         '`',
     ];
 
+    public private(set) bool $backslashEscapes = false;
+
+    public private(set) bool $hashComments = false;
+
+    public private(set) bool $dollarQuoting = false;
+
     public function placeholder(
         int $position,
     ): string {

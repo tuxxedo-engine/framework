@@ -69,6 +69,9 @@ class StubDialect implements DialectInterface
             '"',
         ],
         private readonly string $literalQuestionMark = '?',
+        public readonly bool $backslashEscapes = false,
+        public readonly bool $hashComments = false,
+        public readonly bool $dollarQuoting = false,
     ) {
         $this->quotations = $quotations;
     }

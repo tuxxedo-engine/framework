@@ -55,6 +55,12 @@ class PgsqlDialect implements DialectInterface
         '"',
     ];
 
+    public private(set) bool $backslashEscapes = false;
+
+    public private(set) bool $hashComments = false;
+
+    public private(set) bool $dollarQuoting = true;
+
     /**
      * @param (\Closure(): Connection)|null $connection
      */

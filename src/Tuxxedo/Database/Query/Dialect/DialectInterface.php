@@ -32,6 +32,18 @@ interface DialectInterface
         get;
     }
 
+    public bool $backslashEscapes {
+        get;
+    }
+
+    public bool $hashComments {
+        get;
+    }
+
+    public bool $dollarQuoting {
+        get;
+    }
+
     public function placeholder(
         int $position,
     ): string;

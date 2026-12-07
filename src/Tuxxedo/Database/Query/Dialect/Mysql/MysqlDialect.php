@@ -51,6 +51,12 @@ class MysqlDialect implements DialectInterface
         '`',
     ];
 
+    public private(set) bool $backslashEscapes = true;
+
+    public private(set) bool $hashComments = true;
+
+    public private(set) bool $dollarQuoting = false;
+
     public function placeholder(
         int $position,
     ): string {
