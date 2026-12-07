@@ -19,10 +19,18 @@ use Tuxxedo\Temporal\ClockInterface;
 
 class ValidAt implements ConstraintInterface
 {
+    /**
+     * @throws JwtException
+     */
     public function __construct(
         private readonly ClockInterface $clock,
         private readonly int $leewaySeconds = 0,
     ) {
+        if ($this->leewaySeconds < 0) {
+            throw JwtException::fromNegativeLeeway(
+                seconds: $this->leewaySeconds,
+            );
+        }
     }
 
     public function check(
@@ -38,7 +46,7 @@ class ValidAt implements ConstraintInterface
             );
         }
 
-        if ($expiresAt !== null && $now > $expiresAt->toUnixTimestamp() + $this->leewaySeconds) {
+        if ($expiresAt !== null && $now >= $expiresAt->toUnixTimestamp() + $this->leewaySeconds) {
             throw JwtException::fromExpiredToken();
         }
 

@@ -259,6 +259,17 @@ class JwtException extends Exception
         );
     }
 
+    public static function fromNegativeLeeway(
+        int $seconds,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'JWT leeway must not be negative, got %d',
+                $seconds,
+            ),
+        );
+    }
+
     public static function fromExpiredToken(): self
     {
         return new self(

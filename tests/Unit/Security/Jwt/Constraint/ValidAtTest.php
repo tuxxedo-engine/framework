@@ -266,4 +266,105 @@ class ValidAtTest extends TestCase
             ),
         );
     }
+
+    public function testCheckThrowsWhenNowEqualsExpiry(): void
+    {
+        $clock = $this->fixedClockAt(
+            iso: '2026-01-01T00:00:00Z',
+        );
+
+        $constraint = new ValidAt(
+            clock: $clock,
+        );
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWT has expired');
+
+        $constraint->check(
+            token: $this->makeToken(
+                claims: [
+                    'exp' => $clock->now()->toUnixTimestamp(),
+                ],
+            ),
+        );
+    }
+
+    public function testCheckThrowsWhenNowEqualsExpiryPlusLeeway(): void
+    {
+        $clock = $this->fixedClockAt(
+            iso: '2026-01-01T00:00:00Z',
+        );
+
+        $constraint = new ValidAt(
+            clock: $clock,
+            leewaySeconds: 60,
+        );
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWT has expired');
+
+        $constraint->check(
+            token: $this->makeToken(
+                claims: [
+                    'exp' => $clock->now()->toUnixTimestamp() - 60,
+                ],
+            ),
+        );
+    }
+
+    public function testCheckPassesOneSecondBeforeExpiryPlusLeeway(): void
+    {
+        $clock = $this->fixedClockAt(
+            iso: '2026-01-01T00:00:00Z',
+        );
+
+        $constraint = new ValidAt(
+            clock: $clock,
+            leewaySeconds: 61,
+        );
+
+        self::expectNotToPerformAssertions();
+
+        $constraint->check(
+            token: $this->makeToken(
+                claims: [
+                    'exp' => $clock->now()->toUnixTimestamp() - 60,
+                ],
+            ),
+        );
+    }
+
+    public function testCheckPassesWhenNowEqualsNotBefore(): void
+    {
+        $clock = $this->fixedClockAt(
+            iso: '2026-01-01T00:00:00Z',
+        );
+
+        $constraint = new ValidAt(
+            clock: $clock,
+        );
+
+        self::expectNotToPerformAssertions();
+
+        $constraint->check(
+            token: $this->makeToken(
+                claims: [
+                    'nbf' => $clock->now()->toUnixTimestamp(),
+                ],
+            ),
+        );
+    }
+
+    public function testConstructorThrowsForNegativeLeeway(): void
+    {
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWT leeway must not be negative, got -1');
+
+        (void) new ValidAt(
+            clock: $this->fixedClockAt(
+                iso: '2026-01-01T00:00:00Z',
+            ),
+            leewaySeconds: -1,
+        );
+    }
 }
