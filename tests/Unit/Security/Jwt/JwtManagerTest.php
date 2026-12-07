@@ -1012,6 +1012,27 @@ class JwtManagerTest extends TestCase
         );
     }
 
+    public function testDecodeThrowsForSignatureWithPadding(): void
+    {
+        $token = $this->manager()->encode(
+            claims: [
+                'sub' => 'user-1',
+            ],
+            algorithm: Algorithm::HS256,
+            key: $this->hmacKey(),
+        );
+
+        $this->expectException(JwtException::class);
+
+        $this->manager()->decode(
+            $token->compact . '=',
+            new SignedWith(
+                algorithm: Algorithm::HS256,
+                key: $this->hmacKey(),
+            ),
+        );
+    }
+
     public function testDecodeThrowsForTokenWithCriticalHeader(): void
     {
         $compact = Base64Url::encode('{"alg":"HS256","crit":["b64"],"b64":false}') .

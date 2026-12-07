@@ -36,7 +36,7 @@ class Base64Url
 
         $decoded = \base64_decode($normalized, strict: true);
 
-        if ($decoded === false) {
+        if ($decoded === false || self::encode($decoded) !== $segment) {
             throw CryptoException::fromInvalidBase64(
                 segment: $segment,
             );

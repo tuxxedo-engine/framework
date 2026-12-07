@@ -168,4 +168,37 @@ class Base64UrlTest extends TestCase
             segment: '@@@',
         );
     }
+
+    /**
+     * @return \Generator<string, array{string}>
+     */
+    public static function nonCanonicalDataProvider(): \Generator
+    {
+        yield 'padding' => [
+            'Zm8=',
+        ];
+
+        yield 'plus and slash' => [
+            'ab+/',
+        ];
+
+        yield 'non-zero trailing bits' => [
+            'Zh',
+        ];
+
+        yield 'impossible length' => [
+            'Z',
+        ];
+    }
+
+    #[DataProvider('nonCanonicalDataProvider')]
+    public function testDecodeThrowsForNonCanonicalInput(
+        string $segment,
+    ): void {
+        $this->expectException(CryptoException::class);
+
+        Base64Url::decode(
+            segment: $segment,
+        );
+    }
 }
