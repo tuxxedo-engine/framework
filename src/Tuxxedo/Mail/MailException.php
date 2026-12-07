@@ -474,6 +474,17 @@ class MailException extends Exception
         );
     }
 
+    public static function fromSmtpPlaintextAuthRefused(
+        string $mechanism,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'SMTP AUTH %s over an unencrypted connection was refused, use TLS or set allowPlaintextAuth',
+                $mechanism,
+            ),
+        );
+    }
+
     public static function fromSmtpAuthFailed(
         string $mechanism,
         int $code,

@@ -44,6 +44,7 @@ class SmtpTransportConfig implements SmtpTransportConfigInterface
         public readonly bool $verifyPeer = true,
         public readonly ?string $caFile = null,
         public readonly ?string $unixSocket = null,
+        public readonly bool $allowPlaintextAuth = false,
     ) {
         if ($this->port < 1 || $this->port > 65535) {
             throw MailException::fromInvalidSmtpPort(

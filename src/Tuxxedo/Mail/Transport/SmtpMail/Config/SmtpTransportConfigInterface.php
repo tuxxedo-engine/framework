@@ -83,4 +83,8 @@ interface SmtpTransportConfigInterface extends MailTransportConfigInterface
     public ?string $caFile {
         get;
     }
+
+    public bool $allowPlaintextAuth {
+        get;
+    }
 }

@@ -30,6 +30,8 @@ class SmtpSession
 
     public private(set) SmtpCapabilities $capabilities;
 
+    private bool $secureChannel = false;
+
     public function __construct(
         private readonly SmtpSocketInterface $socket = new SmtpSocket(),
     ) {
@@ -75,6 +77,8 @@ class SmtpSession
         if ($tls === SmtpTls::STARTTLS && $unixSocket === null) {
             $this->negotiateStartTls($ehloDomain);
         }
+
+        $this->secureChannel = $tls !== SmtpTls::NONE || $unixSocket !== null;
     }
 
     /**
@@ -377,12 +381,23 @@ class SmtpSession
         #[\SensitiveParameter]
         string $password,
         ?XoauthTokenProviderInterface $xoauthTokenProvider,
+        bool $allowPlaintextAuth = false,
     ): void {
         if ($mechanism === SmtpAuth::NONE) {
             return;
         }
 
         $wireName = $mechanism->value;
+
+        if (
+            !$this->secureChannel &&
+            !$allowPlaintextAuth &&
+            $mechanism !== SmtpAuth::CRAM_MD5
+        ) {
+            throw MailException::fromSmtpPlaintextAuthRefused(
+                mechanism: $wireName,
+            );
+        }
 
         if (!$this->supportsAuthMechanism($wireName)) {
             throw MailException::fromSmtpAuthMechanismNotAdvertised(

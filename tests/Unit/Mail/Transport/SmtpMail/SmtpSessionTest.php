@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Mail\Transport\SmtpMail;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Support\Mail\Transport\SmtpMail\ScriptedSmtpSocket;
 use Tuxxedo\Mail\Address;
@@ -650,6 +651,7 @@ class SmtpSessionTest extends TestCase
             username: 'user',
             password: 'pass',
             xoauthTokenProvider: null,
+            allowPlaintextAuth: true,
         );
 
         self::assertStringStartsWith(
@@ -689,6 +691,7 @@ class SmtpSessionTest extends TestCase
             username: 'user',
             password: 'pass',
             xoauthTokenProvider: null,
+            allowPlaintextAuth: true,
         );
     }
 
@@ -711,6 +714,7 @@ class SmtpSessionTest extends TestCase
             username: 'user',
             password: 'wrong',
             xoauthTokenProvider: null,
+            allowPlaintextAuth: true,
         );
     }
 
@@ -733,6 +737,7 @@ class SmtpSessionTest extends TestCase
             username: 'user',
             password: 'pass',
             xoauthTokenProvider: null,
+            allowPlaintextAuth: true,
         );
 
         self::assertContains(
@@ -770,6 +775,7 @@ class SmtpSessionTest extends TestCase
             username: 'user',
             password: 'pass',
             xoauthTokenProvider: null,
+            allowPlaintextAuth: true,
         );
     }
 
@@ -794,6 +800,7 @@ class SmtpSessionTest extends TestCase
             username: 'user',
             password: 'wrong',
             xoauthTokenProvider: null,
+            allowPlaintextAuth: true,
         );
     }
 
@@ -887,6 +894,7 @@ class SmtpSessionTest extends TestCase
             xoauthTokenProvider: new StaticXoauthTokenProvider(
                 token: 'ya29.canned',
             ),
+            allowPlaintextAuth: true,
         );
 
         self::assertStringStartsWith(
@@ -911,6 +919,7 @@ class SmtpSessionTest extends TestCase
             username: 'user',
             password: '',
             xoauthTokenProvider: null,
+            allowPlaintextAuth: true,
         );
     }
 
@@ -935,6 +944,7 @@ class SmtpSessionTest extends TestCase
                 xoauthTokenProvider: new StaticXoauthTokenProvider(
                     token: 'ya29.canned',
                 ),
+                allowPlaintextAuth: true,
             );
 
             self::fail('Expected MailException');
@@ -964,6 +974,7 @@ class SmtpSessionTest extends TestCase
             xoauthTokenProvider: new StaticXoauthTokenProvider(
                 token: 'ya29.canned',
             ),
+            allowPlaintextAuth: true,
         );
     }
 
@@ -1277,5 +1288,144 @@ class SmtpSessionTest extends TestCase
         }
 
         self::assertNull($this->mailFromCommand($socket));
+    }
+
+    /**
+     * @return array<string, array{SmtpAuth}>
+     */
+    public static function plaintextGuardedMechanismProvider(): array
+    {
+        return [
+            'plain' => [
+                SmtpAuth::PLAIN,
+            ],
+            'login' => [
+                SmtpAuth::LOGIN,
+            ],
+            'xoauth2' => [
+                SmtpAuth::XOAUTH2,
+            ],
+        ];
+    }
+
+    #[DataProvider('plaintextGuardedMechanismProvider')]
+    public function testAuthenticateRefusesCredentialsOverUnencryptedConnection(
+        SmtpAuth $mechanism,
+    ): void {
+        [$session, $socket] = $this->openSession(
+            ehloExtensions: [
+                'mail.test hello',
+                'AUTH PLAIN LOGIN CRAM-MD5 XOAUTH2',
+            ],
+        );
+
+        $writtenBefore = \sizeof($socket->writtenCommands);
+
+        try {
+            $session->authenticate(
+                mechanism: $mechanism,
+                username: 'user',
+                password: 'pass',
+                xoauthTokenProvider: new StaticXoauthTokenProvider(
+                    token: 'ya29.canned',
+                ),
+            );
+
+            self::fail('Expected MailException');
+        } catch (MailException) {
+            self::assertSame($writtenBefore, \sizeof($socket->writtenCommands));
+        }
+    }
+
+    public function testAuthenticatePlainAfterStarttlsNeedsNoOptIn(): void
+    {
+        $socket = new ScriptedSmtpSocket();
+
+        $socket->queue(
+            responses: [
+                $this->response(220, 'mail.test ESMTP ready'),
+                $this->multiLineResponse(250, [
+                    'mail.test hello',
+                    'STARTTLS',
+                ]),
+                $this->response(220, 'Ready to start TLS'),
+                $this->multiLineResponse(250, [
+                    'mail.test hello',
+                    'AUTH PLAIN',
+                ]),
+                $this->response(235, 'Authentication successful'),
+            ],
+        );
+
+        $session = new SmtpSession(
+            socket: $socket,
+        );
+
+        $session->open(
+            host: '127.0.0.1',
+            port: 25,
+            tls: SmtpTls::STARTTLS,
+            connectTimeout: 5,
+            readTimeout: 5,
+            verifyPeer: false,
+            caFile: null,
+            ehloDomain: self::EHLO_DOMAIN,
+        );
+
+        $session->authenticate(
+            mechanism: SmtpAuth::PLAIN,
+            username: 'user',
+            password: 'pass',
+            xoauthTokenProvider: null,
+        );
+
+        self::assertStringStartsWith(
+            'AUTH PLAIN ',
+            $socket->writtenCommands[3],
+        );
+    }
+
+    public function testAuthenticatePlainOverUnixSocketNeedsNoOptIn(): void
+    {
+        $socket = new ScriptedSmtpSocket();
+
+        $socket->queue(
+            responses: [
+                $this->response(220, 'mail.test ESMTP ready'),
+                $this->multiLineResponse(250, [
+                    'mail.test hello',
+                    'AUTH PLAIN',
+                ]),
+                $this->response(235, 'Authentication successful'),
+            ],
+        );
+
+        $session = new SmtpSession(
+            socket: $socket,
+        );
+
+        $session->open(
+            host: 'localhost',
+            port: 25,
+            tls: SmtpTls::NONE,
+            connectTimeout: 5,
+            readTimeout: 5,
+            verifyPeer: false,
+            caFile: null,
+            ehloDomain: self::EHLO_DOMAIN,
+            unixSocket: '/var/run/smtp.sock',
+        );
+
+        $session->authenticate(
+            mechanism: SmtpAuth::PLAIN,
+            username: 'user',
+            password: 'pass',
+            xoauthTokenProvider: null,
+        );
+
+        self::assertStringStartsWith(
+            'AUTH PLAIN ',
+            $socket->writtenCommands[1],
+        );
     }
 }

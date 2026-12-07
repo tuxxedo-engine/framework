@@ -269,6 +269,7 @@ class SmtpTransport implements MailTransportInterface
             username: $this->config->username,
             password: $this->config->password,
             xoauthTokenProvider: $this->config->xoauthTokenProvider,
+            allowPlaintextAuth: $this->config->allowPlaintextAuth,
         );
 
         return $session;
