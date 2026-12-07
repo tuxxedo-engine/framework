@@ -863,10 +863,10 @@ class RequestTest extends TestCase
         );
     }
 
-    public function testConstructorPopulatesUriWithQueryStringWhenPresent(): void
+    public function testConstructorUsesRequestUriAsGiven(): void
     {
         $previous = $_SERVER;
-        $_SERVER['REQUEST_URI'] = '/articles';
+        $_SERVER['REQUEST_URI'] = '/articles?id=42';
 
         try {
             $request = new Request(

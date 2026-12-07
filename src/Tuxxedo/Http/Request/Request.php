@@ -145,7 +145,7 @@ class Request implements RequestInterface
 
         $this->queryString = $queryString ?? self::detectQueryString();
         $this->path = $path ?? self::detectPath();
-        $this->uri = $uri ?? self::detectUri($this->queryString);
+        $this->uri = $uri ?? self::detectUri();
         $this->protocolVersion = $protocolVersion ?? self::detectProtocolVersion();
         $this->https = $https ?? self::detectHttps();
         $this->host = $host ?? self::detectHost();
@@ -188,17 +188,10 @@ class Request implements RequestInterface
         return $_SERVER['PATH_INFO'] ?? '/';
     }
 
-    private static function detectUri(
-        string $queryString,
-    ): string {
+    private static function detectUri(): string
+    {
         /** @var string */
-        $uri = $_SERVER['REQUEST_URI'] ?? '/';
-
-        if ($queryString !== '') {
-            $uri .= '?' . $queryString;
-        }
-
-        return $uri;
+        return $_SERVER['REQUEST_URI'] ?? '/';
     }
 
     private static function detectQueryString(): string
