@@ -163,7 +163,7 @@ class AesCbcHmacContentDecrypterTest extends TestCase
         $iv = \substr(\str_pad($result->initializationVector, $length, "\x00"), 0, $length);
 
         $this->expectException(JwtException::class);
-        $this->expectExceptionMessage('Initialization vector must be 16 bytes, got ' . $length);
+        $this->expectExceptionMessage('JWE initialization vector has invalid length: expected 16 bytes, got ' . $length);
 
         (new AesCbcHmacContentDecrypter(
             algorithm: ContentEncryptionAlgorithm::A128CBC_HS256,

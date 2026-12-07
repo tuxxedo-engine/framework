@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Security\Jwt\Constraint;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Security\Jwt\Claims;
 use Tuxxedo\Security\Jwt\Constraint\ValidAt;
@@ -200,6 +201,67 @@ class ValidAtTest extends TestCase
             token: $this->makeToken(
                 claims: [
                     'sub' => 'user-1',
+                ],
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{string, mixed}>
+     */
+    public static function malformedNumericDateDataProvider(): \Generator
+    {
+        $claims = [
+            'exp',
+            'nbf',
+        ];
+
+        foreach ($claims as $claim) {
+            yield $claim . ' as numeric string' => [
+                $claim,
+                '1700000000',
+            ];
+
+            yield $claim . ' as date string' => [
+                $claim,
+                '2030-01-01',
+            ];
+
+            yield $claim . ' as boolean' => [
+                $claim,
+                true,
+            ];
+
+            yield $claim . ' as null' => [
+                $claim,
+                null,
+            ];
+
+            yield $claim . ' as array' => [
+                $claim,
+                [],
+            ];
+        }
+    }
+
+    #[DataProvider('malformedNumericDateDataProvider')]
+    public function testCheckThrowsForClaimThatIsNotANumericDate(
+        string $claim,
+        mixed $value,
+    ): void {
+        $constraint = new ValidAt(
+            clock: $this->fixedClockAt(
+                iso: '2026-01-01T00:00:00Z',
+            ),
+        );
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWT claim "' . $claim . '" must be a numeric timestamp');
+
+        $constraint->check(
+            token: $this->makeToken(
+                claims: [
+                    $claim => $value,
                 ],
             ),
         );

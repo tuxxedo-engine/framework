@@ -999,7 +999,7 @@ class JwtManagerTest extends TestCase
         $segments[1] = 'Zm9v';
 
         $this->expectException(JwtException::class);
-        $this->expectExceptionMessage('Direct encryption requires an empty encrypted key');
+        $this->expectExceptionMessage('JWE direct encryption requires an empty encrypted key');
 
         $this->manager()->decrypt(
             \join('.', $segments),

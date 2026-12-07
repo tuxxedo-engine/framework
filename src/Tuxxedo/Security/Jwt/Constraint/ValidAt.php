@@ -32,11 +32,23 @@ class ValidAt implements ConstraintInterface
 
         $expiresAt = $token->claims->expiresAt;
 
+        if ($expiresAt === null && $token->claims->has('exp')) {
+            throw JwtException::fromInvalidNumericDateClaim(
+                claim: 'exp',
+            );
+        }
+
         if ($expiresAt !== null && $now > $expiresAt->toUnixTimestamp() + $this->leewaySeconds) {
             throw JwtException::fromExpiredToken();
         }
 
         $notBefore = $token->claims->notBefore;
+
+        if ($notBefore === null && $token->claims->has('nbf')) {
+            throw JwtException::fromInvalidNumericDateClaim(
+                claim: 'nbf',
+            );
+        }
 
         if ($notBefore !== null && $now + $this->leewaySeconds < $notBefore->toUnixTimestamp()) {
             throw JwtException::fromTokenNotYetValid();

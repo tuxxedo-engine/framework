@@ -104,7 +104,7 @@ class JwtException extends Exception
     ): self {
         return new self(
             message: \sprintf(
-                'Expected an %s key',
+                'JWT key must be an %s key',
                 $expected,
             ),
         );
@@ -115,7 +115,7 @@ class JwtException extends Exception
     ): self {
         return new self(
             message: \sprintf(
-                'RSA keys must be at least %d bits',
+                'JWT RSA key must be at least %d bits',
                 $minimumBits,
             ),
         );
@@ -245,6 +245,17 @@ class JwtException extends Exception
                 $algorithm,
             ),
             previous: $previous,
+        );
+    }
+
+    public static function fromInvalidNumericDateClaim(
+        string $claim,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'JWT claim "%s" must be a numeric timestamp',
+                $claim,
+            ),
         );
     }
 
@@ -501,7 +512,7 @@ class JwtException extends Exception
     public static function fromNonEmptyDirectEncryptedKey(): self
     {
         return new self(
-            message: 'Direct encryption requires an empty encrypted key',
+            message: 'JWE direct encryption requires an empty encrypted key',
         );
     }
 
@@ -511,7 +522,7 @@ class JwtException extends Exception
     ): self {
         return new self(
             message: \sprintf(
-                'Initialization vector must be %d bytes, got %d',
+                'JWE initialization vector has invalid length: expected %d bytes, got %d',
                 $expectedBytes,
                 $actualBytes,
             ),
@@ -524,7 +535,7 @@ class JwtException extends Exception
     ): self {
         return new self(
             message: \sprintf(
-                'Authentication tag must be %d bytes, got %d',
+                'JWE authentication tag has invalid length: expected %d bytes, got %d',
                 $expectedBytes,
                 $actualBytes,
             ),

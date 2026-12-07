@@ -129,7 +129,7 @@ class RsaPrivateKeyTest extends TestCase
     public function testThrowsForKeyBelowTwoThousandFortyEightBits(): void
     {
         $this->expectException(JwtException::class);
-        $this->expectExceptionMessage('RSA keys must be at least 2048 bits');
+        $this->expectExceptionMessage('JWT RSA key must be at least 2048 bits');
 
         (void) new RsaPrivateKey(
             key: JwtKeyFixtures::rsa1024PrivatePem(),
@@ -139,7 +139,7 @@ class RsaPrivateKeyTest extends TestCase
     public function testThrowsForEcKey(): void
     {
         $this->expectException(JwtException::class);
-        $this->expectExceptionMessage('Expected an RSA key');
+        $this->expectExceptionMessage('JWT key must be an RSA key');
 
         (void) new RsaPrivateKey(
             key: JwtKeyFixtures::ecdsaP256PrivatePem(),

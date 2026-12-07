@@ -135,7 +135,7 @@ class EcdsaPrivateKeyTest extends TestCase
     public function testThrowsForRsaKey(): void
     {
         $this->expectException(JwtException::class);
-        $this->expectExceptionMessage('Expected an EC key');
+        $this->expectExceptionMessage('JWT key must be an EC key');
 
         (void) new EcdsaPrivateKey(
             key: JwtKeyFixtures::rsaPrivatePem(),
