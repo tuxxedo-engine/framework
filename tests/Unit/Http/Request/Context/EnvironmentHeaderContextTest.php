@@ -373,6 +373,18 @@ class EnvironmentHeaderContextTest extends TestCase
         $context = new EnvironmentHeaderContext();
 
         self::assertTrue($context->has('X-Custom-Header'));
-        self::assertFalse($context->has('x-custom-header'));
+        self::assertTrue($context->has('x-custom-header'));
+    }
+
+    public function testLookupsAreCaseInsensitive(): void
+    {
+        $_SERVER['HTTP_X_REAL_IP'] = '203.0.113.7';
+
+        $context = new EnvironmentHeaderContext();
+
+        self::assertTrue($context->has('X-Real-IP'));
+        self::assertSame('203.0.113.7', $context->string('X-Real-IP'));
+        self::assertSame('203.0.113.7', $context->string('x-real-ip'));
+        self::assertSame('X-Real-Ip', $context->get('X-REAL-IP')->name);
     }
 }

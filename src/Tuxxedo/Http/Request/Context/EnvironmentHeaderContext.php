@@ -27,6 +27,11 @@ class EnvironmentHeaderContext implements HeaderContextInterface
      */
     private array $headers = [];
 
+    /**
+     * @var array<string, string>
+     */
+    private array $index = [];
+
     protected bool $lazilyLoaded = false;
 
     protected function lazyLoad(): void
@@ -46,7 +51,9 @@ class EnvironmentHeaderContext implements HeaderContextInterface
                 continue;
             }
 
-            $this->headers[\str_replace(' ', '-', \ucwords(\str_replace('_', ' ', \strtolower($name))))] = (string) $value;
+            $name = \str_replace(' ', '-', \ucwords(\str_replace('_', ' ', \strtolower($name))));
+            $this->headers[$name] = (string) $value;
+            $this->index[\strtolower($name)] = $name;
         }
 
         $this->lazilyLoaded = true;
@@ -78,6 +85,8 @@ class EnvironmentHeaderContext implements HeaderContextInterface
     {
         $this->lazyLoad();
 
+        $name = $this->index[\strtolower($name)] ?? $name;
+
         return \array_key_exists($name, $this->headers);
     }
 
@@ -85,6 +94,8 @@ class EnvironmentHeaderContext implements HeaderContextInterface
         string $name,
     ): HeaderInterface {
         $this->lazyLoad();
+
+        $name = $this->index[\strtolower($name)] ?? $name;
 
         if (!\array_key_exists($name, $this->headers)) {
             throw HttpException::fromInternalServerError();
@@ -108,6 +119,8 @@ class EnvironmentHeaderContext implements HeaderContextInterface
     ): bool {
         $this->lazyLoad();
 
+        $name = $this->index[\strtolower($name)] ?? $name;
+
         if (!\array_key_exists($name, $this->headers)) {
             return false;
         }
@@ -130,6 +143,8 @@ class EnvironmentHeaderContext implements HeaderContextInterface
     ): WeightedHeaderInterface {
         $this->lazyLoad();
 
+        $name = $this->index[\strtolower($name)] ?? $name;
+
         if (
             !\array_key_exists($name, $this->headers) ||
             !$this->isWeightedValue($this->headers[$name])
@@ -147,6 +162,8 @@ class EnvironmentHeaderContext implements HeaderContextInterface
     {
         $this->lazyLoad();
 
+        $name = $this->index[\strtolower($name)] ?? $name;
+
         if (!\array_key_exists($name, $this->headers)) {
             throw HttpException::fromInternalServerError();
         }
@@ -157,6 +174,8 @@ class EnvironmentHeaderContext implements HeaderContextInterface
     public function bool(string $name): bool
     {
         $this->lazyLoad();
+
+        $name = $this->index[\strtolower($name)] ?? $name;
 
         if (!\array_key_exists($name, $this->headers)) {
             throw HttpException::fromInternalServerError();
@@ -169,6 +188,8 @@ class EnvironmentHeaderContext implements HeaderContextInterface
     {
         $this->lazyLoad();
 
+        $name = $this->index[\strtolower($name)] ?? $name;
+
         if (!\array_key_exists($name, $this->headers)) {
             throw HttpException::fromInternalServerError();
         }
@@ -179,6 +200,8 @@ class EnvironmentHeaderContext implements HeaderContextInterface
     public function string(string $name): string
     {
         $this->lazyLoad();
+
+        $name = $this->index[\strtolower($name)] ?? $name;
 
         if (!\array_key_exists($name, $this->headers)) {
             throw HttpException::fromInternalServerError();
@@ -202,6 +225,8 @@ class EnvironmentHeaderContext implements HeaderContextInterface
         }
 
         $this->lazyLoad();
+
+        $name = $this->index[\strtolower($name)] ?? $name;
 
         if (!\array_key_exists($name, $this->headers)) {
             throw HttpException::fromInternalServerError();
