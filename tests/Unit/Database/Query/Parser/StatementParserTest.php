@@ -870,4 +870,30 @@ class StatementParserTest extends TestCase
             $result->sql,
         );
     }
+
+    public function testQuestionMarkIsWrittenAsDialectLiteral(): void
+    {
+        $result = $this->makeParser(
+            dialect: new StubDialect(
+                literalQuestionMark: '??',
+            ),
+        )->parse(
+            sql: "SELECT data ? 'key', data ?| :keys FROM t WHERE note = '?'",
+            parameters: [
+                'keys' => '{a,b}',
+            ],
+        );
+
+        self::assertSame(
+            "SELECT data ?? 'key', data ??| \$1 FROM t WHERE note = '?'",
+            $result->sql,
+        );
+
+        self::assertSame(
+            [
+                '{a,b}',
+            ],
+            $result->parameters,
+        );
+    }
 }

@@ -68,6 +68,7 @@ class StubDialect implements DialectInterface
             '\'',
             '"',
         ],
+        private readonly string $literalQuestionMark = '?',
     ) {
         $this->quotations = $quotations;
     }
@@ -76,6 +77,11 @@ class StubDialect implements DialectInterface
         int $position,
     ): string {
         return '$' . $position;
+    }
+
+    public function literalQuestionMark(): string
+    {
+        return $this->literalQuestionMark;
     }
 
     public function identifier(

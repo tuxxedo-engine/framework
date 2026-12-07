@@ -74,6 +74,13 @@ class PgsqlDialect implements DialectInterface
         return '$' . $position;
     }
 
+    public function literalQuestionMark(): string
+    {
+        return $this->usePositionalPlaceholders
+            ? '??'
+            : '?';
+    }
+
     public function identifier(
         string $name,
     ): string {

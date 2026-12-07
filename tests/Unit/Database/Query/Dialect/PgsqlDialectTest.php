@@ -993,4 +993,10 @@ class PgsqlDialectTest extends TestCase
             $result->parameters,
         );
     }
+
+    public function testLiteralQuestionMarkIsEscapedForPositionalPlaceholders(): void
+    {
+        self::assertSame('?', (new PgsqlDialect())->literalQuestionMark());
+        self::assertSame('??', (new PgsqlDialect(usePositionalPlaceholders: true))->literalQuestionMark());
+    }
 }

@@ -45,6 +45,11 @@ class SqliteDialect implements DialectInterface
         return '?';
     }
 
+    public function literalQuestionMark(): string
+    {
+        return '?';
+    }
+
     public function identifier(
         string $name,
     ): string {

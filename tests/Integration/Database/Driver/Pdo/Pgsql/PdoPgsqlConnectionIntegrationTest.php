@@ -175,4 +175,16 @@ class PdoPgsqlConnectionIntegrationTest extends AbstractConnectionIntegrationTes
 
         $this->connection->switchDatabase('__nonexistent_database_xyz__');
     }
+
+    public function testJsonbQuestionMarkOperatorWorksWithPlaceholders(): void
+    {
+        $row = $this->connection->query(
+            sql: "SELECT '{\"a\":1}'::jsonb ? :key AS has_a",
+            parameters: [
+                'key' => 'a',
+            ],
+        )->fetchAssoc();
+
+        self::assertTrue($row['has_a']);
+    }
 }

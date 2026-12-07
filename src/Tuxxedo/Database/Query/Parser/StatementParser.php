@@ -102,6 +102,14 @@ class StatementParser implements StatementParserInterface
                 continue;
             }
 
+            if ($byte === '?') {
+                $buffer .= $this->dialect->literalQuestionMark();
+
+                $position++;
+
+                continue;
+            }
+
             if (
                 $byte === ':' &&
                 $position + 1 < $length &&

@@ -36,6 +36,8 @@ interface DialectInterface
         int $position,
     ): string;
 
+    public function literalQuestionMark(): string;
+
     /**
      * @throws SqlException
      */
