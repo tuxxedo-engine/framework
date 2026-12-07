@@ -20,4 +20,8 @@ use Tuxxedo\Container\Lifecycle;
 interface JwtTokenAccessorInterface
 {
     public function current(): ?JwsTokenInterface;
+
+    public function setCurrent(
+        ?JwsTokenInterface $token,
+    ): void;
 }

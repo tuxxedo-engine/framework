@@ -21,6 +21,7 @@ use Support\Http\Request\Context\StubUploadedFilesContext;
 use Support\Http\Request\Middleware\RecordingMiddleware;
 use Support\Security\Jwt\JwtKeyFixtures;
 use Support\Serializer\SerializerManagerFactory;
+use Tuxxedo\Container\Container;
 use Tuxxedo\Http\HttpException;
 use Tuxxedo\Http\Method;
 use Tuxxedo\Http\Request\Middleware\Jwt;
@@ -32,6 +33,7 @@ use Tuxxedo\Security\Jwt\Constraint\ValidAt;
 use Tuxxedo\Security\Jwt\JwtException;
 use Tuxxedo\Security\Jwt\JwtManager;
 use Tuxxedo\Security\Jwt\JwtTokenAccessor;
+use Tuxxedo\Security\Jwt\JwtTokenAccessorInterface;
 use Tuxxedo\Security\Jwt\Key\SymmetricKey;
 use Tuxxedo\Temporal\FixedClock;
 use Tuxxedo\Temporal\Instant;
@@ -427,5 +429,72 @@ class JwtTest extends TestCase
 
         self::assertInstanceOf(HttpException::class, $caught);
         self::assertInstanceOf(JwtException::class, $caught->getPrevious());
+    }
+
+    public function testHandleClearsPreviousTokenWhenNotRequiredAndHeaderMissing(): void
+    {
+        $manager = new JwtManager();
+        $accessor = new JwtTokenAccessor();
+
+        $accessor->setCurrent(
+            $manager->encode(
+                claims: [
+                    'sub' => 'previous-request',
+                ],
+                algorithm: Algorithm::HS256,
+                key: $this->key(),
+            ),
+        );
+
+        (new Jwt(
+            manager: $manager,
+            accessor: $accessor,
+            constraints: [],
+            required: false,
+        ))->handle(
+            request: $this->makeRequest(),
+            next: new RecordingMiddleware(),
+        );
+
+        self::assertNull($accessor->current());
+    }
+
+    public function testContainerBuiltMiddlewareSharesAccessorWithResolvers(): void
+    {
+        $container = new Container();
+        $manager = new JwtManager();
+
+        $compact = $this->issue(
+            manager: $manager,
+            claims: [
+                'sub' => 'user-1',
+            ],
+        );
+
+        $middleware = $container->resolve(
+            Jwt::class,
+            [
+                'constraints' => [
+                    new SignedWith(
+                        algorithm: Algorithm::HS256,
+                        key: $this->key(),
+                    ),
+                ],
+            ],
+        );
+
+        $middleware->handle(
+            request: $this->makeRequest(
+                headers: [
+                    'Authorization' => 'Bearer ' . $compact,
+                ],
+            ),
+            next: new RecordingMiddleware(),
+        );
+
+        $token = $container->resolve(JwtTokenAccessorInterface::class)->current();
+
+        self::assertNotNull($token);
+        self::assertSame('user-1', $token->claims->subject);
     }
 }

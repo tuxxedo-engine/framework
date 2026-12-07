@@ -19,7 +19,7 @@ use Tuxxedo\Http\Response\ResponseInterface;
 use Tuxxedo\Security\Jwt\Constraint\ConstraintInterface;
 use Tuxxedo\Security\Jwt\JwtException;
 use Tuxxedo\Security\Jwt\JwtManagerInterface;
-use Tuxxedo\Security\Jwt\JwtTokenAccessor;
+use Tuxxedo\Security\Jwt\JwtTokenAccessorInterface;
 
 class Jwt implements MiddlewareInterface
 {
@@ -28,7 +28,7 @@ class Jwt implements MiddlewareInterface
      */
     public function __construct(
         private readonly JwtManagerInterface $manager,
-        private readonly JwtTokenAccessor $accessor,
+        private readonly JwtTokenAccessorInterface $accessor,
         private readonly array $constraints = [],
         private readonly bool $required = true,
     ) {
@@ -38,6 +38,8 @@ class Jwt implements MiddlewareInterface
         RequestInterface $request,
         MiddlewareInterface $next,
     ): ResponseInterface {
+        $this->accessor->setCurrent(null);
+
         $compact = self::extractBearer($request);
 
         if ($compact === null) {
