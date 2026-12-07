@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Security\Jwt\Verifier;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Support\Security\Jwt\JwtKeyFixtures;
 use Tuxxedo\Security\Jwt\Algorithm;
@@ -108,7 +109,7 @@ class HmacVerifierTest extends TestCase
         $signature = (new HmacSigner(
             algorithm: Algorithm::HS256,
             key: new SymmetricKey(
-                secret: 'other-secret',
+                secret: \str_repeat('o', 32),
             ),
         ))->sign(
             payload: 'payload',
@@ -156,6 +157,84 @@ class HmacVerifierTest extends TestCase
         new HmacVerifier(
             algorithm: Algorithm::RS256,
             key: $this->makeKey(),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{Algorithm, int}>
+     */
+    public static function shortKeyDataProvider(): \Generator
+    {
+        yield 'empty key' => [
+            Algorithm::HS256,
+            0,
+        ];
+
+        yield 'HS256 with 31 bytes' => [
+            Algorithm::HS256,
+            31,
+        ];
+
+        yield 'HS384 with 47 bytes' => [
+            Algorithm::HS384,
+            47,
+        ];
+
+        yield 'HS512 with 63 bytes' => [
+            Algorithm::HS512,
+            63,
+        ];
+    }
+
+    #[DataProvider('shortKeyDataProvider')]
+    public function testConstructorThrowsForKeyShorterThanHashOutput(
+        Algorithm $algorithm,
+        int $length,
+    ): void {
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('bytes, got ' . $length);
+
+        (void) new HmacVerifier(
+            algorithm: $algorithm,
+            key: new SymmetricKey(
+                secret: \str_repeat('k', $length),
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{Algorithm, int}>
+     */
+    public static function minimumKeyDataProvider(): \Generator
+    {
+        yield 'HS256' => [
+            Algorithm::HS256,
+            32,
+        ];
+
+        yield 'HS384' => [
+            Algorithm::HS384,
+            48,
+        ];
+
+        yield 'HS512' => [
+            Algorithm::HS512,
+            64,
+        ];
+    }
+
+    #[DataProvider('minimumKeyDataProvider')]
+    public function testConstructorAcceptsKeyOfExactlyHashOutputLength(
+        Algorithm $algorithm,
+        int $length,
+    ): void {
+        self::expectNotToPerformAssertions();
+
+        (void) new HmacVerifier(
+            algorithm: $algorithm,
+            key: new SymmetricKey(
+                secret: \str_repeat('k', $length),
+            ),
         );
     }
 }

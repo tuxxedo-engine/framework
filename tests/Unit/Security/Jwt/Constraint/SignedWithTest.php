@@ -123,7 +123,7 @@ class SignedWithTest extends TestCase
         $constraint = new SignedWith(
             algorithm: Algorithm::HS256,
             key: new SymmetricKey(
-                secret: 'wrong-secret',
+                secret: \str_repeat('w', 32),
             ),
         );
 

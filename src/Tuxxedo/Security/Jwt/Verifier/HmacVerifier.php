@@ -28,15 +28,34 @@ class HmacVerifier implements VerifierInterface
         Algorithm $algorithm,
         private readonly SymmetricKey $key,
     ) {
-        $this->hashAlgorithm = match ($algorithm) {
-            Algorithm::HS256 => 'sha256',
-            Algorithm::HS384 => 'sha384',
-            Algorithm::HS512 => 'sha512',
+        [$this->hashAlgorithm, $minimumKeyLength] = match ($algorithm) {
+            Algorithm::HS256 => [
+                'sha256',
+                32,
+            ],
+            Algorithm::HS384 => [
+                'sha384',
+                48,
+            ],
+            Algorithm::HS512 => [
+                'sha512',
+                64,
+            ],
             default => throw JwtException::fromUnexpectedAlgorithm(
                 context: self::class,
                 algorithm: $algorithm->identifier(),
             ),
         };
+
+        $keyLength = \strlen($this->key->secret);
+
+        if ($keyLength < $minimumKeyLength) {
+            throw JwtException::fromInvalidSymmetricKeyLength(
+                algorithm: $algorithm->identifier(),
+                expectedBytes: 'at least ' . $minimumKeyLength,
+                actualBytes: $keyLength,
+            );
+        }
     }
 
     public function verify(
