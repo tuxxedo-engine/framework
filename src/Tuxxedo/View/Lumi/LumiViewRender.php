@@ -111,6 +111,8 @@ class LumiViewRender implements LumiViewRenderInterface
                 $this->getCompiledViewFileName($view->name),
                 $view->scope,
             );
+        } catch (ViewException $exception) {
+            throw $exception;
         } catch (\Throwable $exception) {
             throw ViewException::fromViewRenderException(
                 exception: $exception,

@@ -39,6 +39,7 @@ class ViewException extends Exception
                 $exception->getFile(),
                 $exception->getLine(),
             ),
+            previous: $exception,
         );
     }
 

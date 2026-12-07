@@ -447,6 +447,56 @@ class LumiViewRenderTest extends TestCase
         );
     }
 
+    public function testRenderKeepsExceptionFromCompiledFileAsPrevious(): void
+    {
+        $this->writeView('boom');
+        $this->writeCachedFile(
+            'boom',
+            '<?php throw new \\RuntimeException(\'kaboom\'); ?>',
+        );
+
+        $render = $this->createRender();
+
+        try {
+            $render->render(
+                view: new View(
+                    name: 'boom',
+                ),
+            );
+
+            self::fail('Expected a ViewException');
+        } catch (ViewException $exception) {
+            $previous = $exception->getPrevious();
+
+            self::assertInstanceOf(\RuntimeException::class, $previous);
+            self::assertSame('kaboom', $previous->getMessage());
+        }
+    }
+
+    public function testRenderDoesNotWrapViewExceptionFromCompiledFile(): void
+    {
+        $this->writeView('nested');
+        $this->writeCachedFile(
+            'nested',
+            '<?php throw \\Tuxxedo\\View\\ViewException::fromViewNotFound(\'inner\'); ?>',
+        );
+
+        $render = $this->createRender();
+
+        try {
+            $render->render(
+                view: new View(
+                    name: 'nested',
+                ),
+            );
+
+            self::fail('Expected a ViewException');
+        } catch (ViewException $exception) {
+            self::assertSame('Cannot load view file "inner"', $exception->getMessage());
+            self::assertNull($exception->getPrevious());
+        }
+    }
+
     /**
      * @return \Generator<string, array{0: bool}>
      */
