@@ -2080,6 +2080,12 @@ class HttpClient implements HttpClientInterface
             $faked ??= $result;
         }
 
+        if ($faked === null && $this->proxy !== null) {
+            foreach ($this->rules as $rules) {
+                $rules->assertProxiedTargetAllowed($request);
+            }
+        }
+
         if (!$faked instanceof ClientResponseInterface) {
             return $faked;
         }

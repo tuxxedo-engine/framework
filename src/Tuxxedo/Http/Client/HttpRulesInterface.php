@@ -28,4 +28,11 @@ interface HttpRulesInterface
     public function allowsAddress(
         string $address,
     ): bool;
+
+    /**
+     * @throws HttpClientException
+     */
+    public function assertProxiedTargetAllowed(
+        ClientRequestInterface $request,
+    ): void;
 }

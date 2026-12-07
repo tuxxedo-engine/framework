@@ -190,6 +190,41 @@ class HttpRules implements HttpRulesInterface
         return $embedded === null || !$this->privateNetworks->contains($embedded);
     }
 
+    public function assertProxiedTargetAllowed(
+        ClientRequestInterface $request,
+    ): void {
+        $host = \trim($request->url->host, '[]');
+
+        if ($this->privateNetworks === null || \inet_pton($host) !== false) {
+            return;
+        }
+
+        $addresses = \gethostbynamel($host);
+        $addresses = $addresses !== false
+            ? $addresses
+            : [];
+
+        $records = @\dns_get_record($host, \DNS_AAAA);
+
+        if ($records !== false) {
+            foreach ($records as $record) {
+                if (isset($record['ipv6']) && \is_string($record['ipv6'])) {
+                    $addresses[] = $record['ipv6'];
+                }
+            }
+        }
+
+        if (\sizeof($addresses) === 0) {
+            throw HttpClientException::fromUnresolvableHost($request, $host);
+        }
+
+        foreach ($addresses as $address) {
+            if (!$this->allowsAddress($address)) {
+                throw HttpClientException::fromPrivateNetwork($request, $address);
+            }
+        }
+    }
+
     private static function embeddedIpv4(
         string $address,
     ): ?string {

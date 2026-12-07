@@ -182,6 +182,40 @@ class HttpRulesTest extends TestCase
         self::assertTrue(new HttpRules()->denyPrivateNetworks()->allowsAddress($address));
     }
 
+    public function testProxiedTargetResolvingToPrivateAddressIsDenied(): void
+    {
+        $this->expectException(HttpClientException::class);
+
+        new HttpRules()
+            ->denyPrivateNetworks()
+            ->assertProxiedTargetAllowed(self::request('http://localhost/'));
+    }
+
+    public function testProxiedUnresolvableTargetIsDenied(): void
+    {
+        $this->expectException(HttpClientException::class);
+
+        new HttpRules()
+            ->denyPrivateNetworks()
+            ->assertProxiedTargetAllowed(self::request('http://name.invalid/'));
+    }
+
+    public function testProxiedTargetIsNotResolvedWithoutPrivateNetworkDenial(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        new HttpRules()->assertProxiedTargetAllowed(self::request('http://name.invalid/'));
+    }
+
+    public function testProxiedLiteralIpTargetIsLeftToEvaluate(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        new HttpRules()
+            ->denyPrivateNetworks()
+            ->assertProxiedTargetAllowed(self::request('http://93.184.216.34/'));
+    }
+
     public function testDenyPrivateNetworks(): void
     {
         $rules = new HttpRules()->denyPrivateNetworks();

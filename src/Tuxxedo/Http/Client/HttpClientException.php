@@ -267,6 +267,21 @@ class HttpClientException extends Exception implements PrefersResponseCodeInterf
         );
     }
 
+    public static function fromUnresolvableHost(
+        ClientRequestInterface $request,
+        string $host,
+    ): self {
+        return new self(
+            message: \sprintf(
+                '%s was denied because %s could not be resolved to check it against private networks',
+                self::formatTarget($request),
+                self::formatQuoted($host),
+            ),
+            failure: HttpClientFailure::RULE,
+            request: $request,
+        );
+    }
+
     public static function fromUnmatchedRequest(
         ClientRequestInterface $request,
     ): self {

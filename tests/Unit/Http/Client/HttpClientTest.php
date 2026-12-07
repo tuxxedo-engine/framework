@@ -1512,6 +1512,28 @@ class HttpClientTest extends TestCase
         self::assertSame(3, \sizeof($transport->requests));
     }
 
+    public function testPrivateNetworkDenialResolvesHostnamesSentThroughAProxy(): void
+    {
+        $transport = new ScriptedTransport(
+            [
+                self::response(),
+            ],
+        );
+
+        $client = self::client($transport, baseUrl: null)
+            ->withRules(new HttpRules()->denyPrivateNetworks())
+            ->withProxy(new Proxy('http://proxy.example:3128'));
+
+        try {
+            $client->get('http://localhost/');
+
+            self::fail('Expected HttpClientException');
+        } catch (HttpClientException) {
+        }
+
+        self::assertSame(0, \sizeof($transport->requests));
+    }
+
     public function testRulesFakeResponsesThroughTheWholePipeline(): void
     {
         $transport = new ScriptedTransport();
