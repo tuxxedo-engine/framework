@@ -233,6 +233,41 @@ class MailException extends Exception
     /**
      * @codeCoverageIgnore
      */
+    public static function fromInvalidSmtpTimeout(
+        string $option,
+        int $value,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'SMTP %s must be greater than 0, got %d',
+                $option,
+                $value,
+            ),
+        );
+    }
+
+    public static function fromInvalidSmtpReuseLimit(
+        int $value,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'SMTP reuseLimit must be 0 or greater, got %d',
+                $value,
+            ),
+        );
+    }
+
+    public static function fromInvalidSmtpPort(
+        int $port,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'SMTP port must be between 1 and 65535, got %d',
+                $port,
+            ),
+        );
+    }
+
     public static function fromSmtpConnectionFailure(
         string $host,
         int $port,
