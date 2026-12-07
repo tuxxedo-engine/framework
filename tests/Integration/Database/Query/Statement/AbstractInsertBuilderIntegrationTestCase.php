@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Integration\Database\Query\Statement;
 
+use Tuxxedo\Database\SqlException;
+
 abstract class AbstractInsertBuilderIntegrationTestCase extends AbstractBuilderIntegrationTestCase
 {
     private function createTypesSchema(): void
@@ -392,6 +394,24 @@ abstract class AbstractInsertBuilderIntegrationTestCase extends AbstractBuilderI
         self::assertSame(
             'Zoë 你好',
             $row['name'],
+        );
+    }
+
+    public function testInsertSetSameColumnTwiceThrows(): void
+    {
+        $builder = $this->connection->insert(
+            table: 'users',
+        )
+            ->set(
+                column: 'name',
+                value: 'a',
+            );
+
+        $this->expectException(SqlException::class);
+
+        $builder->set(
+            column: 'name',
+            value: 'b',
         );
     }
 }

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Integration\Database\Query\Statement;
 
 use Tuxxedo\Database\Query\Statement\UpdateStatement;
+use Tuxxedo\Database\SqlException;
 
 abstract class AbstractUpdateBuilderIntegrationTestCase extends AbstractWhereClauseBuilderIntegrationTestCase
 {
@@ -350,6 +351,74 @@ abstract class AbstractUpdateBuilderIntegrationTestCase extends AbstractWhereCla
                 )
                 ->execute()
                 ->affectedRows,
+        );
+    }
+
+    public function testUpdateSetSameColumnTwiceThrows(): void
+    {
+        $builder = $this->connection->update(
+            table: 'users',
+        )
+            ->set(
+                column: 'name',
+                value: 'a',
+            );
+
+        $this->expectException(SqlException::class);
+
+        $builder->set(
+            column: 'name',
+            value: 'b',
+        );
+    }
+
+    public function testUpdateIncrementAfterSetOnSameColumnThrows(): void
+    {
+        $builder = $this->connection->update(
+            table: 'counters',
+        )
+            ->set(
+                column: 'num',
+                value: 100,
+            );
+
+        $this->expectException(SqlException::class);
+
+        $builder->increment(
+            column: 'num',
+        );
+    }
+
+    public function testUpdateSetAfterIncrementOnSameColumnThrows(): void
+    {
+        $builder = $this->connection->update(
+            table: 'counters',
+        )
+            ->increment(
+                column: 'num',
+            );
+
+        $this->expectException(SqlException::class);
+
+        $builder->set(
+            column: 'num',
+            value: 3,
+        );
+    }
+
+    public function testUpdateDecrementAfterIncrementOnSameColumnThrows(): void
+    {
+        $builder = $this->connection->update(
+            table: 'counters',
+        )
+            ->increment(
+                column: 'num',
+            );
+
+        $this->expectException(SqlException::class);
+
+        $builder->decrement(
+            column: 'num',
         );
     }
 }

@@ -146,6 +146,17 @@ class SqlException extends Exception
         );
     }
 
+    public static function fromDuplicateColumnAssignment(
+        string $column,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Column `%s` is already assigned on this statement',
+                $column,
+            ),
+        );
+    }
+
     public static function fromInvalidJoinCondition(
         string $table,
     ): self {

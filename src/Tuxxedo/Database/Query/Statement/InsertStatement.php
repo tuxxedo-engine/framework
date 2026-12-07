@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Query\Statement;
 
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
+use Tuxxedo\Database\SqlException;
 
 class InsertStatement extends AbstractStatement implements InsertStatementInterface
 {
@@ -43,6 +44,12 @@ class InsertStatement extends AbstractStatement implements InsertStatementInterf
         string $column,
         string|int|float|bool|null $value,
     ): static {
+        if (\in_array($column, $this->columns, true)) {
+            throw SqlException::fromDuplicateColumnAssignment(
+                column: $column,
+            );
+        }
+
         $parameterKey = 'col_' . \sizeof($this->columns);
 
         $this->columns[':' . $parameterKey] = $column;

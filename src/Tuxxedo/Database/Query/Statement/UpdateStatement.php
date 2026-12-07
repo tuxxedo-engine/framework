@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Query\Statement;
 
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
+use Tuxxedo\Database\SqlException;
 
 class UpdateStatement extends AbstractWhereStatement implements UpdateStatementInterface
 {
@@ -96,6 +97,8 @@ class UpdateStatement extends AbstractWhereStatement implements UpdateStatementI
         string $column,
         string|int|float|bool|null $value,
     ): static {
+        $this->assertColumnUnassigned($column);
+
         $parameterKey = 'set_' . \sizeof($this->columns);
 
         $this->columns[$parameterKey] = $column;
@@ -108,6 +111,8 @@ class UpdateStatement extends AbstractWhereStatement implements UpdateStatementI
         string $column,
         int|float $amount = 1,
     ): static {
+        $this->assertColumnUnassigned($column);
+
         $this->expressions[$column] = \sprintf(
             '+ %s',
             \is_int($amount)
@@ -122,6 +127,8 @@ class UpdateStatement extends AbstractWhereStatement implements UpdateStatementI
         string $column,
         int|float $amount = 1,
     ): static {
+        $this->assertColumnUnassigned($column);
+
         $this->expressions[$column] = \sprintf(
             '- %s',
             \is_int($amount)
@@ -130,5 +137,18 @@ class UpdateStatement extends AbstractWhereStatement implements UpdateStatementI
         );
 
         return $this;
+    }
+
+    private function assertColumnUnassigned(
+        string $column,
+    ): void {
+        if (
+            \in_array($column, $this->columns, true) ||
+            \array_key_exists($column, $this->expressions)
+        ) {
+            throw SqlException::fromDuplicateColumnAssignment(
+                column: $column,
+            );
+        }
     }
 }
