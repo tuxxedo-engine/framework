@@ -21,6 +21,7 @@ class MailTemplate
     public function __construct(
         public readonly string $name,
         public readonly BodyType $bodyType = BodyType::HTML,
+        public readonly bool $inherit = true,
     ) {
     }
 
@@ -33,11 +34,28 @@ class MailTemplate
         $reflector = new \ReflectionClass($target);
         $attributes = $reflector->getAttributes(self::class);
 
-        if ($attributes === []) {
-            return null;
+        if ($attributes !== []) {
+            /** @var self */
+            return $attributes[0]->newInstance();
         }
 
-        /** @var self */
-        return $attributes[0]->newInstance();
+        $parent = $reflector->getParentClass();
+
+        while ($parent !== false) {
+            $attributes = $parent->getAttributes(self::class);
+
+            if ($attributes !== []) {
+                /** @var self $attribute */
+                $attribute = $attributes[0]->newInstance();
+
+                return $attribute->inherit
+                    ? $attribute
+                    : null;
+            }
+
+            $parent = $parent->getParentClass();
+        }
+
+        return null;
     }
 }

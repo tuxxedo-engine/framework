@@ -14,6 +14,10 @@ declare(strict_types=1);
 namespace Unit\Mail\Attribute;
 
 use PHPUnit\Framework\TestCase;
+use Support\Mail\StubGrandchildTemplateMessage;
+use Support\Mail\StubInheritedTemplateMessage;
+use Support\Mail\StubNonInheritableChildMessage;
+use Support\Mail\StubOwnTemplateChildMessage;
 use Support\Mail\StubTemplateMessage;
 use Tuxxedo\Mail\Attribute\MailTemplate;
 use Tuxxedo\Mail\BodyType;
@@ -78,6 +82,54 @@ class MailTemplateTest extends TestCase
         self::assertSame(
             BodyType::HTML,
             $attribute->bodyType,
+        );
+    }
+
+    public function testInheritDefaultsToTrue(): void
+    {
+        $attribute = new MailTemplate(
+            name: 'foo',
+        );
+
+        self::assertTrue($attribute->inherit);
+    }
+
+    public function testExtractFromInheritsParentTemplate(): void
+    {
+        self::assertSame(
+            'stub',
+            MailTemplate::extractFrom(
+                target: StubInheritedTemplateMessage::class,
+            )?->name,
+        );
+    }
+
+    public function testExtractFromInheritsAcrossSeveralLevels(): void
+    {
+        self::assertSame(
+            'stub',
+            MailTemplate::extractFrom(
+                target: StubGrandchildTemplateMessage::class,
+            )?->name,
+        );
+    }
+
+    public function testExtractFromPrefersOwnTemplateOverParent(): void
+    {
+        self::assertSame(
+            'own',
+            MailTemplate::extractFrom(
+                target: StubOwnTemplateChildMessage::class,
+            )?->name,
+        );
+    }
+
+    public function testExtractFromStopsAtNearestNonInheritableAncestor(): void
+    {
+        self::assertNull(
+            MailTemplate::extractFrom(
+                target: StubNonInheritableChildMessage::class,
+            ),
         );
     }
 }
