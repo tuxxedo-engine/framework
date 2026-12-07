@@ -20,7 +20,7 @@ use Tuxxedo\Router\PrefixInterface;
 
 class PathCompiler implements PathCompilerInterface
 {
-    private const string ARGUMENT_REGEX = '/(\/?)\{(\??)([a-zA-Z_][a-zA-Z0-9_]*)(?::([^}]+)|<([^>]+)>)?}/';
+    public const string ARGUMENT_REGEX = '/(\/?)\{(\??)([a-zA-Z_][a-zA-Z0-9_]*)(?::([^}]+)|<([^>]+)>)?}/';
 
     public function __construct(
         private readonly TypePatternRegistryInterface $patterns,

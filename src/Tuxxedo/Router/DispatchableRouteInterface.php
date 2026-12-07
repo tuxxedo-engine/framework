@@ -26,5 +26,8 @@ interface DispatchableRouteInterface
         get;
     }
 
+    /**
+     * @throws RouterException
+     */
     public function asUrl(): ?string;
 }

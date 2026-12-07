@@ -134,6 +134,17 @@ class RouterException extends Exception
         );
     }
 
+    public static function fromInvalidUrlArgument(
+        string $path,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Generated URL "%s" does not match its route',
+                $path,
+            ),
+        );
+    }
+
     public static function fromInvalidNamedRoute(
         string $name,
     ): self {

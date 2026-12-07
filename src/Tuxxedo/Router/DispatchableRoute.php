@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Router;
 
+use Tuxxedo\Router\Compiler\PathCompiler;
+
 readonly class DispatchableRoute implements DispatchableRouteInterface
 {
     /**
@@ -43,10 +45,32 @@ readonly class DispatchableRoute implements DispatchableRouteInterface
             }
         }
 
+        $path = $this->substitute(
+            encode: false,
+        );
+
+        if (
+            $path !== null &&
+            $this->route->regexPath !== null &&
+            \preg_match($this->route->regexPath, $path) !== 1
+        ) {
+            throw RouterException::fromInvalidUrlArgument(
+                path: $path,
+            );
+        }
+
+        return $this->substitute(
+            encode: true,
+        );
+    }
+
+    private function substitute(
+        bool $encode,
+    ): ?string {
         return \preg_replace_callback(
-            '/\\/\\{(\\??)([a-zA-Z_][a-zA-Z0-9_]*)(?::([^}]+)|<([^>]+)>)?}/',
-            function (array $matches): string {
-                $name = $matches[2];
+            PathCompiler::ARGUMENT_REGEX,
+            function (array $matches) use ($encode): string {
+                $name = $matches[3];
                 $value = $this->arguments[$name] ?? null;
 
                 if ($value === null) {
@@ -67,7 +91,9 @@ readonly class DispatchableRoute implements DispatchableRouteInterface
                     return '';
                 }
 
-                return '/' . $value;
+                return $matches[1] . ($encode
+                    ? \rawurlencode($value)
+                    : $value);
             },
             $this->route->path,
         );

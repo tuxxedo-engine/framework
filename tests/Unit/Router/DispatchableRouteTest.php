@@ -22,6 +22,7 @@ use Tuxxedo\Router\DispatchableRouteInterface;
 use Tuxxedo\Router\Route;
 use Tuxxedo\Router\RouteArgument;
 use Tuxxedo\Router\RouteArgumentInterface;
+use Tuxxedo\Router\RouterException;
 
 class DispatchableRouteTest extends TestCase
 {
@@ -31,12 +32,14 @@ class DispatchableRouteTest extends TestCase
     private function makeRoute(
         string $path = '/home',
         array $arguments = [],
+        ?string $regexPath = null,
     ): Route {
         return new Route(
             method: Method::GET,
             path: $path,
             controller: static::class,
             action: 'index',
+            regexPath: $regexPath,
             arguments: $arguments,
         );
     }
@@ -301,5 +304,110 @@ class DispatchableRouteTest extends TestCase
         );
 
         self::assertSame('/users/5', $dispatchable->asUrl());
+    }
+
+    public function testAsUrlEncodesArgumentValue(): void
+    {
+        $dispatchable = new DispatchableRoute(
+            route: $this->makeRoute(
+                path: '/search/{q}',
+                arguments: [
+                    $this->makeArgument('q'),
+                ],
+                regexPath: '#^/search/(?<q>[^/]+)$#D',
+            ),
+            arguments: [
+                'q' => 'a b?x=1#y',
+            ],
+        );
+
+        self::assertSame(
+            '/search/a%20b%3Fx%3D1%23y',
+            $dispatchable->asUrl(),
+        );
+    }
+
+    public function testAsUrlFillsPlaceholderNotPrecededBySlash(): void
+    {
+        $dispatchable = new DispatchableRoute(
+            route: $this->makeRoute(
+                path: '/file-{id}',
+                arguments: [
+                    $this->makeArgument('id'),
+                ],
+                regexPath: '#^/file-(?<id>[^/]+)$#D',
+            ),
+            arguments: [
+                'id' => '7',
+            ],
+        );
+
+        self::assertSame(
+            '/file-7',
+            $dispatchable->asUrl(),
+        );
+    }
+
+    public function testAsUrlThrowsForValueContainingSlash(): void
+    {
+        $dispatchable = new DispatchableRoute(
+            route: $this->makeRoute(
+                path: '/profile/{slug}',
+                arguments: [
+                    $this->makeArgument('slug'),
+                ],
+                regexPath: '#^/profile/(?<slug>[^/]+)$#D',
+            ),
+            arguments: [
+                'slug' => 'a/b',
+            ],
+        );
+
+        $this->expectException(RouterException::class);
+        $this->expectExceptionMessage('does not match its route');
+
+        $dispatchable->asUrl();
+    }
+
+    public function testAsUrlThrowsForValueThatWouldMakeAProtocolRelativeUrl(): void
+    {
+        $dispatchable = new DispatchableRoute(
+            route: $this->makeRoute(
+                path: '/{lang}',
+                arguments: [
+                    $this->makeArgument('lang'),
+                ],
+                regexPath: '#^/(?<lang>[^/]+)$#D',
+            ),
+            arguments: [
+                'lang' => '/evil.example',
+            ],
+        );
+
+        $this->expectException(RouterException::class);
+        $this->expectExceptionMessage('does not match its route');
+
+        $dispatchable->asUrl();
+    }
+
+    public function testAsUrlThrowsForValueFailingConstraint(): void
+    {
+        $dispatchable = new DispatchableRoute(
+            route: $this->makeRoute(
+                path: '/users/{id:\\d+}',
+                arguments: [
+                    $this->makeArgument('id'),
+                ],
+                regexPath: '#^/users/(?<id>\\d+)$#D',
+            ),
+            arguments: [
+                'id' => 'abc',
+            ],
+        );
+
+        $this->expectException(RouterException::class);
+        $this->expectExceptionMessage('does not match its route');
+
+        $dispatchable->asUrl();
     }
 }
