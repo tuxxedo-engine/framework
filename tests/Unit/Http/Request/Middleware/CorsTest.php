@@ -220,6 +220,67 @@ class CorsTest extends TestCase
         );
     }
 
+    public function testHandleAddsVaryOriginWhenOriginNotAllowed(): void
+    {
+        $response = (new Cors(
+            allowedOrigins: [
+                'https://example.com',
+            ],
+        ))->handle(
+            request: $this->makeRequest(
+                headers: new StubHeaderContext(
+                    [
+                        'Origin' => 'https://evil.com',
+                    ],
+                ),
+            ),
+            next: new RecordingMiddleware(),
+        );
+
+        self::assertSame(
+            'Origin',
+            $this->findHeader(
+                response: $response,
+                name: 'Vary',
+            ),
+        );
+    }
+
+    public function testHandleAddsVaryOriginWhenOriginAbsentUnderExactMatch(): void
+    {
+        $response = (new Cors(
+            allowedOrigins: [
+                'https://example.com',
+            ],
+        ))->handle(
+            request: $this->makeRequest(),
+            next: new RecordingMiddleware(),
+        );
+
+        self::assertSame(
+            'Origin',
+            $this->findHeader(
+                response: $response,
+                name: 'Vary',
+            ),
+        );
+    }
+
+    public function testHandleOmitsVaryWhenOriginAbsentUnderWildcard(): void
+    {
+        $response = (new Cors())->handle(
+            request: $this->makeRequest(),
+            next: new RecordingMiddleware(),
+        );
+
+        self::assertNull(
+            $this->findHeader(
+                response: $response,
+                name: 'Vary',
+            ),
+        );
+    }
+
     public function testHandlePassesThroughOptionsWithoutPreflightHeader(): void
     {
         $next = new RecordingMiddleware();
@@ -470,7 +531,7 @@ class CorsTest extends TestCase
         );
     }
 
-    public function testHandlePreflightSkipsVaryWhenOriginNotAllowed(): void
+    public function testHandlePreflightAddsVaryOriginWhenOriginNotAllowed(): void
     {
         $next = new RecordingMiddleware();
 
@@ -491,7 +552,8 @@ class CorsTest extends TestCase
             next: $next,
         );
 
-        self::assertNull(
+        self::assertSame(
+            'Origin',
             $this->findHeader(
                 response: $response,
                 name: 'Vary',

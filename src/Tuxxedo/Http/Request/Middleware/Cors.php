@@ -80,7 +80,9 @@ readonly class Cors implements MiddlewareInterface
         MiddlewareInterface $next,
     ): ResponseInterface {
         if (!$request->headers->has('Origin')) {
-            return $next->handle($request, $next);
+            return $this->varyOnOrigin(
+                $next->handle($request, $next),
+            );
         }
 
         $origin = $request->headers->string('Origin');
@@ -90,16 +92,30 @@ readonly class Cors implements MiddlewareInterface
             $request->method === Method::OPTIONS &&
             $request->headers->has('Access-Control-Request-Method')
         ) {
-            return $this->buildPreflightResponse($allowOrigin);
+            return $this->varyOnOrigin(
+                $this->buildPreflightResponse($allowOrigin),
+            );
         }
 
-        $response = $next->handle($request, $next);
+        $response = $this->varyOnOrigin(
+            $next->handle($request, $next),
+        );
 
         if ($allowOrigin === null) {
             return $response;
         }
 
         return $this->decorateResponse($response, $allowOrigin);
+    }
+
+    private function varyOnOrigin(
+        ResponseInterface $response,
+    ): ResponseInterface {
+        if ($this->wildcardOrigin) {
+            return $response;
+        }
+
+        return $response->withVary('Origin');
     }
 
     private function resolveAllowOrigin(
@@ -132,10 +148,6 @@ readonly class Cors implements MiddlewareInterface
             $response = $response->withHeader(
                 new Header('Access-Control-Allow-Origin', $allowOrigin),
             );
-
-            if ($allowOrigin !== '*') {
-                $response = $response->withVary('Origin');
-            }
         }
 
         if ($this->allowCredentials) {
@@ -154,10 +166,6 @@ readonly class Cors implements MiddlewareInterface
         $response = $response->withHeader(
             new Header('Access-Control-Allow-Origin', $allowOrigin),
         );
-
-        if ($allowOrigin !== '*') {
-            $response = $response->withVary('Origin');
-        }
 
         if ($this->exposedHeadersHeader !== '') {
             $response = $response->withHeader(
