@@ -30,12 +30,22 @@ class HttpRules implements HttpRulesInterface
         '127.0.0.0/8',
         '169.254.0.0/16',
         '172.16.0.0/12',
+        '192.0.0.0/24',
         '192.168.0.0/16',
+        '198.18.0.0/15',
+        '224.0.0.0/4',
+        '240.0.0.0/4',
         '::/128',
         '::1/128',
+        '64:ff9b:1::/48',
         'fc00::/7',
         'fe80::/10',
+        'ff00::/8',
     ];
+
+    private const string NAT64_PREFIX = "\x00\x64\xff\x9b\x00\x00\x00\x00\x00\x00\x00\x00";
+
+    private const string SIX_TO_FOUR_PREFIX = "\x20\x02";
 
     /**
      * @var list<Rule>
@@ -167,7 +177,43 @@ class HttpRules implements HttpRulesInterface
     public function allowsAddress(
         string $address,
     ): bool {
-        return $this->privateNetworks === null || !$this->privateNetworks->contains($address);
+        if ($this->privateNetworks === null) {
+            return true;
+        }
+
+        if ($this->privateNetworks->contains($address)) {
+            return false;
+        }
+
+        $embedded = self::embeddedIpv4($address);
+
+        return $embedded === null || !$this->privateNetworks->contains($embedded);
+    }
+
+    private static function embeddedIpv4(
+        string $address,
+    ): ?string {
+        $packed = \inet_pton($address);
+
+        if ($packed === false || \strlen($packed) !== 16) {
+            return null;
+        }
+
+        $ipv4 = match (true) {
+            \str_starts_with($packed, self::NAT64_PREFIX) => \substr($packed, 12, 4),
+            \str_starts_with($packed, self::SIX_TO_FOUR_PREFIX) => \substr($packed, 2, 4),
+            default => null,
+        };
+
+        if ($ipv4 === null) {
+            return null;
+        }
+
+        $text = \inet_ntop($ipv4);
+
+        return $text !== false
+            ? $text
+            : null;
     }
 
     /**

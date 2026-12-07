@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Http\Client;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Http\Client\HttpClientException;
 use Tuxxedo\Http\Client\HttpClientFailure;
@@ -111,6 +112,74 @@ class HttpRulesTest extends TestCase
 
         self::assertInstanceOf(HttpClientException::class, $result);
         self::assertSame(HttpClientFailure::TIMEOUT, $result->failure);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function deniedAddressProvider(): array
+    {
+        return [
+            '192.0.0.8' => [
+                '192.0.0.8',
+            ],
+            '198.18.0.1' => [
+                '198.18.0.1',
+            ],
+            '224.0.0.1' => [
+                '224.0.0.1',
+            ],
+            '255.255.255.255' => [
+                '255.255.255.255',
+            ],
+            'ff02::1' => [
+                'ff02::1',
+            ],
+            '::ffff:169.254.169.254' => [
+                '::ffff:169.254.169.254',
+            ],
+            '64:ff9b::a9fe:a9fe' => [
+                '64:ff9b::a9fe:a9fe',
+            ],
+            '64:ff9b::a00:1' => [
+                '64:ff9b::a00:1',
+            ],
+            '64:ff9b:1::1' => [
+                '64:ff9b:1::1',
+            ],
+            '2002:a9fe:a9fe::1' => [
+                '2002:a9fe:a9fe::1',
+            ],
+        ];
+    }
+
+    #[DataProvider('deniedAddressProvider')]
+    public function testDenyPrivateNetworksCoversReservedAndEmbeddedAddresses(
+        string $address,
+    ): void {
+        self::assertFalse(new HttpRules()->denyPrivateNetworks()->allowsAddress($address));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function allowedAddressProvider(): array
+    {
+        return [
+            '64:ff9b::5db8:d822' => [
+                '64:ff9b::5db8:d822',
+            ],
+            '2002:5db8:d822::1' => [
+                '2002:5db8:d822::1',
+            ],
+        ];
+    }
+
+    #[DataProvider('allowedAddressProvider')]
+    public function testDenyPrivateNetworksAllowsEmbeddedPublicAddresses(
+        string $address,
+    ): void {
+        self::assertTrue(new HttpRules()->denyPrivateNetworks()->allowsAddress($address));
     }
 
     public function testDenyPrivateNetworks(): void
