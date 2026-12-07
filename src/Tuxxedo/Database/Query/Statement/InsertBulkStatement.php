@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\DatabaseException;
+use Tuxxedo\Database\Driver\ConnectionInterface;
+use Tuxxedo\Database\Driver\ResultSetInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\SqlException;
 
@@ -33,8 +36,22 @@ class InsertBulkStatement extends AbstractStatement implements InsertBulkStateme
      */
     private int $rowCount = 0;
 
+    private int $chunkSize = 1000;
+
     protected function generateSql(
         DialectInterface $dialect,
+    ): string {
+        return $this->generateRowsSql(
+            dialect: $dialect,
+            start: 0,
+            end: $this->rowCount,
+        );
+    }
+
+    private function generateRowsSql(
+        DialectInterface $dialect,
+        int $start,
+        int $end,
     ): string {
         $rowPlaceholders = [];
         $quotedColumns = \array_map(
@@ -42,7 +59,7 @@ class InsertBulkStatement extends AbstractStatement implements InsertBulkStateme
             \array_values($this->columns),
         );
 
-        for ($i = 0; $i < $this->rowCount; $i++) {
+        for ($i = $start; $i < $end; $i++) {
             $slots = \array_map(
                 static fn (string $key): string => $key . '_' . $i,
                 \array_keys($this->columns),
@@ -116,5 +133,63 @@ class InsertBulkStatement extends AbstractStatement implements InsertBulkStateme
         }
 
         return $this;
+    }
+
+    public function chunkSize(
+        int $rows,
+    ): static {
+        if ($rows < 1) {
+            throw SqlException::fromInvalidChunkSize(
+                chunkSize: $rows,
+            );
+        }
+
+        $this->chunkSize = $rows;
+
+        return $this;
+    }
+
+    public function execute(
+        ?ConnectionInterface $connection = null,
+    ): ResultSetInterface {
+        $resolvedConnection = $connection ?? $this->connection;
+
+        if ($resolvedConnection === null) {
+            throw DatabaseException::fromNoConnectionAvailable();
+        }
+
+        if ($this->rowCount <= $this->chunkSize) {
+            return parent::execute($resolvedConnection);
+        }
+
+        return $resolvedConnection->nestedTransaction(
+            function (ConnectionInterface $connection): ResultSetInterface {
+                $affectedRows = 0;
+
+                for ($start = 0; $start < $this->rowCount; $start += $this->chunkSize) {
+                    $statement = $connection->statementParser->parse(
+                        sql: $this->generateRowsSql(
+                            dialect: $connection->dialect,
+                            start: $start,
+                            end: \min($start + $this->chunkSize, $this->rowCount),
+                        ),
+                        parameters: $this->parameters,
+                    );
+
+                    $affectedRows += $connection->query(
+                        sql: $statement->sql,
+                        parameters: \array_combine(
+                            \range(1, \sizeof($statement->parameters)),
+                            $statement->parameters,
+                        ),
+                        native: true,
+                    )->affectedRows;
+                }
+
+                return new DmlResultSet(
+                    affectedRows: $affectedRows,
+                );
+            },
+        );
     }
 }

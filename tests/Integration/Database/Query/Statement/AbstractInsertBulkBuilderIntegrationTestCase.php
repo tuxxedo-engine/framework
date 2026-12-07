@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Integration\Database\Query\Statement;
 
+use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\SqlException;
 
 abstract class AbstractInsertBulkBuilderIntegrationTestCase extends AbstractBuilderIntegrationTestCase
@@ -202,5 +203,133 @@ abstract class AbstractInsertBulkBuilderIntegrationTestCase extends AbstractBuil
                     'email' => 'bob@example.test',
                 ],
             );
+    }
+
+    public function testInsertBulkAboveDefaultChunkSizeInsertsAllRows(): void
+    {
+        $this->createUsersSchema();
+
+        $rows = [];
+
+        for ($i = 0; $i < 2500; $i++) {
+            $rows[] = [
+                'name' => 'user' . $i,
+                'email' => null,
+            ];
+        }
+
+        $result = $this->connection->insertBulk(
+            table: 'users',
+        )
+            ->values(...$rows)
+            ->execute();
+
+        self::assertSame(
+            2500,
+            $result->affectedRows,
+        );
+
+        self::assertEquals(
+            2500,
+            $this->connection->query(
+                sql: 'SELECT COUNT(*) AS c FROM users',
+                native: true,
+            )->fetchAssoc()['c'],
+        );
+    }
+
+    public function testInsertBulkWithCustomChunkSizeInsertsAllRows(): void
+    {
+        $this->createUsersSchema();
+
+        $result = $this->connection->insertBulk(
+            table: 'users',
+        )
+            ->chunkSize(2)
+            ->values(
+                [
+                    'name' => 'Alice',
+                    'email' => null,
+                ],
+                [
+                    'name' => 'Bob',
+                    'email' => null,
+                ],
+                [
+                    'name' => 'Charlie',
+                    'email' => null,
+                ],
+                [
+                    'name' => 'Dave',
+                    'email' => null,
+                ],
+                [
+                    'name' => 'Eve',
+                    'email' => null,
+                ],
+            )
+            ->execute();
+
+        self::assertSame(
+            5,
+            $result->affectedRows,
+        );
+
+        self::assertEquals(
+            5,
+            $this->connection->query(
+                sql: 'SELECT COUNT(*) AS c FROM users',
+                native: true,
+            )->fetchAssoc()['c'],
+        );
+    }
+
+    public function testInsertBulkChunkFailureRollsBackEarlierChunks(): void
+    {
+        $this->createUsersSchema();
+
+        $statement = $this->connection->insertBulk(
+            table: 'users',
+        )
+            ->chunkSize(2)
+            ->values(
+                [
+                    'name' => 'Alice',
+                    'email' => null,
+                ],
+                [
+                    'name' => 'Bob',
+                    'email' => null,
+                ],
+                [
+                    'name' => null,
+                    'email' => null,
+                ],
+            );
+
+        try {
+            $statement->execute();
+
+            self::fail('Expected the last chunk to violate NOT NULL');
+        } catch (DatabaseException) {
+        }
+
+        self::assertEquals(
+            0,
+            $this->connection->query(
+                sql: 'SELECT COUNT(*) AS c FROM users',
+                native: true,
+            )->fetchAssoc()['c'],
+        );
+    }
+
+    public function testInsertBulkChunkSizeBelowOneThrows(): void
+    {
+        $this->expectException(SqlException::class);
+
+        $this->connection->insertBulk(
+            table: 'users',
+        )
+            ->chunkSize(0);
     }
 }

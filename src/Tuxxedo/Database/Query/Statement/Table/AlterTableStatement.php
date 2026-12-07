@@ -19,6 +19,7 @@ use Tuxxedo\Database\Driver\ResultSetInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\Query\Parser\StatementParserResult;
 use Tuxxedo\Database\Query\Parser\StatementParserResultInterface;
+use Tuxxedo\Database\Query\Statement\DmlResultSet;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddForeignKey;
@@ -228,24 +229,19 @@ class AlterTableStatement implements AlterTableStatementInterface
         $resolvedConnection = $this->resolveConnection($connection);
         $statements = $this->generateStatements($resolvedConnection->dialect);
 
-        $lastResult = null;
+        $affectedRows = 0;
 
         foreach ($statements as $result) {
-            $lastResult = $resolvedConnection->query(
+            $affectedRows += $resolvedConnection->query(
                 sql: $result->sql,
                 parameters: $result->parameters,
                 native: true,
-            );
+            )->affectedRows;
         }
 
-        if ($lastResult === null) {
-            $lastResult = $resolvedConnection->query(
-                sql: 'SELECT 1',
-                native: true,
-            );
-        }
-
-        return $lastResult;
+        return new DmlResultSet(
+            affectedRows: $affectedRows,
+        );
     }
 
     /**

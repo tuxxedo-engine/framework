@@ -100,6 +100,17 @@ class SqlException extends Exception
         );
     }
 
+    public static function fromInvalidChunkSize(
+        int $chunkSize,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Bulk insert chunk size must be at least 1, got %d',
+                $chunkSize,
+            ),
+        );
+    }
+
     public static function fromUnknownOperator(
         string $value,
         string $enum,

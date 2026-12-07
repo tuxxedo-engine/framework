@@ -19,6 +19,7 @@ use Support\Database\StubDialect;
 use Support\Database\StubResultSet;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Query\Parser\StatementParserResult;
+use Tuxxedo\Database\Query\Statement\DmlResultSet;
 use Tuxxedo\Database\Query\Statement\Table\AlterTableStatement;
 use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
@@ -580,7 +581,8 @@ class AlterTableStatementTest extends TestCase
 
         $result = $statement->execute();
 
-        self::assertInstanceOf(StubResultSet::class, $result);
+        self::assertInstanceOf(DmlResultSet::class, $result);
+        self::assertSame(0, $result->affectedRows);
         self::assertSame(
             [
                 'ALTER TABLE "widgets" ADD COLUMN "quantity" INTEGER',
@@ -590,7 +592,7 @@ class AlterTableStatementTest extends TestCase
         );
     }
 
-    public function testExecuteWithNoStatementsRunsFallbackQuery(): void
+    public function testExecuteWithNoStatementsRunsNoQuery(): void
     {
         $dialect = new StubDialect();
 
@@ -606,11 +608,10 @@ class AlterTableStatementTest extends TestCase
 
         $result = $statement->execute();
 
-        self::assertInstanceOf(StubResultSet::class, $result);
+        self::assertInstanceOf(DmlResultSet::class, $result);
+        self::assertSame(0, $result->affectedRows);
         self::assertSame(
-            [
-                'SELECT 1',
-            ],
+            [],
             $connection->recordedQueries,
         );
     }

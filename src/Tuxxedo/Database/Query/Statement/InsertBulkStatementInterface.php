@@ -25,4 +25,11 @@ interface InsertBulkStatementInterface extends StatementInterface
     public function values(
         array ...$rows,
     ): static;
+
+    /**
+     * @throws SqlException
+     */
+    public function chunkSize(
+        int $rows,
+    ): static;
 }
