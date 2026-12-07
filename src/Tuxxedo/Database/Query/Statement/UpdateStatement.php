@@ -52,12 +52,24 @@ class UpdateStatement extends AbstractWhereStatement implements UpdateStatementI
             );
         }
 
+        $withSql = $this->generateWithSql($dialect);
+        $joinSql = $this->generateJoinSql($dialect);
+
+        if ($joinSql !== '') {
+            return $withSql . $dialect->filteredUpdate(
+                table: $this->table,
+                setSql: \join(', ', $clauses),
+                joinSql: $joinSql,
+                whereSql: $this->generateConditionSql($dialect),
+            );
+        }
+
         return \sprintf(
             '%sUPDATE %s SET %s%s',
-            $this->generateWithSql($dialect),
+            $withSql,
             $dialect->identifier($this->table),
             \join(', ', $clauses),
-            $this->generateWhereSql($dialect),
+            $this->generateConditionSql($dialect),
         );
     }
 

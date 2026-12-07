@@ -72,10 +72,21 @@ interface DialectInterface
     /**
      * @throws SqlException
      */
-    public function deleteWithLimit(
+    public function filteredUpdate(
         string $table,
+        string $setSql,
+        string $joinSql,
         string $whereSql,
-        int $limit,
+    ): string;
+
+    /**
+     * @throws SqlException
+     */
+    public function filteredDelete(
+        string $table,
+        string $joinSql,
+        string $whereSql,
+        ?int $limit,
     ): string;
 
     public function interpretBoolean(

@@ -103,12 +103,22 @@ class UuidColumnTest extends TestCase
                 return '';
             }
 
-            public function deleteWithLimit(
+            public function filteredUpdate(
                 string $table,
+                string $setSql,
+                string $joinSql,
                 string $whereSql,
-                int $limit,
             ): string {
-                return 'DELETE FROM ' . $table . $whereSql . ' LIMIT ' . $limit;
+                return 'UPDATE ' . $table . $joinSql . ' SET ' . $setSql . $whereSql;
+            }
+
+            public function filteredDelete(
+                string $table,
+                string $joinSql,
+                string $whereSql,
+                ?int $limit,
+            ): string {
+                return 'DELETE FROM ' . $table . $joinSql . $whereSql . ($limit !== null ? ' LIMIT ' . $limit : '');
             }
 
             public function interpretBoolean(

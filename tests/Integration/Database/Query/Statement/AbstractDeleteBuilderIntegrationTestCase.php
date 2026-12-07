@@ -272,4 +272,71 @@ abstract class AbstractDeleteBuilderIntegrationTestCase extends AbstractWhereCla
             )->fetchAssoc()['c'],
         );
     }
+
+    public function testDeleteWithJoinOnlyDeletesMatchingRows(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+        $this->createPostsSchema();
+        $this->seedPosts();
+
+        $result = $this->connection->delete(
+            table: 'posts',
+        )
+            ->innerJoin(
+                table: 'users',
+                first: 'users.id',
+                second: 'posts.user_id',
+            )
+            ->where(
+                column: 'users.name',
+                value: 'Bob',
+            )
+            ->execute();
+
+        self::assertSame(
+            2,
+            $result->affectedRows,
+        );
+
+        self::assertSame(
+            'Post by Alice',
+            $this->connection->query(
+                sql: 'SELECT title FROM posts',
+                native: true,
+            )->fetchAssoc()['title'],
+        );
+    }
+
+    public function testDeleteWithLeftJoinRemovesRowsWithoutMatch(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+        $this->createPostsSchema();
+        $this->seedPosts();
+
+        $result = $this->connection->delete(
+            table: 'users',
+        )
+            ->leftJoin(
+                table: 'posts',
+                first: 'posts.user_id',
+                second: 'users.id',
+            )
+            ->whereNull('posts.id')
+            ->execute();
+
+        self::assertSame(
+            1,
+            $result->affectedRows,
+        );
+
+        self::assertEquals(
+            0,
+            $this->connection->query(
+                sql: "SELECT COUNT(*) AS c FROM users WHERE name = 'Charlie'",
+                native: true,
+            )->fetchAssoc()['c'],
+        );
+    }
 }

@@ -120,16 +120,42 @@ class MysqlDialect implements DialectInterface
         return 'AUTO_INCREMENT PRIMARY KEY';
     }
 
-    public function deleteWithLimit(
+    public function filteredUpdate(
         string $table,
+        string $setSql,
+        string $joinSql,
         string $whereSql,
-        int $limit,
     ): string {
         return \sprintf(
-            'DELETE FROM %s%s LIMIT %d',
+            'UPDATE %s%s SET %s%s',
             $this->identifier($table),
+            $joinSql,
+            $setSql,
             $whereSql,
-            $limit,
+        );
+    }
+
+    public function filteredDelete(
+        string $table,
+        string $joinSql,
+        string $whereSql,
+        ?int $limit,
+    ): string {
+        if ($limit !== null) {
+            return \sprintf(
+                'DELETE FROM %s%s%s LIMIT %d',
+                $this->identifier($table),
+                $joinSql,
+                $whereSql,
+                $limit,
+            );
+        }
+
+        return \sprintf(
+            'DELETE %1$s FROM %1$s%2$s%3$s',
+            $this->identifier($table),
+            $joinSql,
+            $whereSql,
         );
     }
 

@@ -421,4 +421,67 @@ abstract class AbstractUpdateBuilderIntegrationTestCase extends AbstractWhereCla
             column: 'num',
         );
     }
+
+    public function testUpdateWithJoinOnlyUpdatesMatchingRows(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+        $this->createPostsSchema();
+        $this->seedPosts();
+
+        $result = $this->connection->update(
+            table: 'users',
+        )
+            ->set(
+                column: 'email',
+                value: 'joined@example.test',
+            )
+            ->innerJoin(
+                table: 'posts',
+                first: 'posts.user_id',
+                second: 'users.id',
+            )
+            ->where(
+                column: 'posts.title',
+                value: 'Post by Bob',
+            )
+            ->execute();
+
+        self::assertSame(
+            1,
+            $result->affectedRows,
+        );
+
+        $rows = $this->connection->query(
+            sql: 'SELECT name, email FROM users ORDER BY id',
+            native: true,
+        );
+
+        $emails = [];
+
+        foreach ($rows as $row) {
+            $emails[] = [
+                $row->properties['name'],
+                $row->properties['email'],
+            ];
+        }
+
+        self::assertSame(
+            [
+                [
+                    'Alice',
+                    'alice@example.test',
+                ],
+                [
+                    'Bob',
+                    'joined@example.test',
+                ],
+                [
+                    'Charlie',
+                    null,
+                ],
+            ],
+            $emails,
+        );
+    }
 }

@@ -126,6 +126,12 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     protected function generateWhereSql(
         DialectInterface $dialect,
     ): string {
+        return $this->generateJoinSql($dialect) . $this->generateConditionSql($dialect);
+    }
+
+    protected function generateJoinSql(
+        DialectInterface $dialect,
+    ): string {
         $sql = '';
 
         foreach ($this->joins as $join) {
@@ -142,6 +148,14 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
                 $sql .= ' ON' . $this->renderConditions($join->conditions, $dialect);
             }
         }
+
+        return $sql;
+    }
+
+    protected function generateConditionSql(
+        DialectInterface $dialect,
+    ): string {
+        $sql = '';
 
         if (\sizeof($this->conditions) > 0) {
             $this->subqueryCounter = 0;
