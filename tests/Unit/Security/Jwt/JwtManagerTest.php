@@ -16,6 +16,7 @@ namespace Unit\Security\Jwt;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Support\Security\Jwt\JwtKeyFixtures;
+use Tuxxedo\Security\Crypto\Base64Url;
 use Tuxxedo\Security\Jwt\Algorithm;
 use Tuxxedo\Security\Jwt\Constraint\EncryptedWith;
 use Tuxxedo\Security\Jwt\Constraint\IdentifiedBy;
@@ -1008,6 +1009,65 @@ class JwtManagerTest extends TestCase
                 keyAlgorithm: KeyManagementAlgorithm::DIR,
                 contentAlgorithm: ContentEncryptionAlgorithm::A256GCM,
             ),
+        );
+    }
+
+    public function testDecodeThrowsForTokenWithCriticalHeader(): void
+    {
+        $compact = Base64Url::encode('{"alg":"HS256","crit":["b64"],"b64":false}') .
+            '.' . Base64Url::encode('{"sub":"user-1"}') .
+            '.' . Base64Url::encode('signature');
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWT header "crit" lists extensions that are not supported');
+
+        $this->manager()->decode(
+            $compact,
+            new SignedWith(
+                algorithm: Algorithm::HS256,
+                key: $this->hmacKey(),
+            ),
+        );
+    }
+
+    public function testDecryptThrowsForTokenWithCriticalHeader(): void
+    {
+        $compact = Base64Url::encode('{"alg":"dir","enc":"A256GCM","crit":["b64"]}') .
+            '..' . Base64Url::encode(\str_repeat("\x00", 12)) .
+            '.' . Base64Url::encode('ciphertext') .
+            '.' . Base64Url::encode(\str_repeat("\x00", 16));
+
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWT header "crit" lists extensions that are not supported');
+
+        $this->manager()->decrypt(
+            $compact,
+            new SymmetricKey(
+                secret: \str_repeat("\x11", 32),
+            ),
+            new EncryptedWith(
+                keyAlgorithm: KeyManagementAlgorithm::DIR,
+                contentAlgorithm: ContentEncryptionAlgorithm::A256GCM,
+            ),
+        );
+    }
+
+    public function testEncodeThrowsForCriticalExtraHeader(): void
+    {
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('JWT header "crit" lists extensions that are not supported');
+
+        $this->manager()->encode(
+            claims: [
+                'sub' => 'user-1',
+            ],
+            algorithm: Algorithm::HS256,
+            key: $this->hmacKey(),
+            extraHeader: [
+                'crit' => [
+                    'b64',
+                ],
+            ],
         );
     }
 

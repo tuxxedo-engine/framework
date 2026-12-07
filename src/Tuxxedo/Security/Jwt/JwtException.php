@@ -88,6 +88,13 @@ class JwtException extends Exception
         );
     }
 
+    public static function fromUnsupportedCriticalHeader(): self
+    {
+        return new self(
+            message: 'JWT header "crit" lists extensions that are not supported',
+        );
+    }
+
     public static function fromInvalidPublicKey(
         string $type,
     ): self {

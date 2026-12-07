@@ -69,6 +69,10 @@ class Header implements HeaderInterface
             );
         }
 
+        if (\array_key_exists('crit', $all)) {
+            throw JwtException::fromUnsupportedCriticalHeader();
+        }
+
         $this->all = $all;
     }
 
