@@ -23,6 +23,7 @@ class HttpsRequired implements MiddlewareInterface
 {
     public function __construct(
         private readonly ResponseCode $responseCode = ResponseCode::MOVED_PERMANENTLY,
+        private readonly ?int $httpsPort = null,
     ) {
     }
 
@@ -38,8 +39,8 @@ class HttpsRequired implements MiddlewareInterface
             uri: \sprintf(
                 'https://%s%s%s',
                 $request->host,
-                $request->port !== 80 && $request->port !== 443
-                    ? ':' . \strval($request->port)
+                $this->httpsPort !== null && $this->httpsPort !== 443
+                    ? ':' . \strval($this->httpsPort)
                     : '',
                 $request->uri,
             ),

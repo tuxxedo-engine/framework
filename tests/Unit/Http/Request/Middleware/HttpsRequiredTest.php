@@ -146,7 +146,7 @@ class HttpsRequiredTest extends TestCase
         self::assertSame('https://example.com/', $this->findLocationHeader($response));
     }
 
-    public function testHandleIncludesNonStandardPortInRedirect(): void
+    public function testHandleDropsNonStandardHttpPortFromRedirect(): void
     {
         $response = (new HttpsRequired())->handle(
             request: $this->makeRequest(
@@ -158,6 +158,40 @@ class HttpsRequiredTest extends TestCase
             next: new RecordingMiddleware(),
         );
 
-        self::assertSame('https://example.com:8080/', $this->findLocationHeader($response));
+        self::assertSame('https://example.com/', $this->findLocationHeader($response));
+    }
+
+    public function testHandleUsesConfiguredHttpsPort(): void
+    {
+        $response = (new HttpsRequired(
+            httpsPort: 8443,
+        ))->handle(
+            request: $this->makeRequest(
+                uri: '/',
+                https: false,
+                host: 'example.com',
+                port: 8080,
+            ),
+            next: new RecordingMiddleware(),
+        );
+
+        self::assertSame('https://example.com:8443/', $this->findLocationHeader($response));
+    }
+
+    public function testHandleOmitsConfiguredHttpsPortWhen443(): void
+    {
+        $response = (new HttpsRequired(
+            httpsPort: 443,
+        ))->handle(
+            request: $this->makeRequest(
+                uri: '/',
+                https: false,
+                host: 'example.com',
+                port: 8080,
+            ),
+            next: new RecordingMiddleware(),
+        );
+
+        self::assertSame('https://example.com/', $this->findLocationHeader($response));
     }
 }
