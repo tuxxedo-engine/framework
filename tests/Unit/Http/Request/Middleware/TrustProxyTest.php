@@ -894,7 +894,7 @@ class TrustProxyTest extends TestCase
         self::assertSame('198.51.100.4', $this->lastRequest($next)->ipAddress);
     }
 
-    public function testForwardedEntryWithInvalidForSkippedInWalk(): void
+    public function testForwardedWalkStopsAtEntryWithObfuscatedFor(): void
     {
         $next = new RecordingMiddleware();
 
@@ -912,7 +912,7 @@ class TrustProxyTest extends TestCase
             next: $next,
         );
 
-        self::assertSame('198.51.100.4', $this->lastRequest($next)->ipAddress);
+        self::assertSame('10.0.0.5', $this->lastRequest($next)->ipAddress);
     }
 
     public function testForwardedEmptyHeaderIgnored(): void
@@ -1268,5 +1268,131 @@ class TrustProxyTest extends TestCase
         );
 
         self::assertSame('198.51.100.4', $this->lastRequest($next)->ipAddress);
+    }
+
+    public function testXForwardedForEntryWithPortIsParsed(): void
+    {
+        $next = new RecordingMiddleware();
+
+        (new TrustProxy(
+            trustedProxies: [
+                '10.0.0.0/8',
+            ],
+        ))->handle(
+            request: $this->makeRequest(
+                ipAddress: '10.0.0.5',
+                headers: [
+                    'X-Forwarded-For' => '1.2.3.4, 203.0.113.7:54321',
+                ],
+            ),
+            next: $next,
+        );
+
+        self::assertSame('203.0.113.7', $this->lastRequest($next)->ipAddress);
+    }
+
+    public function testXForwardedForBracketedIpv6WithPortIsParsed(): void
+    {
+        $next = new RecordingMiddleware();
+
+        (new TrustProxy(
+            trustedProxies: [
+                '10.0.0.0/8',
+            ],
+        ))->handle(
+            request: $this->makeRequest(
+                ipAddress: '10.0.0.5',
+                headers: [
+                    'X-Forwarded-For' => '[2001:db8::1]:443',
+                ],
+            ),
+            next: $next,
+        );
+
+        self::assertSame('2001:db8::1', $this->lastRequest($next)->ipAddress);
+    }
+
+    public function testXForwardedForWalkStopsAtUnparseableEntry(): void
+    {
+        $next = new RecordingMiddleware();
+
+        (new TrustProxy(
+            trustedProxies: [
+                '10.0.0.0/8',
+            ],
+        ))->handle(
+            request: $this->makeRequest(
+                ipAddress: '10.0.0.5',
+                headers: [
+                    'X-Forwarded-For' => '1.2.3.4, garbage, 10.0.0.9',
+                ],
+            ),
+            next: $next,
+        );
+
+        self::assertSame('10.0.0.5', $this->lastRequest($next)->ipAddress);
+    }
+
+    public function testXForwardedProtoUsesFirstValue(): void
+    {
+        $next = new RecordingMiddleware();
+
+        (new TrustProxy(
+            trustedProxies: [
+                '10.0.0.0/8',
+            ],
+        ))->handle(
+            request: $this->makeRequest(
+                ipAddress: '10.0.0.5',
+                headers: [
+                    'X-Forwarded-Proto' => 'https, http',
+                ],
+            ),
+            next: $next,
+        );
+
+        self::assertTrue($this->lastRequest($next)->https);
+    }
+
+    public function testXForwardedHostUsesFirstValue(): void
+    {
+        $next = new RecordingMiddleware();
+
+        (new TrustProxy(
+            trustedProxies: [
+                '10.0.0.0/8',
+            ],
+        ))->handle(
+            request: $this->makeRequest(
+                ipAddress: '10.0.0.5',
+                headers: [
+                    'X-Forwarded-Host' => 'a.example, b.internal',
+                ],
+            ),
+            next: $next,
+        );
+
+        self::assertSame('a.example', $this->lastRequest($next)->host);
+    }
+
+    public function testXForwardedPortUsesFirstValue(): void
+    {
+        $next = new RecordingMiddleware();
+
+        (new TrustProxy(
+            trustedProxies: [
+                '10.0.0.0/8',
+            ],
+        ))->handle(
+            request: $this->makeRequest(
+                ipAddress: '10.0.0.5',
+                headers: [
+                    'X-Forwarded-Port' => '443, 80',
+                ],
+            ),
+            next: $next,
+        );
+
+        self::assertSame(443, $this->lastRequest($next)->port);
     }
 }

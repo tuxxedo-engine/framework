@@ -113,30 +113,26 @@ readonly class TrustProxy implements MiddlewareInterface
             return null;
         }
 
-        $chain = $request->headers->string('X-Forwarded-For');
-        $entries = [];
+        $entries = \explode(',', $request->headers->string('X-Forwarded-For'));
+        $ip = null;
 
-        foreach (\explode(',', $chain) as $rawEntry) {
-            $entry = \trim($rawEntry);
-
-            if ($entry === '' || \inet_pton($entry) === false) {
+        for ($i = \sizeof($entries) - 1; $i >= 0; $i--) {
+            if (\trim($entries[$i]) === '') {
                 continue;
             }
 
-            $entries[] = $entry;
-        }
+            $ip = $this->extractIpFromForwardedValue($entries[$i]);
 
-        if (\sizeof($entries) === 0) {
-            return null;
-        }
+            if ($ip === null) {
+                return null;
+            }
 
-        for ($i = \sizeof($entries) - 1; $i >= 0; $i--) {
-            if (!$this->trustedProxies->contains($entries[$i])) {
-                return $entries[$i];
+            if (!$this->trustedProxies->contains($ip)) {
+                return $ip;
             }
         }
 
-        return $entries[0];
+        return $ip;
     }
 
     private function resolveClientIpFromXRealIp(
@@ -167,7 +163,7 @@ readonly class TrustProxy implements MiddlewareInterface
         }
 
         $proto = \strtolower(
-            \trim($request->headers->string('X-Forwarded-Proto')),
+            $this->firstHeaderValue($request->headers->string('X-Forwarded-Proto')),
         );
 
         return $request->withHttps($proto === 'https');
@@ -185,7 +181,7 @@ readonly class TrustProxy implements MiddlewareInterface
         }
 
         $parsed = $this->parseHostHeader(
-            value: $request->headers->string('X-Forwarded-Host'),
+            value: $this->firstHeaderValue($request->headers->string('X-Forwarded-Host')),
         );
 
         if ($parsed === null) {
@@ -212,7 +208,7 @@ readonly class TrustProxy implements MiddlewareInterface
             return $request;
         }
 
-        $value = \trim($request->headers->string('X-Forwarded-Port'));
+        $value = $this->firstHeaderValue($request->headers->string('X-Forwarded-Port'));
 
         if (!$this->isPositiveInteger($value)) {
             return $request;
@@ -378,11 +374,7 @@ readonly class TrustProxy implements MiddlewareInterface
 
             $ip = $this->extractIpFromForwardedValue($entry['for']);
 
-            if ($ip === null) {
-                continue;
-            }
-
-            if (!$this->trustedProxies->contains($ip)) {
+            if ($ip === null || !$this->trustedProxies->contains($ip)) {
                 return $entry;
             }
         }
@@ -485,6 +477,12 @@ readonly class TrustProxy implements MiddlewareInterface
             'host' => \substr($value, 0, $lastColon),
             'port' => (int) $portStr,
         ];
+    }
+
+    private function firstHeaderValue(
+        string $value,
+    ): string {
+        return \trim(\explode(',', $value, 2)[0]);
     }
 
     private function isPositiveInteger(
