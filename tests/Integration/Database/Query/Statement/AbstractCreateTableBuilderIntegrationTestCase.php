@@ -854,6 +854,65 @@ abstract class AbstractCreateTableBuilderIntegrationTestCase extends AbstractBui
         );
     }
 
+    public function testCreateTableWithAutoIncrementAcceptsExplicitId(): void
+    {
+        $table = $this->connection->createTable(
+            table: 'widgets',
+        );
+
+        $table->integer(
+            name: 'id',
+            autoIncrement: true,
+        );
+
+        $table->varchar(
+            name: 'label',
+            length: 20,
+        );
+
+        $table->execute();
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'id',
+                value: 5,
+            )
+            ->set(
+                column: 'label',
+                value: 'explicit',
+            )
+            ->execute();
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'label',
+                value: 'generated',
+            )
+            ->execute();
+
+        $row = $this->connection->query(
+            sql: 'SELECT label FROM widgets WHERE id = 5',
+            native: true,
+        )->fetchAssoc();
+
+        self::assertSame(
+            'explicit',
+            $row['label'],
+        );
+
+        self::assertCount(
+            2,
+            $this->connection->query(
+                sql: 'SELECT id FROM widgets',
+                native: true,
+            ),
+        );
+    }
+
     public function testCreateTableWithBoolDefault(): void
     {
         $table = $this->connection->createTable(
