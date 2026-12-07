@@ -92,6 +92,17 @@ class StatementParser implements StatementParserInterface
             }
 
             if (
+                $byte === '\\' &&
+                $position + 1 < $length &&
+                $sql[$position + 1] === ':'
+            ) {
+                $buffer .= ':';
+                $position += 2;
+
+                continue;
+            }
+
+            if (
                 $byte === ':' &&
                 $position + 1 < $length &&
                 $sql[$position + 1] === ':'

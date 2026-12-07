@@ -804,4 +804,70 @@ class StatementParserTest extends TestCase
             $result->parameters,
         );
     }
+
+    public function testEscapedColonIsLiteral(): void
+    {
+        $result = $this->makeParser()->parse(
+            sql: 'SELECT tags[1\:2], tags[lo\:hi] FROM t',
+            parameters: [
+                'hi' => 1,
+            ],
+        );
+
+        self::assertSame(
+            'SELECT tags[1:2], tags[lo:hi] FROM t',
+            $result->sql,
+        );
+
+        self::assertSame(
+            [],
+            $result->parameters,
+        );
+    }
+
+    public function testEscapedColonNextToPlaceholderStillBindsPlaceholder(): void
+    {
+        $result = $this->makeParser()->parse(
+            sql: 'SELECT * FROM t WHERE a[1\:2] = :x',
+            parameters: [
+                'x' => 5,
+            ],
+        );
+
+        self::assertSame(
+            'SELECT * FROM t WHERE a[1:2] = $1',
+            $result->sql,
+        );
+
+        self::assertSame(
+            [
+                5,
+            ],
+            $result->parameters,
+        );
+    }
+
+    public function testBackslashWithoutColonIsUnchanged(): void
+    {
+        $result = $this->makeParser()->parse(
+            sql: 'SELECT a \ b',
+        );
+
+        self::assertSame(
+            'SELECT a \ b',
+            $result->sql,
+        );
+    }
+
+    public function testEscapedColonInsideQuotedStringIsUnchanged(): void
+    {
+        $result = $this->makeParser()->parse(
+            sql: "SELECT '\:x' FROM t",
+        );
+
+        self::assertSame(
+            "SELECT '\:x' FROM t",
+            $result->sql,
+        );
+    }
 }
