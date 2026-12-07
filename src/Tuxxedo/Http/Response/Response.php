@@ -133,7 +133,14 @@ class Response implements ResponseInterface, ResponsableInterface
         ResponseCode|int $responseCode = ResponseCode::OK,
     ): static {
         \ob_start();
-        $callback();
+
+        try {
+            $callback();
+        } catch (\Throwable $exception) {
+            \ob_end_clean();
+
+            throw $exception;
+        }
 
         return new static(
             headers: $headers,

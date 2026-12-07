@@ -140,4 +140,29 @@ class OutputCaptureTest extends TestCase
         self::assertSame($original->responseCode, $response->responseCode);
         self::assertSame($original->headers, $response->headers);
     }
+
+    public function testHandleClosesBufferWhenNextThrows(): void
+    {
+        $next = $this->emittingMiddleware(
+            emit: static function (): void {
+                echo 'partial-output';
+
+                throw new \RuntimeException('controller failed');
+            },
+        );
+
+        $level = \ob_get_level();
+
+        try {
+            (new OutputCapture())->handle(
+                request: $this->makeRequest(),
+                next: $next,
+            );
+
+            self::fail('Expected RuntimeException');
+        } catch (\RuntimeException) {
+        }
+
+        self::assertSame($level, \ob_get_level());
+    }
 }

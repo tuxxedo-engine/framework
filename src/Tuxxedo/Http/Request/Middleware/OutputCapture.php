@@ -25,7 +25,15 @@ class OutputCapture implements MiddlewareInterface
     ): ResponseInterface {
         \ob_start();
 
-        return $next->handle($request, $next)->withBody(
+        try {
+            $response = $next->handle($request, $next);
+        } catch (\Throwable $exception) {
+            \ob_end_clean();
+
+            throw $exception;
+        }
+
+        return $response->withBody(
             body: !\is_bool($body = \ob_get_clean()) ? $body : '',
         );
     }

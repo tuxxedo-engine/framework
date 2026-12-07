@@ -2181,4 +2181,24 @@ class ResponseTest extends TestCase
         self::assertNotSame($response, $updated);
         self::assertCount(0, $response->headers);
     }
+
+    public function testCaptureClosesBufferWhenCallbackThrows(): void
+    {
+        $level = \ob_get_level();
+
+        try {
+            (void) Response::capture(
+                static function (): void {
+                    echo 'partial-output';
+
+                    throw new \RuntimeException('callback failed');
+                },
+            );
+
+            self::fail('Expected RuntimeException');
+        } catch (\RuntimeException) {
+        }
+
+        self::assertSame($level, \ob_get_level());
+    }
 }
