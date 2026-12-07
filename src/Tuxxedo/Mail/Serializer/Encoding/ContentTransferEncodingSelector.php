@@ -27,12 +27,11 @@ class ContentTransferEncodingSelector
             return ContentTransferEncoding::BASE64; // @codeCoverageIgnore
         }
 
-        if (self::hasLongLines($content)) {
+        if (
+            self::hasLongLines($content) ||
+            \preg_match('/[^\x00-\x7F]/', $content) === 1
+        ) {
             return ContentTransferEncoding::QUOTED_PRINTABLE;
-        }
-
-        if (\preg_match('/[^\x00-\x7F]/', $content) === 1) {
-            return ContentTransferEncoding::EIGHT_BIT;
         }
 
         return ContentTransferEncoding::SEVEN_BIT;

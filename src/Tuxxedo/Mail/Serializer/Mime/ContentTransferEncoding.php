@@ -16,7 +16,6 @@ namespace Tuxxedo\Mail\Serializer\Mime;
 enum ContentTransferEncoding: string
 {
     case SEVEN_BIT = '7bit';
-    case EIGHT_BIT = '8bit';
     case QUOTED_PRINTABLE = 'quoted-printable';
     case BASE64 = 'base64';
 }

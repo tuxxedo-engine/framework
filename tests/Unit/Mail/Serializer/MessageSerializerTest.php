@@ -81,7 +81,7 @@ class MessageSerializerTest extends TestCase
         self::assertStringNotContainsString('multipart/', $result->headers);
     }
 
-    public function testBodyWithNonAsciiSelectsEightBit(): void
+    public function testBodyWithNonAsciiSelectsQuotedPrintable(): void
     {
         $result = $this->serializer()->serialize(
             $this->baseMessage(
@@ -89,7 +89,8 @@ class MessageSerializerTest extends TestCase
             ),
         );
 
-        self::assertStringContainsString('Content-Transfer-Encoding: 8bit', $result->headers);
+        self::assertStringContainsString('Content-Transfer-Encoding: quoted-printable', $result->headers);
+        self::assertSame('hejsan =C3=85lborg', $result->body);
     }
 
     public function testBodyWithLongLineSelectsQuotedPrintable(): void

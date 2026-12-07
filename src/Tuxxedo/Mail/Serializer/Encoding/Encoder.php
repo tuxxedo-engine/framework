@@ -25,19 +25,12 @@ class Encoder
     ): string {
         return match ($encoding) { // @codeCoverageIgnore
             ContentTransferEncoding::SEVEN_BIT => self::sevenBit($content),
-            ContentTransferEncoding::EIGHT_BIT => self::eightBit($content),
             ContentTransferEncoding::QUOTED_PRINTABLE => self::quotedPrintable($content),
             ContentTransferEncoding::BASE64 => self::base64($content),
         };
     }
 
     public static function sevenBit(
-        string $content,
-    ): string {
-        return self::normalizeLineEndings($content);
-    }
-
-    public static function eightBit(
         string $content,
     ): string {
         return self::normalizeLineEndings($content);
