@@ -66,6 +66,14 @@ abstract class AbstractRouter implements RouterInterface
         }
 
         $isMethodNotAllowed = $this->staticPathExistsForOtherMethod($path, $methodName);
+        $fallback = null;
+
+        if ($method === Method::HEAD && isset($this->staticByMethod[Method::GET->name][$path])) {
+            $fallback = new DispatchableRoute(
+                route: $this->staticByMethod[Method::GET->name][$path],
+                arguments: [],
+            );
+        }
 
         /** @var list<RouteInterface> $dynamicRoutes */
         $dynamicRoutes = $this->dynamic ?? [];
@@ -82,6 +90,15 @@ abstract class AbstractRouter implements RouterInterface
 
             $arguments = \array_filter($arguments[0], \is_string(...), \ARRAY_FILTER_USE_KEY);
 
+            if ($method === Method::HEAD && $route->method === Method::GET) {
+                $fallback ??= new DispatchableRoute(
+                    route: $route,
+                    arguments: $arguments,
+                );
+
+                continue;
+            }
+
             if ($route->method !== null && $route->method !== $method) {
                 $isMethodNotAllowed = true;
 
@@ -92,6 +109,10 @@ abstract class AbstractRouter implements RouterInterface
                 route: $route,
                 arguments: $arguments,
             );
+        }
+
+        if ($fallback !== null) {
+            return $fallback;
         }
 
         if ($isMethodNotAllowed) {

@@ -929,6 +929,182 @@ class StaticRouterTest extends TestCase
         );
     }
 
+    public function testFindByPathHeadFallsBackToStaticGetRoute(): void
+    {
+        $route = $this->makeRoute(
+            method: Method::GET,
+            path: '/about',
+        );
+
+        $router = $this->makeRouter(
+            routes: [
+                $route,
+            ],
+        );
+
+        $dispatchable = $router->findByPath(
+            method: Method::HEAD,
+            path: '/about',
+        );
+
+        self::assertInstanceOf(DispatchableRouteInterface::class, $dispatchable);
+        self::assertSame($route, $dispatchable->route);
+    }
+
+    public function testFindByPathHeadFallsBackToDynamicGetRoute(): void
+    {
+        $route = $this->makeRoute(
+            method: Method::GET,
+            path: '/users/{id}',
+            regexPath: '#^/users/(?<id>\d+)$#',
+        );
+
+        $router = $this->makeRouter(
+            routes: [
+                $route,
+            ],
+        );
+
+        $dispatchable = $router->findByPath(
+            method: Method::HEAD,
+            path: '/users/42',
+        );
+
+        self::assertInstanceOf(DispatchableRouteInterface::class, $dispatchable);
+        self::assertSame($route, $dispatchable->route);
+        self::assertSame(
+            [
+                'id' => '42',
+            ],
+            $dispatchable->arguments,
+        );
+    }
+
+    public function testFindByPathHeadPrefersStaticHeadRouteOverGetRoute(): void
+    {
+        $getRoute = $this->makeRoute(
+            method: Method::GET,
+            path: '/about',
+        );
+
+        $headRoute = $this->makeRoute(
+            method: Method::HEAD,
+            path: '/about',
+        );
+
+        $router = $this->makeRouter(
+            routes: [
+                $getRoute,
+                $headRoute,
+            ],
+        );
+
+        $dispatchable = $router->findByPath(
+            method: Method::HEAD,
+            path: '/about',
+        );
+
+        self::assertInstanceOf(DispatchableRouteInterface::class, $dispatchable);
+        self::assertSame($headRoute, $dispatchable->route);
+    }
+
+    public function testFindByPathHeadPrefersDynamicHeadRouteOverEarlierDynamicGetRoute(): void
+    {
+        $getRoute = $this->makeRoute(
+            method: Method::GET,
+            path: '/users/{id}',
+            regexPath: '#^/users/(?<id>\d+)$#',
+        );
+
+        $headRoute = $this->makeRoute(
+            method: Method::HEAD,
+            path: '/users/{id}',
+            regexPath: '#^/users/(?<id>\d+)$#',
+        );
+
+        $router = $this->makeRouter(
+            routes: [
+                $getRoute,
+                $headRoute,
+            ],
+        );
+
+        $dispatchable = $router->findByPath(
+            method: Method::HEAD,
+            path: '/users/42',
+        );
+
+        self::assertInstanceOf(DispatchableRouteInterface::class, $dispatchable);
+        self::assertSame($headRoute, $dispatchable->route);
+    }
+
+    public function testFindByPathHeadPrefersDynamicHeadRouteOverStaticGetRoute(): void
+    {
+        $getRoute = $this->makeRoute(
+            method: Method::GET,
+            path: '/users/42',
+        );
+
+        $headRoute = $this->makeRoute(
+            method: Method::HEAD,
+            path: '/users/{id}',
+            regexPath: '#^/users/(?<id>\d+)$#',
+        );
+
+        $router = $this->makeRouter(
+            routes: [
+                $getRoute,
+                $headRoute,
+            ],
+        );
+
+        $dispatchable = $router->findByPath(
+            method: Method::HEAD,
+            path: '/users/42',
+        );
+
+        self::assertInstanceOf(DispatchableRouteInterface::class, $dispatchable);
+        self::assertSame($headRoute, $dispatchable->route);
+    }
+
+    public function testFindByPathHeadThrowsMethodNotAllowedWithoutGetRoute(): void
+    {
+        $router = $this->makeRouter(
+            routes: [
+                $this->makeRoute(
+                    method: Method::POST,
+                    path: '/users',
+                ),
+            ],
+        );
+
+        self::expectException(HttpException::class);
+
+        $router->findByPath(
+            method: Method::HEAD,
+            path: '/users',
+        );
+    }
+
+    public function testFindByPathGetDoesNotFallBackToHeadRoute(): void
+    {
+        $router = $this->makeRouter(
+            routes: [
+                $this->makeRoute(
+                    method: Method::HEAD,
+                    path: '/about',
+                ),
+            ],
+        );
+
+        self::expectException(HttpException::class);
+
+        $router->findByPath(
+            method: Method::GET,
+            path: '/about',
+        );
+    }
+
     public function testFindByPathReusesRouteIndexAcrossCalls(): void
     {
         $route = $this->makeRoute(
