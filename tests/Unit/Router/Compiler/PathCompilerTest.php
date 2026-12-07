@@ -216,4 +216,47 @@ class PathCompilerTest extends TestCase
 
         self::assertSame('#^/feeds/(?<feed>[^/]+)$#D', $compiled->regexPath);
     }
+
+    public function testStaticTextIsQuoted(): void
+    {
+        $compiled = $this->compiler()->compile(
+            path: '/feed.xml/{page}',
+        );
+
+        self::assertSame('#^/feed\.xml/(?<page>[^/]+)$#D', $compiled->regexPath);
+        self::assertMatchesRegularExpression($compiled->regexPath, '/feed.xml/2');
+        self::assertDoesNotMatchRegularExpression($compiled->regexPath, '/feedXxml/2');
+    }
+
+    public function testStaticTextWithQuantifierCharactersCompilesLiterally(): void
+    {
+        $compiled = $this->compiler()->compile(
+            path: '/c++/{x}',
+        );
+
+        self::assertMatchesRegularExpression($compiled->regexPath, '/c++/1');
+        self::assertDoesNotMatchRegularExpression($compiled->regexPath, '/ccc/1');
+    }
+
+    public function testStaticTextWithGroupingCharactersCompilesLiterally(): void
+    {
+        $compiled = $this->compiler()->compile(
+            path: '/a(b)[c]?#d/{x}/e.f',
+        );
+
+        self::assertMatchesRegularExpression($compiled->regexPath, '/a(b)[c]?#d/1/e.f');
+        self::assertDoesNotMatchRegularExpression($compiled->regexPath, '/abc#d/1/e.f');
+        self::assertDoesNotMatchRegularExpression($compiled->regexPath, '/a(b)[c]?#d/1/eXf');
+    }
+
+    public function testStaticTextBetweenArgumentsIsQuoted(): void
+    {
+        $compiled = $this->compiler()->compile(
+            path: '/{a}.{b:\d+}',
+        );
+
+        self::assertSame('#^/(?<a>[^/]+)\.(?<b>\d+)$#D', $compiled->regexPath);
+        self::assertSame('a', $compiled->argumentNodes[0]->name);
+        self::assertSame('b', $compiled->argumentNodes[1]->name);
+    }
 }

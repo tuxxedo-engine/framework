@@ -50,61 +50,110 @@ class PathCompiler implements PathCompilerInterface
         }
 
         $nodes = [];
-        $patterns = $this->patterns;
+        $parts = [];
+        $offset = 0;
 
-        $regexBody = \preg_replace_callback(
+        \preg_match_all(
             self::ARGUMENT_REGEX,
-            static function (array $matches) use (&$nodes, $prefixedArguments, $patterns, $enumArguments): string {
-                $slash = $matches[1];
-                $optional = $matches[2] === '?';
-                $name = $matches[3];
-                $regexConstraint = ($matches[4] ?? '') !== ''
-                    ? $matches[4]
-                    : null;
-                $typeConstraint = ($matches[5] ?? '') !== ''
-                    ? $matches[5]
-                    : null;
-
-                $kind = ArgumentKind::TYPED_IMPLICIT;
-                $constraint = null;
-
-                if ($typeConstraint !== null) {
-                    $kind = ArgumentKind::TYPED_EXPLICIT;
-                    $constraint = $typeConstraint;
-                } elseif ($regexConstraint !== null) {
-                    $kind = ArgumentKind::REGEX;
-                    $constraint = $regexConstraint;
-                }
-
-                $nodes[] = new ArgumentNode(
-                    name: $name,
-                    kind: $kind,
-                    constraint: $constraint,
-                    optional: $optional,
-                    prefixed: \in_array($name, $prefixedArguments, true),
-                );
-
-                if ($kind === ArgumentKind::TYPED_IMPLICIT && \array_key_exists($name, $enumArguments)) {
-                    $pattern = self::getEnumPattern($enumArguments[$name]);
-                } else {
-                    $pattern = $regexConstraint ??
-                        $patterns->get($typeConstraint ?? '')->regex ??
-                        '[^/]+';
-                }
-
-                $segment = '(?<' . $name . '>' . $pattern . ')';
-
-                return $optional
-                    ? '(?:' . $slash . $segment . ')?'
-                    : $slash . $segment;
-            },
             $path,
-        ) ?? $path;
+            $matches,
+            \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE,
+        );
+
+        foreach ($matches as $match) {
+            $node = self::createArgumentNode(
+                match: $match,
+                prefixedArguments: $prefixedArguments,
+            );
+
+            $nodes[] = $node;
+            $parts[] = \preg_quote(
+                str: \substr(
+                    $path,
+                    $offset,
+                    $match[0][1] - $offset,
+                ),
+                delimiter: '#',
+            );
+
+            $parts[] = $this->createArgumentSegment(
+                node: $node,
+                slash: $match[1][0],
+                enumArguments: $enumArguments,
+            );
+
+            $offset = $match[0][1] + \strlen($match[0][0]);
+        }
+
+        $parts[] = \preg_quote(
+            str: \substr(
+                $path,
+                $offset,
+            ),
+            delimiter: '#',
+        );
 
         return new CompiledPath(
-            regexPath: '#^' . $regexBody . '$#D',
+            regexPath: '#^' . \join('', $parts) . '$#D',
             argumentNodes: $nodes,
         );
+    }
+
+    /**
+     * @param array<int, array{string, int}> $match
+     * @param list<string> $prefixedArguments
+     */
+    private static function createArgumentNode(
+        array $match,
+        array $prefixedArguments,
+    ): ArgumentNode {
+        $regexConstraint = $match[4][0] ?? '';
+        $typeConstraint = $match[5][0] ?? '';
+        $kind = ArgumentKind::TYPED_IMPLICIT;
+        $constraint = null;
+
+        if ($typeConstraint !== '') {
+            $kind = ArgumentKind::TYPED_EXPLICIT;
+            $constraint = $typeConstraint;
+        } elseif ($regexConstraint !== '') {
+            $kind = ArgumentKind::REGEX;
+            $constraint = $regexConstraint;
+        }
+
+        return new ArgumentNode(
+            name: $match[3][0],
+            kind: $kind,
+            constraint: $constraint,
+            optional: $match[2][0] === '?',
+            prefixed: \in_array(
+                $match[3][0],
+                $prefixedArguments,
+                true,
+            ),
+        );
+    }
+
+    /**
+     * @param array<string, class-string<\UnitEnum>> $enumArguments
+     */
+    private function createArgumentSegment(
+        ArgumentNode $node,
+        string $slash,
+        array $enumArguments,
+    ): string {
+        if ($node->kind === ArgumentKind::TYPED_IMPLICIT && \array_key_exists($node->name, $enumArguments)) {
+            $pattern = self::getEnumPattern($enumArguments[$node->name]);
+        } elseif ($node->kind === ArgumentKind::REGEX) {
+            $pattern = $node->constraint ?? '[^/]+';
+        } else {
+            $pattern = $this->patterns->get($node->constraint ?? '')->regex ?? '[^/]+';
+        }
+
+        $segment = '(?<' . $node->name . '>' . $pattern . ')';
+
+        return $node->optional
+            ? '(?:' . $slash . $segment . ')?'
+            : $slash . $segment;
     }
 
     /**
