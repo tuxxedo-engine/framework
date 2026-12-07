@@ -92,6 +92,12 @@ class Message implements MessageInterface
         ?string $messageId = null,
         ?InstantInterface $date = null,
     ) {
+        self::assertValidHeaderValue('Subject', $subject);
+
+        if ($messageId !== null) {
+            self::assertValidHeaderValue('Message-ID', $messageId);
+        }
+
         self::assertAlternativeTextAllowed($alternativeText, $bodyType);
         self::assertExtraHeadersAllowed($extraHeaders);
 
@@ -145,9 +151,14 @@ class Message implements MessageInterface
         );
     }
 
+    /**
+     * @throws MailException
+     */
     public function withSubject(
         string $subject,
     ): MessageInterface {
+        self::assertValidHeaderValue('Subject', $subject);
+
         return clone (
             $this,
             [
@@ -340,6 +351,18 @@ class Message implements MessageInterface
                 'extraHeaders' => $filtered,
             ],
         );
+    }
+
+    /**
+     * @throws MailException
+     */
+    private static function assertValidHeaderValue(
+        string $name,
+        string $value,
+    ): void {
+        if (\preg_match('/[\x00\r\n]/', $value) === 1) {
+            throw MailException::fromInvalidHeaderValue($name);
+        }
     }
 
     /**

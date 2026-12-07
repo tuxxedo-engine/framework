@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Mail;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Support\File\InMemoryFile;
 use Tuxxedo\Mail\Address;
@@ -627,5 +628,59 @@ class MessageTest extends TestCase
 
         self::assertCount(1, $unchanged->extraHeaders);
         self::assertSame('X-Campaign', $unchanged->extraHeaders[0]->name);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidHeaderValueProvider(): array
+    {
+        return [
+            'crlf header injection' => [
+                "Hello\r\nBcc: list@victim.example",
+            ],
+            'bare lf' => [
+                "Hello\nWorld",
+            ],
+            'nul byte' => [
+                "Hello\0World",
+            ],
+        ];
+    }
+
+    #[DataProvider('invalidHeaderValueProvider')]
+    public function testConstructorRejectsControlCharactersInSubject(
+        string $subject,
+    ): void {
+        $this->expectException(MailException::class);
+
+        new Message(
+            from: 'from@example.com',
+            to: 'to@example.com',
+            subject: $subject,
+        );
+    }
+
+    public function testWithSubjectRejectsControlCharacters(): void
+    {
+        $message = $this->baseMessage();
+
+        $this->expectException(MailException::class);
+
+        $message->withSubject(
+            subject: "Hello\r\nBcc: list@victim.example",
+        );
+    }
+
+    public function testConstructorRejectsControlCharactersInMessageId(): void
+    {
+        $this->expectException(MailException::class);
+
+        new Message(
+            from: 'from@example.com',
+            to: 'to@example.com',
+            subject: 'Hello',
+            messageId: "<id@example.com>\r\nBcc: list@victim.example",
+        );
     }
 }
