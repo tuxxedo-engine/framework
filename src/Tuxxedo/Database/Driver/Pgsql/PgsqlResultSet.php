@@ -31,6 +31,11 @@ class PgsqlResultSet extends AbstractResultSet
      */
     private array $columnTypes;
 
+    /**
+     * @var array<int, string>
+     */
+    private array $columnNames;
+
     public function __construct(
         protected ContainerInterface $container,
         private Result $result,
@@ -38,6 +43,7 @@ class PgsqlResultSet extends AbstractResultSet
     ) {
         $this->numRows = \pg_num_rows($this->result);
         $this->columnTypes = $this->buildColumnTypeMap();
+        $this->columnNames = $this->buildColumnNameMap();
     }
 
     /**
@@ -54,13 +60,13 @@ class PgsqlResultSet extends AbstractResultSet
             throw DatabaseException::fromEmptyResultSet();
         }
 
-        $row = \pg_fetch_assoc($this->result);
+        $row = \pg_fetch_row($this->result);
 
         if (!\is_array($row)) {
             throw DatabaseException::fromCannotFetch(); // @codeCoverageIgnore
         }
 
-        return parent::hydrate($class, $this->coerceRow($row), $hydrator);
+        return parent::hydrate($class, $this->coerceAssoc($row), $hydrator);
     }
 
     public function fetchAssoc(): array
@@ -69,13 +75,13 @@ class PgsqlResultSet extends AbstractResultSet
             throw DatabaseException::fromEmptyResultSet();
         }
 
-        $row = \pg_fetch_assoc($this->result);
+        $row = \pg_fetch_row($this->result);
 
         if (!\is_array($row)) {
             throw DatabaseException::fromCannotFetch(); // @codeCoverageIgnore
         }
 
-        return $this->coerceRow($row);
+        return $this->coerceAssoc($row);
     }
 
     public function fetchRow(): array
@@ -90,7 +96,7 @@ class PgsqlResultSet extends AbstractResultSet
             throw DatabaseException::fromCannotFetch(); // @codeCoverageIgnore
         }
 
-        return \array_values($this->coerceRow($row));
+        return $this->coerceRow($row);
     }
 
     public function count(): int
@@ -144,24 +150,50 @@ class PgsqlResultSet extends AbstractResultSet
     }
 
     /**
-     * @template TKey of array-key
-     *
-     * @param array<TKey, string|null> $row
-     * @return array<TKey, mixed>
+     * @return array<int, string>
+     */
+    private function buildColumnNameMap(): array
+    {
+        $names = [];
+        $columnCount = \pg_num_fields($this->result);
+
+        for ($i = 0; $i < $columnCount; $i++) {
+            $names[$i] = \pg_field_name($this->result, $i);
+        }
+
+        return $names;
+    }
+
+    /**
+     * @param array<array-key, string|null> $row
+     * @return array<int, mixed>
      */
     private function coerceRow(
         array $row,
     ): array {
         $coerced = [];
-        $index = 0;
 
-        foreach ($row as $key => $value) {
-            $coerced[$key] = $this->coerceValue(
+        foreach (\array_values($row) as $index => $value) {
+            $coerced[$index] = $this->coerceValue(
                 value: $value,
                 type: $this->columnTypes[$index] ?? '',
             );
+        }
 
-            $index++;
+        return $coerced;
+    }
+
+    /**
+     * @param array<array-key, string|null> $row
+     * @return array<string, mixed>
+     */
+    private function coerceAssoc(
+        array $row,
+    ): array {
+        $coerced = [];
+
+        foreach ($this->coerceRow($row) as $index => $value) {
+            $coerced[$this->columnNames[$index]] = $value;
         }
 
         return $coerced;

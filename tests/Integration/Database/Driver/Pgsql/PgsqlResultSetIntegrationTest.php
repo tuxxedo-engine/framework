@@ -102,4 +102,32 @@ class PgsqlResultSetIntegrationTest extends AbstractResultSetIntegrationTestCase
         self::assertSame('12345678901234567.89', $row['big']);
         self::assertSame('4.50', $row['scaled']);
     }
+
+    public function testDuplicateColumnNamesAreCoercedByTheirOwnType(): void
+    {
+        $sql = "SELECT 'x'::text AS a, 5 AS a, true AS flag";
+
+        self::assertSame(
+            [
+                'a' => 5,
+                'flag' => true,
+            ],
+            $this->connection->query(
+                sql: $sql,
+                native: true,
+            )->fetchAssoc(),
+        );
+
+        self::assertSame(
+            [
+                'x',
+                5,
+                true,
+            ],
+            $this->connection->query(
+                sql: $sql,
+                native: true,
+            )->fetchRow(),
+        );
+    }
 }
