@@ -271,9 +271,11 @@ class LocalStorage implements StorageInterface
                 !\str_starts_with($resolved, $this->resolvedRoot . \DIRECTORY_SEPARATOR)
             )
         ) {
+            // @codeCoverageIgnoreStart
             throw StorageException::fromKeyEscapesRoot(
                 key: $key,
             );
+            // @codeCoverageIgnoreEnd
         }
 
         return $resolved;
@@ -303,6 +305,22 @@ class LocalStorage implements StorageInterface
                     key: $key,
                 );
             }
+
+            // @codeCoverageIgnoreStart
+            if (
+                \PHP_OS_FAMILY === 'Windows' &&
+                (
+                    \str_ends_with($segment, '.') ||
+                    \str_ends_with($segment, ' ') ||
+                    \str_contains($segment, ':') ||
+                    \preg_match('/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$/iD', $segment) === 1
+                )
+            ) {
+                throw StorageException::fromInvalidKey(
+                    key: $key,
+                );
+            }
+            // @codeCoverageIgnoreEnd
         }
     }
 
