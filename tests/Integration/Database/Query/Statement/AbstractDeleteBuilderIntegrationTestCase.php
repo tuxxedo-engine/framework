@@ -205,4 +205,71 @@ abstract class AbstractDeleteBuilderIntegrationTestCase extends AbstractWhereCla
             $names,
         );
     }
+
+    public function testDeleteWithLimitAffectsOnlyRequestedRowCount(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+
+        $result = $this->connection->delete(
+            table: 'users',
+        )
+            ->limit(1)
+            ->execute();
+
+        self::assertSame(
+            1,
+            $result->affectedRows,
+        );
+
+        $remaining = $this->connection->query(
+            sql: 'SELECT COUNT(*) AS c FROM users',
+            native: true,
+        )->fetchAssoc();
+
+        self::assertEquals(
+            2,
+            $remaining['c'],
+        );
+    }
+
+    public function testDeleteWithWhereAndLimitDeletesOnlyMatchingRows(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+
+        $result = $this->connection->delete(
+            table: 'users',
+        )
+            ->where(
+                column: 'id',
+                value: 1,
+                operator: '>',
+            )
+            ->limit(1)
+            ->execute();
+
+        self::assertSame(
+            1,
+            $result->affectedRows,
+        );
+
+        $remaining = $this->connection->query(
+            sql: 'SELECT id FROM users ORDER BY id',
+            native: true,
+        );
+
+        self::assertCount(
+            2,
+            $remaining,
+        );
+
+        self::assertEquals(
+            1,
+            $this->connection->query(
+                sql: 'SELECT COUNT(*) AS c FROM users WHERE id = 1',
+                native: true,
+            )->fetchAssoc()['c'],
+        );
+    }
 }

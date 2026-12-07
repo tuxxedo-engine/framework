@@ -120,6 +120,19 @@ class MysqlDialect implements DialectInterface
         return 'AUTO_INCREMENT PRIMARY KEY';
     }
 
+    public function deleteWithLimit(
+        string $table,
+        string $whereSql,
+        int $limit,
+    ): string {
+        return \sprintf(
+            'DELETE FROM %s%s LIMIT %d',
+            $this->identifier($table),
+            $whereSql,
+            $limit,
+        );
+    }
+
     public function interpretBoolean(
         mixed $value,
     ): bool {

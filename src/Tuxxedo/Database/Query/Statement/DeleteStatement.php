@@ -22,21 +22,20 @@ class DeleteStatement extends AbstractWhereStatement implements DeleteStatementI
     protected function generateSql(
         DialectInterface $dialect,
     ): string {
-        $sql = \sprintf(
+        if ($this->limit !== null) {
+            return $this->generateWithSql($dialect) . $dialect->deleteWithLimit(
+                table: $this->table,
+                whereSql: $this->generateWhereSql($dialect),
+                limit: $this->limit,
+            );
+        }
+
+        return \sprintf(
             '%sDELETE FROM %s%s',
             $this->generateWithSql($dialect),
             $dialect->identifier($this->table),
             $this->generateWhereSql($dialect),
         );
-
-        if ($this->limit !== null) {
-            $sql .= \sprintf(
-                ' LIMIT %d',
-                $this->limit,
-            );
-        }
-
-        return $sql;
     }
 
     public function with(

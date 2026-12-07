@@ -98,6 +98,19 @@ class SqliteDialect implements DialectInterface
         return 'PRIMARY KEY AUTOINCREMENT';
     }
 
+    public function deleteWithLimit(
+        string $table,
+        string $whereSql,
+        int $limit,
+    ): string {
+        return \sprintf(
+            'DELETE FROM %1$s WHERE rowid IN (SELECT %1$s.rowid FROM %1$s%2$s LIMIT %3$d)',
+            $this->identifier($table),
+            $whereSql,
+            $limit,
+        );
+    }
+
     public function interpretBoolean(
         mixed $value,
     ): bool {

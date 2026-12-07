@@ -69,6 +69,15 @@ interface DialectInterface
 
     public function autoIncrementClause(): string;
 
+    /**
+     * @throws SqlException
+     */
+    public function deleteWithLimit(
+        string $table,
+        string $whereSql,
+        int $limit,
+    ): string;
+
     public function interpretBoolean(
         mixed $value,
     ): bool;

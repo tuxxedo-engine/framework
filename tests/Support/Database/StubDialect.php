@@ -117,6 +117,14 @@ class StubDialect implements DialectInterface
         return '';
     }
 
+    public function deleteWithLimit(
+        string $table,
+        string $whereSql,
+        int $limit,
+    ): string {
+        return 'DELETE FROM ' . $table . $whereSql . ' LIMIT ' . $limit;
+    }
+
     public function interpretBoolean(
         mixed $value,
     ): bool {
