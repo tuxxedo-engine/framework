@@ -65,7 +65,6 @@ class MysqlConnection extends AbstractConnection
 
             if ($config->timeout !== null) {
                 $this->mysqli->options(\MYSQLI_OPT_CONNECT_TIMEOUT, $config->timeout);
-                $this->mysqli->options(\MYSQLI_OPT_READ_TIMEOUT, $config->timeout);
             }
 
             if ($config->unixSocket !== null) {
