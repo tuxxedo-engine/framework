@@ -1358,6 +1358,56 @@ class HttpClientTest extends TestCase
         self::assertNull(self::header($transport->requests[1], 'Authorization'));
     }
 
+    public function testAuthIsNotAppliedAfterACrossOriginRedirectWithoutBaseUrl(): void
+    {
+        $transport = new ScriptedTransport(
+            [
+                self::redirect(302, 'https://attacker.example/x'),
+                self::response(),
+            ],
+        );
+
+        self::client($transport, baseUrl: null)
+            ->withAuth(new BearerAuth('token'))
+            ->get('https://api.example/x');
+
+        self::assertSame('Bearer token', self::header($transport->requests[0], 'Authorization'));
+        self::assertNull(self::header($transport->requests[1], 'Authorization'));
+    }
+
+    public function testAuthFollowsCrossOriginRedirectWhenCredentialsAreKept(): void
+    {
+        $transport = new ScriptedTransport(
+            [
+                self::redirect(302, 'https://other.example/x'),
+                self::response(),
+            ],
+        );
+
+        self::client($transport, baseUrl: null)
+            ->withAuth(new BearerAuth('token'))
+            ->withRedirects(new RedirectPolicy(keepCredentialsAcrossOrigins: true))
+            ->get('https://api.example/x');
+
+        self::assertSame('Bearer token', self::header($transport->requests[1], 'Authorization'));
+    }
+
+    public function testAuthIsReappliedAfterASameOriginRedirectWithoutBaseUrl(): void
+    {
+        $transport = new ScriptedTransport(
+            [
+                self::redirect(302, '/y'),
+                self::response(),
+            ],
+        );
+
+        self::client($transport, baseUrl: null)
+            ->withAuth(new BearerAuth('token'))
+            ->get('https://api.example/x');
+
+        self::assertSame('Bearer token', self::header($transport->requests[1], 'Authorization'));
+    }
+
     public function testCredentialDefaultHeadersStayOnTheBaseUrlOrigin(): void
     {
         $transport = new ScriptedTransport(

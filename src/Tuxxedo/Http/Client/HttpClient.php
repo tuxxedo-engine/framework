@@ -1961,7 +1961,7 @@ class HttpClient implements HttpClientInterface
         $refreshed = false;
 
         while (true) {
-            $authenticated = $this->authenticates($current->url);
+            $authenticated = $this->authenticates($current->url, $origin);
             $sending = $authenticated
                 ? $this->authenticate($current)
                 : $current;
@@ -2205,8 +2205,14 @@ class HttpClient implements HttpClientInterface
 
     private function authenticates(
         UrlInterface $url,
+        string $origin,
     ): bool {
-        return \sizeof($this->auth) > 0 && $this->sameOrigin($url);
+        return \sizeof($this->auth) > 0 &&
+            $this->sameOrigin($url) &&
+            (
+                self::origin($url) === $origin ||
+                $this->redirects->keepCredentialsAcrossOrigins
+            );
     }
 
     private function sameOrigin(
