@@ -21,7 +21,7 @@ readonly class LocalStorageConfig implements LocalStorageConfigInterface
     public function __construct(
         public string $root,
         public bool $autoCreateDirectories = true,
-        public bool $allowCaseInsensitiveFilesystem = false,
+        public bool $allowCaseInsensitiveFilesystem = true,
     ) {
     }
 }

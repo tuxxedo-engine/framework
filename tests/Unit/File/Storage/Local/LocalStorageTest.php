@@ -138,6 +138,19 @@ class LocalStorageTest extends TestCase
         );
     }
 
+    public function testDefaultConfigAllowsCaseInsensitiveFilesystems(): void
+    {
+        $config = new LocalStorageConfig(
+            root: \sys_get_temp_dir(),
+        );
+
+        self::assertTrue($config->allowCaseInsensitiveFilesystem);
+
+        new LocalStorage(
+            config: $config,
+        );
+    }
+
     public function testWriteThenReadRoundTrip(): void
     {
         $storage = $this->makeStorage();
