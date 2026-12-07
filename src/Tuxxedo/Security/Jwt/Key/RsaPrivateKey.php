@@ -17,6 +17,8 @@ use Tuxxedo\Security\Jwt\JwtException;
 
 class RsaPrivateKey implements KeyInterface
 {
+    private const int MINIMUM_BITS = 2048;
+
     public readonly \OpenSSLAsymmetricKey $handle;
 
     /**
@@ -37,6 +39,30 @@ class RsaPrivateKey implements KeyInterface
             }
 
             $key = $parsed;
+        }
+
+        $details = \openssl_pkey_get_details($key);
+
+        if ($details === false) {
+            // @codeCoverageIgnoreStart
+            throw JwtException::fromInvalidPrivateKey(
+                type: 'RSA',
+            );
+            // @codeCoverageIgnoreEnd
+        }
+
+        if (($details['type'] ?? null) !== \OPENSSL_KEYTYPE_RSA) {
+            throw JwtException::fromKeyTypeMismatch(
+                expected: 'RSA',
+            );
+        }
+
+        $bits = $details['bits'] ?? null;
+
+        if (!\is_int($bits) || $bits < self::MINIMUM_BITS) {
+            throw JwtException::fromWeakRsaKey(
+                minimumBits: self::MINIMUM_BITS,
+            );
         }
 
         $this->handle = $key;

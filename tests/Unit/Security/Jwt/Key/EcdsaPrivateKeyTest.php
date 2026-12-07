@@ -131,4 +131,26 @@ class EcdsaPrivateKeyTest extends TestCase
             ),
         );
     }
+
+    public function testThrowsForRsaKey(): void
+    {
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('Expected an EC key');
+
+        (void) new EcdsaPrivateKey(
+            key: JwtKeyFixtures::rsaPrivatePem(),
+        );
+    }
+
+    public function testExposesCurveName(): void
+    {
+        $key = new EcdsaPrivateKey(
+            key: JwtKeyFixtures::ecdsaP384PrivatePem(),
+        );
+
+        self::assertSame(
+            'secp384r1',
+            $key->curve,
+        );
+    }
 }

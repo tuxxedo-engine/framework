@@ -77,4 +77,24 @@ class RsaPublicKeyTest extends TestCase
             key: 'not a pem',
         );
     }
+
+    public function testThrowsForKeyBelowTwoThousandFortyEightBits(): void
+    {
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('RSA keys must be at least 2048 bits');
+
+        (void) new RsaPublicKey(
+            key: JwtKeyFixtures::rsa1024PublicPem(),
+        );
+    }
+
+    public function testThrowsForEcKey(): void
+    {
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('Expected an RSA key');
+
+        (void) new RsaPublicKey(
+            key: JwtKeyFixtures::ecdsaP256PublicPem(),
+        );
+    }
 }

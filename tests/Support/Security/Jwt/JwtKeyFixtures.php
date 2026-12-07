@@ -60,6 +60,26 @@ class JwtKeyFixtures
     /**
      * @return non-empty-string
      */
+    public static function rsa1024PrivatePem(): string
+    {
+        return self::read(
+            name: 'rsa_1024_private.pem',
+        );
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    public static function rsa1024PublicPem(): string
+    {
+        return self::read(
+            name: 'rsa_1024_public.pem',
+        );
+    }
+
+    /**
+     * @return non-empty-string
+     */
     public static function ecdsaP256PrivatePem(): string
     {
         return self::read(

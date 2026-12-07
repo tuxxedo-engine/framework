@@ -18,6 +18,7 @@ use Tuxxedo\Security\Jwt\JwtException;
 class EcdsaPublicKey implements KeyInterface
 {
     public readonly \OpenSSLAsymmetricKey $handle;
+    public readonly string $curve;
 
     /**
      * @throws JwtException
@@ -38,6 +39,28 @@ class EcdsaPublicKey implements KeyInterface
             $key = $parsed;
         }
 
+        $details = \openssl_pkey_get_details($key);
+
+        if ($details === false) {
+            // @codeCoverageIgnoreStart
+            throw JwtException::fromInvalidPublicKey(
+                type: 'ECDSA',
+            );
+            // @codeCoverageIgnoreEnd
+        }
+
+        $ec = $details['ec'] ?? null;
+        $curve = \is_array($ec)
+            ? $ec['curve_name'] ?? null
+            : null;
+
+        if (($details['type'] ?? null) !== \OPENSSL_KEYTYPE_EC || !\is_string($curve)) {
+            throw JwtException::fromKeyTypeMismatch(
+                expected: 'EC',
+            );
+        }
+
         $this->handle = $key;
+        $this->curve = $curve;
     }
 }

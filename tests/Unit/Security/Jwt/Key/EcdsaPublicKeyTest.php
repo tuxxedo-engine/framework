@@ -74,4 +74,26 @@ class EcdsaPublicKeyTest extends TestCase
             key: 'not a pem',
         );
     }
+
+    public function testThrowsForRsaKey(): void
+    {
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage('Expected an EC key');
+
+        (void) new EcdsaPublicKey(
+            key: JwtKeyFixtures::rsaPublicPem(),
+        );
+    }
+
+    public function testExposesCurveName(): void
+    {
+        $key = new EcdsaPublicKey(
+            key: JwtKeyFixtures::ecdsaP384PublicPem(),
+        );
+
+        self::assertSame(
+            'secp384r1',
+            $key->curve,
+        );
+    }
 }

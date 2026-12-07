@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Security\Jwt\Verifier;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Support\Security\Jwt\JwtKeyFixtures;
 use Tuxxedo\Security\Jwt\Algorithm;
@@ -216,6 +217,47 @@ class EcdsaVerifierTest extends TestCase
             algorithm: Algorithm::HS256,
             key: new EcdsaPublicKey(
                 key: JwtKeyFixtures::ecdsaP256PublicPem(),
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{Algorithm, non-empty-string, string}>
+     */
+    public static function curveMismatchDataProvider(): \Generator
+    {
+        yield 'ES256 with P-384' => [
+            Algorithm::ES256,
+            JwtKeyFixtures::ecdsaP384PublicPem(),
+            'secp384r1',
+        ];
+
+        yield 'ES384 with P-521' => [
+            Algorithm::ES384,
+            JwtKeyFixtures::ecdsaP521PublicPem(),
+            'secp521r1',
+        ];
+
+        yield 'ES512 with P-256' => [
+            Algorithm::ES512,
+            JwtKeyFixtures::ecdsaP256PublicPem(),
+            'prime256v1',
+        ];
+    }
+
+    #[DataProvider('curveMismatchDataProvider')]
+    public function testConstructorThrowsForCurveThatDoesNotMatchAlgorithm(
+        Algorithm $algorithm,
+        string $pem,
+        string $curve,
+    ): void {
+        $this->expectException(JwtException::class);
+        $this->expectExceptionMessage(', got ' . $curve);
+
+        (void) new EcdsaVerifier(
+            algorithm: $algorithm,
+            key: new EcdsaPublicKey(
+                key: $pem,
             ),
         );
     }

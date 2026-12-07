@@ -99,6 +99,43 @@ class JwtException extends Exception
         );
     }
 
+    public static function fromKeyTypeMismatch(
+        string $expected,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Expected an %s key',
+                $expected,
+            ),
+        );
+    }
+
+    public static function fromWeakRsaKey(
+        int $minimumBits,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'RSA keys must be at least %d bits',
+                $minimumBits,
+            ),
+        );
+    }
+
+    public static function fromCurveMismatch(
+        string $algorithm,
+        string $expected,
+        string $given,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'JWT algorithm "%s" requires curve %s, got %s',
+                $algorithm,
+                $expected,
+                $given,
+            ),
+        );
+    }
+
     public static function fromInvalidPrivateKey(
         string $type,
     ): self {

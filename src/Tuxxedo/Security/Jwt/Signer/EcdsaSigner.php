@@ -34,24 +34,35 @@ class EcdsaSigner implements SignerInterface
         Algorithm $algorithm,
         private readonly EcdsaPrivateKey $key,
     ) {
-        [$this->opensslAlgorithm, $this->componentLength] = match ($algorithm) {
+        [$this->opensslAlgorithm, $this->componentLength, $curve] = match ($algorithm) {
             Algorithm::ES256 => [
                 \OPENSSL_ALGO_SHA256,
                 32,
+                'prime256v1',
             ],
             Algorithm::ES384 => [
                 \OPENSSL_ALGO_SHA384,
                 48,
+                'secp384r1',
             ],
             Algorithm::ES512 => [
                 \OPENSSL_ALGO_SHA512,
                 66,
+                'secp521r1',
             ],
             default => throw JwtException::fromUnexpectedAlgorithm(
                 context: self::class,
                 algorithm: $algorithm->identifier(),
             ),
         };
+
+        if ($this->key->curve !== $curve) {
+            throw JwtException::fromCurveMismatch(
+                algorithm: $algorithm->identifier(),
+                expected: $curve,
+                given: $this->key->curve,
+            );
+        }
 
         $this->algorithmIdentifier = $algorithm->identifier();
         $this->codec = new EcdsaSignatureCodec(
