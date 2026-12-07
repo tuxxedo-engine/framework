@@ -89,4 +89,14 @@ class MethodTest extends TestCase
     {
         self::assertSame(Method::GET, Method::from('unknown'));
     }
+
+    public function testTryFromIsCaseInsensitive(): void
+    {
+        self::assertSame(Method::PATCH, Method::tryFrom('patch'));
+    }
+
+    public function testTryFromUnknownReturnsNull(): void
+    {
+        self::assertNull(Method::tryFrom('PROPFIND'));
+    }
 }

@@ -28,12 +28,17 @@ enum Method
 
     public static function from(string $name): static
     {
+        return self::tryFrom($name) ?? self::GET;
+    }
+
+    public static function tryFrom(string $name): ?static
+    {
         foreach (self::cases() as $case) {
             if (\strcasecmp($case->name, $name) === 0) {
                 return $case;
             }
         }
 
-        return self::GET;
+        return null;
     }
 }

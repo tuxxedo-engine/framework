@@ -525,4 +525,29 @@ class KernelTest extends TestCase
 
         self::assertSame(1, $handler->callCount);
     }
+
+    public function testRunEmitsHttpExceptionFromRequestResolution(): void
+    {
+        $emitter = new StubResponseEmitter();
+        $container = new Container();
+
+        $container->singletonLazy(
+            class: RequestInterface::class,
+            initializer: static fn (): RequestInterface => throw HttpException::fromNotImplemented(),
+        );
+
+        $kernel = new Kernel(
+            container: $container,
+            config: new Config(),
+            emitter: $emitter,
+            dispatcher: new StubDispatcher(
+                new Response(),
+            ),
+            router: $this->makeRouter(),
+        );
+
+        $kernel->run();
+
+        self::assertSame(ResponseCode::NOT_IMPLEMENTED, $emitter->lastResponse?->responseCode);
+    }
 }

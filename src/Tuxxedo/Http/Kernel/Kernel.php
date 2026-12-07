@@ -118,7 +118,15 @@ class Kernel implements KernelInterface
     public function run(
         ?RequestInterface $request = null,
     ): void {
-        $request ??= $this->container->resolve(RequestInterface::class);
+        try {
+            $request ??= $this->container->resolve(RequestInterface::class);
+        } catch (HttpException $exception) {
+            $this->emitter->emit(
+                response: $exception,
+            );
+
+            return;
+        }
 
         try {
             $dispatchableRoute = $this->router->findByRequest(

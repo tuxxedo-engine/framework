@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Http\Request;
 
+use Tuxxedo\Http\HttpException;
 use Tuxxedo\Http\HttpVersion;
 use Tuxxedo\Http\InputContext;
 use Tuxxedo\Http\Method;
@@ -89,6 +90,9 @@ class Request implements RequestInterface
     public readonly InputContextInterface $post;
     public readonly BodyContextInterface $body;
 
+    /**
+     * @throws HttpException
+     */
     public function __construct(
         SerializerManagerInterface $serializerManager,
         ?DispatchableRouteInterface $route = null,
@@ -153,12 +157,19 @@ class Request implements RequestInterface
         $this->ipAddress = $ipAddress ?? self::detectIpAddress();
     }
 
+    /**
+     * @throws HttpException
+     */
     private static function detectMethod(): Method
     {
         /** @var string|null $method */
         $method = $_SERVER['REQUEST_METHOD'] ?? null;
 
-        return Method::from($method ?? '');
+        if ($method === null || $method === '') {
+            return Method::GET;
+        }
+
+        return Method::tryFrom($method) ?? throw HttpException::fromNotImplemented();
     }
 
     private function hydrateQueryBody(): void

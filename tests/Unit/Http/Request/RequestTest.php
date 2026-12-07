@@ -21,6 +21,7 @@ use Support\Http\Request\Context\StubInputContext;
 use Support\Http\Request\Context\StubUploadedFilesContext;
 use Support\Http\Router\StubDispatchableRoute;
 use Support\Serializer\SerializerManagerFactory;
+use Tuxxedo\Http\HttpException;
 use Tuxxedo\Http\HttpVersion;
 use Tuxxedo\Http\InputContext;
 use Tuxxedo\Http\Method;
@@ -30,6 +31,7 @@ use Tuxxedo\Http\Request\Context\InputContextInterface;
 use Tuxxedo\Http\Request\Context\UploadedFilesContextInterface;
 use Tuxxedo\Http\Request\Request;
 use Tuxxedo\Http\Request\RequestInterface;
+use Tuxxedo\Http\Response\ResponseCode;
 use Tuxxedo\Router\DispatchableRouteInterface;
 use Tuxxedo\Temporal\Instant;
 
@@ -1240,5 +1242,51 @@ class RequestTest extends TestCase
                 ],
             ),
         );
+    }
+
+    public function testConstructorRejectsUnknownRequestMethodWithNotImplemented(): void
+    {
+        $previous = $_SERVER;
+        $_SERVER['REQUEST_METHOD'] = 'PROPFIND';
+
+        try {
+            new Request(
+                serializerManager: SerializerManagerFactory::create(),
+                headers: new StubHeaderContext(),
+                cookies: new StubInputContext(),
+                get: new StubInputContext(),
+                post: new StubInputContext(),
+                files: new StubUploadedFilesContext(),
+                body: new StubBodyContext(),
+            );
+
+            self::fail('Expected HttpException');
+        } catch (HttpException $exception) {
+            self::assertSame(ResponseCode::NOT_IMPLEMENTED, $exception->responseCode);
+        } finally {
+            $_SERVER = $previous;
+        }
+    }
+
+    public function testConstructorDefaultsToGetWithoutRequestMethod(): void
+    {
+        $previous = $_SERVER;
+        unset($_SERVER['REQUEST_METHOD']);
+
+        try {
+            $request = new Request(
+                serializerManager: SerializerManagerFactory::create(),
+                headers: new StubHeaderContext(),
+                cookies: new StubInputContext(),
+                get: new StubInputContext(),
+                post: new StubInputContext(),
+                files: new StubUploadedFilesContext(),
+                body: new StubBodyContext(),
+            );
+
+            self::assertSame(Method::GET, $request->method);
+        } finally {
+            $_SERVER = $previous;
+        }
     }
 }
