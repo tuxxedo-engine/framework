@@ -47,11 +47,10 @@ class ExpressionCompilerProvider implements CompilerProviderInterface
 {
     private function compileIdentifier(
         IdentifierNode $node,
-        CompilerInterface $compiler,
     ): string {
         return \sprintf(
-            '$__lumiVariables[\'%s\']',
-            $compiler->escaper->js($node->name),
+            '$__lumiVariables[%s]',
+            \var_export($node->name, true),
         );
     }
 
@@ -124,9 +123,9 @@ class ExpressionCompilerProvider implements CompilerProviderInterface
         }
 
         return \sprintf(
-            '$this->functionCall(\'%s\', [%s])',
-            $compiler->escaper->js($name),
-            $this->joinArrayArguments($compiler, $positional, $named),
+            '$this->functionCall(%s, [%s])',
+            \var_export($name, true),
+            $this->joinArrayArguments($positional, $named),
         );
     }
 
@@ -256,8 +255,8 @@ class ExpressionCompilerProvider implements CompilerProviderInterface
         }
 
         return \sprintf(
-            '<?php $__lumiVariables[\'%s\'] %s %s; ?>',
-            $compiler->escaper->js($node->name->name),
+            '<?php $__lumiVariables[%s] %s %s; ?>',
+            \var_export($node->name->name, true),
             $node->operator->compile(),
             $compiler->compileExpression($node->value),
         );
@@ -456,9 +455,9 @@ class ExpressionCompilerProvider implements CompilerProviderInterface
 
             if (!$compiler->introspector->hasAnyFilters()) {
                 return \sprintf(
-                    '$this->filter(%s, \'%s\')',
+                    '$this->filter(%s, %s)',
                     $compiler->compileExpression($node->left),
-                    $compiler->escaper->js($name),
+                    \var_export($name, true),
                 );
             }
 
@@ -507,11 +506,10 @@ class ExpressionCompilerProvider implements CompilerProviderInterface
             [$positional, $named] = $this->splitArguments($node->arguments);
 
             return \sprintf(
-                '$this->filter(%s, \'%s\', [%s])',
+                '$this->filter(%s, %s, [%s])',
                 $compiler->compileExpression($node->left),
-                $compiler->escaper->js($name),
+                \var_export($name, true),
                 $this->joinArrayArguments(
-                    $compiler,
                     \array_map(
                         $compiler->compileExpression(...),
                         $positional,
@@ -723,12 +721,11 @@ class ExpressionCompilerProvider implements CompilerProviderInterface
      * @param array<string, string> $named
      */
     private function joinArrayArguments(
-        CompilerInterface $compiler,
         array $positional,
         array $named,
     ): string {
         foreach ($named as $name => $argument) {
-            $positional[] = '\'' . $compiler->escaper->js($name) . '\' => ' . $argument;
+            $positional[] = \var_export($name, true) . ' => ' . $argument;
         }
 
         return \join(', ', $positional);

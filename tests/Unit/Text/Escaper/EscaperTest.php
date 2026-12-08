@@ -100,27 +100,52 @@ class EscaperTest extends TestCase
     {
         yield [
             "O'Reilly",
-            "O\'Reilly",
+            'O\u0027Reilly',
         ];
 
         yield [
-            "rock 'n' roll",
-            "rock \'n\' roll",
+            'say "hi"',
+            'say \u0022hi\u0022',
         ];
 
         yield [
-            "''",
-            "\'\'",
+            'C:\\path',
+            'C:\\\\path',
         ];
 
         yield [
-            "she said: 'hi'",
-            "she said: \'hi\'",
+            "\\';alert(1)//",
+            '\\\\\u0027;alert(1)//',
         ];
 
         yield [
-            "no quotes",
-            "no quotes",
+            "line\nbreak\r\t",
+            'line\\nbreak\\r\\t',
+        ];
+
+        yield [
+            '</script><b>&amp;',
+            '\u003C/script\u003E\u003Cb\u003E\u0026amp;',
+        ];
+
+        yield [
+            "a\u{2028}b\u{2029}c",
+            'a\u2028b\u2029c',
+        ];
+
+        yield [
+            'Grüße',
+            'Gr\u00fc\u00dfe',
+        ];
+
+        yield [
+            "bad \xff byte",
+            'bad \ufffd byte',
+        ];
+
+        yield [
+            'no quotes',
+            'no quotes',
         ];
     }
 

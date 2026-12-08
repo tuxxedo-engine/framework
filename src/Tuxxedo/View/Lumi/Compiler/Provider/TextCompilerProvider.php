@@ -144,36 +144,34 @@ class TextCompilerProvider implements CompilerProviderInterface
 
         if ($this->isLayoutStream($stream)) {
             return \sprintf(
-                "\n<?php \$this->block('%s', function (array &\$__lumiVariables): void { ?>%s<?php }); ?>",
-                $compiler->escaper->js($node->name),
+                "\n<?php \$this->block(%s, function (array &\$__lumiVariables): void { ?>%s<?php }); ?>",
+                \var_export($node->name, true),
                 $body,
             );
         }
 
         return \sprintf(
-            '<?php if ($this->hasBlock(\'%1$s\')) { $this->executeBlock(\'%1$s\', $__lumiVariables); } else { ?>%2$s<?php } ?>',
-            $compiler->escaper->js($node->name),
+            '<?php if ($this->hasBlock(%1$s)) { $this->executeBlock(%1$s, $__lumiVariables); } else { ?>%2$s<?php } ?>',
+            \var_export($node->name, true),
             $body,
         );
     }
 
     private function compileYield(
         YieldNode $node,
-        CompilerInterface $compiler,
     ): string {
         return \sprintf(
-            '<?php $this->executeBlock(\'%s\', $__lumiVariables); ?>',
-            $compiler->escaper->js($node->name),
+            '<?php $this->executeBlock(%s, $__lumiVariables); ?>',
+            \var_export($node->name, true),
         );
     }
 
     private function compileLayout(
         LayoutNode $node,
-        CompilerInterface $compiler,
     ): string {
         return \sprintf(
-            "\n<?php \$this->layout('%s', \$__lumiVariables); ?>",
-            $compiler->escaper->js($node->file),
+            "\n<?php \$this->layout(%s, \$__lumiVariables); ?>",
+            \var_export($node->file, true),
         );
     }
 

@@ -52,7 +52,14 @@ class Escaper implements EscaperInterface
     public function js(
         string $input,
     ): string {
-        return \addcslashes($input, '\'');
+        return \substr(
+            \json_encode(
+                $input,
+                \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR,
+            ),
+            1,
+            -1,
+        );
     }
 
     public function url(

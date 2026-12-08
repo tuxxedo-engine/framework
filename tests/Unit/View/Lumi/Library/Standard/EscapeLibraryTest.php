@@ -63,7 +63,7 @@ class EscapeLibraryTest extends TestCase
 
     public function testEscapeJsEscapesSingleQuotes(): void
     {
-        self::assertSame("it\\'s", $this->library->escapeJs("it's"));
+        self::assertSame('it\u0027s', $this->library->escapeJs("it's"));
     }
 
     public function testEscapeJsLeavesStringWithoutQuotesUnchanged(): void

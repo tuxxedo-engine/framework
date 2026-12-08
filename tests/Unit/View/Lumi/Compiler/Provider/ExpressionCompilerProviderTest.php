@@ -173,7 +173,7 @@ class ExpressionCompilerProviderTest extends TestCase
         );
     }
 
-    public function testCompileIdentifierEscapesEmbeddedSingleQuoteViaJsEscaper(): void
+    public function testCompileIdentifierEscapesEmbeddedSingleQuote(): void
     {
         $output = $this->compiler->compileExpression(
             new IdentifierNode(
@@ -182,6 +182,17 @@ class ExpressionCompilerProviderTest extends TestCase
         );
 
         self::assertSame('$__lumiVariables[\'weird\\\'name\']', $output);
+    }
+
+    public function testCompileIdentifierEscapesTrailingBackslash(): void
+    {
+        $output = $this->compiler->compileExpression(
+            new IdentifierNode(
+                name: 'weird\\',
+            ),
+        );
+
+        self::assertSame('$__lumiVariables[\'weird\\\\\']', $output);
     }
 
     public function testCompileIdentifierDoesNotLowercaseName(): void
