@@ -51,7 +51,9 @@ readonly class LiteralNode implements ExpressionNodeInterface
         string|float $value,
     ): self {
         return new self(
-            operand: \strval($value),
+            operand: \is_float($value)
+                ? \var_export($value, true)
+                : $value,
             type: Type::FLOAT,
         );
     }

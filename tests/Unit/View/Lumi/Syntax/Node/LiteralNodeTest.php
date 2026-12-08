@@ -51,6 +51,22 @@ class LiteralNodeTest extends TestCase
         self::assertSame(Type::FLOAT, $node->type);
     }
 
+    public function testCreateFloatFromWholeFloatKeepsFraction(): void
+    {
+        $node = LiteralNode::createFloat(3.0);
+
+        self::assertSame('3.0', $node->operand);
+        self::assertSame(Type::FLOAT, $node->type);
+    }
+
+    public function testCreateFloatFromFloatKeepsFullPrecision(): void
+    {
+        $node = LiteralNode::createFloat(0.1 + 0.2);
+
+        self::assertSame('0.30000000000000004', $node->operand);
+        self::assertSame(Type::FLOAT, $node->type);
+    }
+
     public function testCreateFloatFromString(): void
     {
         $node = LiteralNode::createFloat('3.14');

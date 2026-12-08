@@ -2706,6 +2706,26 @@ class EvaluatorTest extends TestCase
         );
     }
 
+    public function testReduceEqualKeepsFloatPrecisionOfFoldedOperand(): void
+    {
+        $sum = $this->evaluator->reduceAdd(
+            scope: $this->scope,
+            left: LiteralNode::createFloat(0.1),
+            right: LiteralNode::createFloat(0.2),
+        );
+
+        self::assertInstanceOf(LiteralNode::class, $sum);
+
+        $result = $this->evaluator->reduceEqual(
+            scope: $this->scope,
+            left: $sum,
+            right: LiteralNode::createFloat(0.3),
+        );
+
+        self::assertInstanceOf(LiteralNode::class, $result);
+        self::assertSame('false', $result->operand);
+    }
+
     public function testReduceEqualResolvesIdentifierWithComputedValue(): void
     {
         $this->assign(
@@ -3887,7 +3907,7 @@ class EvaluatorTest extends TestCase
 
         self::assertInstanceOf(LiteralNode::class, $result);
         self::assertSame(Type::FLOAT, $result->type);
-        self::assertSame('3', $result->operand);
+        self::assertSame('3.0', $result->operand);
     }
 
     public function testReduceExponentiateReturnsNullForFloatZeroBaseWithNegativeExponent(): void
