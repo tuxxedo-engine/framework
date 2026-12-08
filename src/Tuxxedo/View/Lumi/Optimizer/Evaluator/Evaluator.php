@@ -875,10 +875,7 @@ class Evaluator implements EvaluatorInterface
             return null;
         }
 
-        $leftValue = (int) $leftValue;
-        $rightValue = (int) $rightValue;
-
-        if ($leftValue === 0 && $rightValue < 0) {
+        if (($leftValue === 0 || $leftValue === 0.0) && $rightValue < 0) {
             return null;
         }
 

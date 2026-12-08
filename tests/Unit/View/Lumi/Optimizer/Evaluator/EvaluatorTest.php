@@ -3756,17 +3756,41 @@ class EvaluatorTest extends TestCase
         );
     }
 
-    public function testReduceExponentiateTruncatesFloatOperands(): void
+    public function testReduceExponentiateKeepsFloatBase(): void
     {
         $result = $this->evaluator->reduceExponentiate(
             scope: $this->scope,
-            left: LiteralNode::createFloat(2.9),
-            right: LiteralNode::createFloat(3.7),
+            left: LiteralNode::createFloat(1.5),
+            right: LiteralNode::createInt(2),
         );
 
         self::assertInstanceOf(LiteralNode::class, $result);
-        self::assertSame(Type::INT, $result->type);
-        self::assertSame('8', $result->operand);
+        self::assertSame(Type::FLOAT, $result->type);
+        self::assertSame('2.25', $result->operand);
+    }
+
+    public function testReduceExponentiateKeepsFloatExponent(): void
+    {
+        $result = $this->evaluator->reduceExponentiate(
+            scope: $this->scope,
+            left: LiteralNode::createInt(9),
+            right: LiteralNode::createFloat(0.5),
+        );
+
+        self::assertInstanceOf(LiteralNode::class, $result);
+        self::assertSame(Type::FLOAT, $result->type);
+        self::assertSame('3', $result->operand);
+    }
+
+    public function testReduceExponentiateReturnsNullForFloatZeroBaseWithNegativeExponent(): void
+    {
+        self::assertNull(
+            $this->evaluator->reduceExponentiate(
+                scope: $this->scope,
+                left: LiteralNode::createFloat(0.0),
+                right: LiteralNode::createFloat(-0.5),
+            ),
+        );
     }
 
     public function testReduceExponentiateViaReduceBinaryOpDispatch(): void
