@@ -2108,7 +2108,40 @@ class EvaluatorTest extends TestCase
                 type: Type::INT,
             ),
             LiteralNode::createInt(5),
-            false,
+            true,
+        ];
+
+        yield [
+            new LiteralNode(
+                operand: 'TRUE',
+                type: Type::BOOL,
+            ),
+            LiteralNode::createBool(true),
+            true,
+        ];
+
+        yield [
+            new LiteralNode(
+                operand: '1.0',
+                type: Type::FLOAT,
+            ),
+            new LiteralNode(
+                operand: '1.00',
+                type: Type::FLOAT,
+            ),
+            true,
+        ];
+
+        yield [
+            new LiteralNode(
+                operand: '1e3',
+                type: Type::FLOAT,
+            ),
+            new LiteralNode(
+                operand: '1000.0',
+                type: Type::FLOAT,
+            ),
+            true,
         ];
     }
 
@@ -2577,7 +2610,7 @@ class EvaluatorTest extends TestCase
     }
 
     #[DataProvider('equalLiteralPairs')]
-    public function testReduceEqualComparesOperandsStrictlyAfterTypeMatch(
+    public function testReduceEqualComparesCastValuesStrictly(
         LiteralNode $left,
         LiteralNode $right,
         bool $expectedEqual,

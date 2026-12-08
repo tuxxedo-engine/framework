@@ -654,11 +654,7 @@ class Evaluator implements EvaluatorInterface
             return null;
         }
 
-        if ($left->type !== $right->type) {
-            return LiteralNode::createBool(false);
-        }
-
-        return LiteralNode::createBool($left->operand === $right->operand);
+        return LiteralNode::createBool($this->castNodeToValue($left) === $this->castNodeToValue($right));
     }
 
     public function reduceNotEqual(
@@ -676,11 +672,7 @@ class Evaluator implements EvaluatorInterface
             return null;
         }
 
-        if ($left->type !== $right->type) {
-            return LiteralNode::createBool(true);
-        }
-
-        return LiteralNode::createBool($left->operand !== $right->operand);
+        return LiteralNode::createBool($this->castNodeToValue($left) !== $this->castNodeToValue($right));
     }
 
     public function reduceGreater(
