@@ -158,10 +158,65 @@ class TextCompilerProviderTest extends TestCase
             ),
         );
 
-        self::assertSame("<?php // a note ?>\n", $output);
+        self::assertSame("<?php /* a note */ ?>\n", $output);
     }
 
-    public function testCompilesMultilineCommentNodeAsMultipleSingleLineComments(): void
+    /**
+     * @return \Generator<array{
+     *     0: string,
+     *     1: string,
+     * }>
+     */
+    public static function unsafeCommentDataProvider(): \Generator
+    {
+        yield [
+            'use ?> to close',
+            "<?php /* use ?> to close */ ?>\n",
+        ];
+
+        yield [
+            "a ?><?php system('id');",
+            "<?php /* a ?><?php system('id'); */ ?>\n",
+        ];
+
+        yield [
+            'end */ echo 1; /*',
+            "<?php /* end * / echo 1; /* */ ?>\n",
+        ];
+
+        yield [
+            "carriage\rreturn",
+            "<?php /* carriage\rreturn */ ?>\n",
+        ];
+    }
+
+    #[DataProvider('unsafeCommentDataProvider')]
+    public function testCompilesCommentNodeKeepsContentInsideComment(
+        string $text,
+        string $expected,
+    ): void {
+        $this->compiler->state->directives->set(
+            'lumi.strip_comments',
+            false,
+        );
+
+        $node = new CommentNode(
+            text: $text,
+        );
+
+        $output = $this->compiler->compileNode(
+            node: $node,
+            stream: new NodeStream(
+                nodes: [
+                    $node,
+                ],
+            ),
+        );
+
+        self::assertSame($expected, $output);
+    }
+
+    public function testCompilesMultilineCommentNodeAsSingleBlockComment(): void
     {
         $this->compiler->state->directives->set(
             'lumi.strip_comments',
@@ -181,7 +236,7 @@ class TextCompilerProviderTest extends TestCase
             ),
         );
 
-        self::assertSame("<?php // first line ?>\n<?php // second line ?>\n", $output);
+        self::assertSame("<?php /* first line\nsecond line */ ?>\n", $output);
     }
 
     public function testCompilesEchoNodeWithAutoescapeAppliesFilter(): void

@@ -60,19 +60,10 @@ class TextCompilerProvider implements CompilerProviderInterface
             return '';
         }
 
-        $commentary = '';
-        $lines = \preg_split('/\n/u', $node->text);
-
-        if ($lines !== false) {
-            foreach ($lines as $line) {
-                $commentary .= \sprintf(
-                    "<?php // %s ?>\n",
-                    $this->stripPhpEndingTag(\mb_trim($line)),
-                );
-            }
-        }
-
-        return $commentary;
+        return \sprintf(
+            "<?php /* %s */ ?>\n",
+            \str_replace('*/', '* /', \mb_trim($node->text)),
+        );
     }
 
     private function compileEcho(
@@ -264,11 +255,6 @@ class TextCompilerProvider implements CompilerProviderInterface
     /**
      * @throws CompilerException
      */
-    private function stripPhpEndingTag(string $code): string
-    {
-        return \preg_replace('/\s*\?>\s*$/u', '', $code) ?? throw CompilerException::fromCannotEscapePhp();
-    }
-
     private function isLayoutStream(
         NodeStreamInterface $stream,
     ): bool {
