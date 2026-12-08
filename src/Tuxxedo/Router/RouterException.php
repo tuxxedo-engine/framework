@@ -156,6 +156,13 @@ class RouterException extends Exception
         );
     }
 
+    public static function fromNoCurrentRoute(): self
+    {
+        return new self(
+            message: 'The current route was requested, but the request has no route',
+        );
+    }
+
     public static function fromDuplicateRouteName(
         string $className,
         string $method,

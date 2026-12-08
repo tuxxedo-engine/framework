@@ -137,6 +137,24 @@ class RouteLibraryTest extends TestCase
         $this->makeLibrary()->route('missing');
     }
 
+    public function testRouteThrowsForCurrentRouteWithoutRoute(): void
+    {
+        self::expectException(RouterException::class);
+
+        $this->makeLibrary()->route();
+    }
+
+    public function testRouteThrowsForCurrentRouteWithArgumentsWithoutRoute(): void
+    {
+        self::expectException(RouterException::class);
+
+        $this->makeLibrary()->route(
+            [
+                'page' => '2',
+            ],
+        );
+    }
+
     public function testRouteReturnsUrlForCurrentRoute(): void
     {
         $library = $this->makeLibrary(

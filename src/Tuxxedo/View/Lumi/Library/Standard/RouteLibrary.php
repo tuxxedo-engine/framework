@@ -54,6 +54,10 @@ class RouteLibrary
         }
 
         if ($name === null) {
+            if (!$this->request->hasRoute()) {
+                throw RouterException::fromNoCurrentRoute();
+            }
+
             $currentRoute = $this->request->route;
 
             if ($args !== []) {
