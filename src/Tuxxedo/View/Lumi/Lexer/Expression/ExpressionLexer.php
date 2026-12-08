@@ -134,6 +134,10 @@ class ExpressionLexer implements ExpressionLexerInterface
                 (
                     $buffer === '' ||
                     $this->isStartOfNumber($buffer[0], $stream)
+                ) &&
+                (
+                    $char !== '-' ||
+                    !self::endsOperand(self::lastToken($tokens))
                 )
             ) {
                 $buffer .= $stream->consumeCharacter();
@@ -145,7 +149,13 @@ class ExpressionLexer implements ExpressionLexerInterface
                         break;
                     }
 
-                    if (\preg_match('/^[0-9eE.+-]$/', $next) === 1) {
+                    if (
+                        \preg_match('/^[0-9eE.]$/', $next) === 1 ||
+                        (
+                            ($next === '+' || $next === '-') &&
+                            \preg_match('/[eE]$/', $buffer) === 1
+                        )
+                    ) {
                         $buffer .= $stream->consumeCharacter();
                     } else {
                         break;
@@ -257,6 +267,27 @@ class ExpressionLexer implements ExpressionLexerInterface
         return \sizeof($tokens) > 0
             ? $tokens[\array_key_last($tokens)]
             : null;
+    }
+
+    private static function endsOperand(
+        ?TokenInterface $token,
+    ): bool {
+        return $token instanceof LiteralToken ||
+            $token instanceof IdentifierToken ||
+            (
+                $token instanceof CharacterToken &&
+                (
+                    $token->op1 === CharacterSymbol::RIGHT_PARENTHESIS->symbol() ||
+                    $token->op1 === CharacterSymbol::RIGHT_SQUARE_BRACKET->symbol()
+                )
+            ) ||
+            (
+                $token instanceof OperatorToken &&
+                (
+                    $token->op1 === UnarySymbol::INCREMENT_POST->symbol() ||
+                    $token->op1 === UnarySymbol::DECREMENT_POST->symbol()
+                )
+            );
     }
 
     private static function isPropertyAccessor(
@@ -414,7 +445,7 @@ class ExpressionLexer implements ExpressionLexerInterface
 
     private function isValidFloat(string $value): bool
     {
-        return \preg_match('/^-?(?:(?:\d*\.\d+|\d+\.\d*)(?:[eE]-?\d+)?|\d+[eE]-?\d+)$/', $value) === 1;
+        return \preg_match('/^-?(?:(?:\d*\.\d+|\d+\.\d*)(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)$/', $value) === 1;
     }
 
     private function isSymbolPrefix(string $prefix): bool

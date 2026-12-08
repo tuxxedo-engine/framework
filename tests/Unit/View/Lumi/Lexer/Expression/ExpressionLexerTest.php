@@ -626,6 +626,319 @@ class ExpressionLexerTest extends TestCase
         );
     }
 
+    /**
+     * @return \Generator<string, array{0: string, 1: list<array{0: class-string<TokenInterface>, 1: string, 2: string|null}>}>
+     */
+    public static function signDataProvider(): \Generator
+    {
+        yield 'addition without spaces' => [
+            '1+2',
+            [
+                [
+                    LiteralToken::class,
+                    '1',
+                    Type::INT->name,
+                ],
+                [
+                    OperatorToken::class,
+                    '+',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '2',
+                    Type::INT->name,
+                ],
+            ],
+        ];
+
+        yield 'subtraction without spaces' => [
+            '3-1',
+            [
+                [
+                    LiteralToken::class,
+                    '3',
+                    Type::INT->name,
+                ],
+                [
+                    OperatorToken::class,
+                    '-',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '1',
+                    Type::INT->name,
+                ],
+            ],
+        ];
+
+        yield 'mixed without spaces' => [
+            '2*3-1',
+            [
+                [
+                    LiteralToken::class,
+                    '2',
+                    Type::INT->name,
+                ],
+                [
+                    OperatorToken::class,
+                    '*',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '3',
+                    Type::INT->name,
+                ],
+                [
+                    OperatorToken::class,
+                    '-',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '1',
+                    Type::INT->name,
+                ],
+            ],
+        ];
+
+        yield 'minus after identifier' => [
+            'count -1',
+            [
+                [
+                    IdentifierToken::class,
+                    'count',
+                    null,
+                ],
+                [
+                    OperatorToken::class,
+                    '-',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '1',
+                    Type::INT->name,
+                ],
+            ],
+        ];
+
+        yield 'minus after closing parenthesis' => [
+            '(a)-1',
+            [
+                [
+                    CharacterToken::class,
+                    '(',
+                    null,
+                ],
+                [
+                    IdentifierToken::class,
+                    'a',
+                    null,
+                ],
+                [
+                    CharacterToken::class,
+                    ')',
+                    null,
+                ],
+                [
+                    OperatorToken::class,
+                    '-',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '1',
+                    Type::INT->name,
+                ],
+            ],
+        ];
+
+        yield 'minus after closing bracket' => [
+            'items[i -1]',
+            [
+                [
+                    IdentifierToken::class,
+                    'items',
+                    null,
+                ],
+                [
+                    CharacterToken::class,
+                    '[',
+                    null,
+                ],
+                [
+                    IdentifierToken::class,
+                    'i',
+                    null,
+                ],
+                [
+                    OperatorToken::class,
+                    '-',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '1',
+                    Type::INT->name,
+                ],
+                [
+                    CharacterToken::class,
+                    ']',
+                    null,
+                ],
+            ],
+        ];
+
+        yield 'minus after post increment' => [
+            'i++ -1',
+            [
+                [
+                    IdentifierToken::class,
+                    'i',
+                    null,
+                ],
+                [
+                    OperatorToken::class,
+                    '++',
+                    null,
+                ],
+                [
+                    OperatorToken::class,
+                    '-',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '1',
+                    Type::INT->name,
+                ],
+            ],
+        ];
+
+        yield 'negative literal after operator' => [
+            '1 - -1',
+            [
+                [
+                    LiteralToken::class,
+                    '1',
+                    Type::INT->name,
+                ],
+                [
+                    OperatorToken::class,
+                    '-',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '-1',
+                    Type::INT->name,
+                ],
+            ],
+        ];
+
+        yield 'negative literal after comma' => [
+            '[1, -1]',
+            [
+                [
+                    CharacterToken::class,
+                    '[',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '1',
+                    Type::INT->name,
+                ],
+                [
+                    CharacterToken::class,
+                    ',',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '-1',
+                    Type::INT->name,
+                ],
+                [
+                    CharacterToken::class,
+                    ']',
+                    null,
+                ],
+            ],
+        ];
+
+        yield 'negative literal after opening parenthesis' => [
+            '(-1)',
+            [
+                [
+                    CharacterToken::class,
+                    '(',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '-1',
+                    Type::INT->name,
+                ],
+                [
+                    CharacterToken::class,
+                    ')',
+                    null,
+                ],
+            ],
+        ];
+
+        yield 'signed exponent' => [
+            '1e-3+1e+3',
+            [
+                [
+                    LiteralToken::class,
+                    '1e-3',
+                    Type::FLOAT->name,
+                ],
+                [
+                    OperatorToken::class,
+                    '+',
+                    null,
+                ],
+                [
+                    LiteralToken::class,
+                    '1e+3',
+                    Type::FLOAT->name,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param list<array{0: class-string<TokenInterface>, 1: string, 2: string|null}> $expected
+     */
+    #[DataProvider('signDataProvider')]
+    public function testLexSigns(
+        string $operand,
+        array $expected,
+    ): void {
+        $tokens = $this->lexer->lex(
+            startingLine: 1,
+            operand: $operand,
+        );
+
+        self::assertSame(
+            $expected,
+            \array_map(
+                static fn (TokenInterface $token): array => [
+                    $token::class,
+                    $token->op1,
+                    $token->op2,
+                ],
+                $tokens,
+            ),
+        );
+    }
+
     public function testLexThrowsOnInvalidNumber(): void
     {
         self::expectException(LexerException::class);
