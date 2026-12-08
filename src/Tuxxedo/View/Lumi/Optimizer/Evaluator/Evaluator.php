@@ -497,6 +497,21 @@ class Evaluator implements EvaluatorInterface
         return true;
     }
 
+    /**
+     * @param Type[] $types
+     */
+    private function resolvesToType(
+        ScopeInterface $scope,
+        ExpressionNodeInterface $node,
+        array $types,
+    ): bool {
+        if (!$node instanceof LiteralNode) {
+            $node = $this->resolve($scope, $node);
+        }
+
+        return $node instanceof LiteralNode && \in_array($node->type, $types, true);
+    }
+
     private function resolveBool(
         ScopeInterface $scope,
         ExpressionNodeInterface $node,
@@ -684,6 +699,22 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
+            $this->resolvesToType(
+                $scope,
+                $left,
+                [
+                    Type::NULL,
+                    Type::BOOL,
+                ],
+            ) ||
+            $this->resolvesToType(
+                $scope,
+                $right,
+                [
+                    Type::NULL,
+                    Type::BOOL,
+                ],
+            ) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
@@ -702,6 +733,22 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
+            $this->resolvesToType(
+                $scope,
+                $left,
+                [
+                    Type::NULL,
+                    Type::BOOL,
+                ],
+            ) ||
+            $this->resolvesToType(
+                $scope,
+                $right,
+                [
+                    Type::NULL,
+                    Type::BOOL,
+                ],
+            ) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
@@ -720,6 +767,22 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
+            $this->resolvesToType(
+                $scope,
+                $left,
+                [
+                    Type::NULL,
+                    Type::BOOL,
+                ],
+            ) ||
+            $this->resolvesToType(
+                $scope,
+                $right,
+                [
+                    Type::NULL,
+                    Type::BOOL,
+                ],
+            ) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
@@ -738,6 +801,22 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
+            $this->resolvesToType(
+                $scope,
+                $left,
+                [
+                    Type::NULL,
+                    Type::BOOL,
+                ],
+            ) ||
+            $this->resolvesToType(
+                $scope,
+                $right,
+                [
+                    Type::NULL,
+                    Type::BOOL,
+                ],
+            ) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
@@ -883,6 +962,22 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
+            (
+                $this->resolvesToType(
+                    $scope,
+                    $left,
+                    [
+                        Type::STRING,
+                    ],
+                ) &&
+                $this->resolvesToType(
+                    $scope,
+                    $right,
+                    [
+                        Type::STRING,
+                    ],
+                )
+            ) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
@@ -901,6 +996,22 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
+            (
+                $this->resolvesToType(
+                    $scope,
+                    $left,
+                    [
+                        Type::STRING,
+                    ],
+                ) &&
+                $this->resolvesToType(
+                    $scope,
+                    $right,
+                    [
+                        Type::STRING,
+                    ],
+                )
+            ) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
@@ -919,6 +1030,22 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
+            (
+                $this->resolvesToType(
+                    $scope,
+                    $left,
+                    [
+                        Type::STRING,
+                    ],
+                ) &&
+                $this->resolvesToType(
+                    $scope,
+                    $right,
+                    [
+                        Type::STRING,
+                    ],
+                )
+            ) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
@@ -1023,7 +1150,13 @@ class Evaluator implements EvaluatorInterface
     ): ?ExpressionNodeInterface {
         $expression = $this->resolve($scope, $expression);
 
-        if ($expression instanceof LiteralNode) {
+        if (
+            $expression instanceof LiteralNode &&
+            (
+                $expression->type === Type::INT ||
+                $expression->type === Type::FLOAT
+            )
+        ) {
             return LiteralNode::createInt(~((int) $this->castNodeToValue($expression)));
         }
 

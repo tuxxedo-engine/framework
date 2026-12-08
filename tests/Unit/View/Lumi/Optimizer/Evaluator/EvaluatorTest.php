@@ -1764,6 +1764,81 @@ class EvaluatorTest extends TestCase
      * @return \Generator<array{
      *     0: LiteralNode,
      *     1: LiteralNode,
+     *     2: int|float,
+     *     3: int|float,
+     * }>
+     */
+    public static function orderedLiteralPairs(): \Generator
+    {
+        foreach (self::numericLiteralPairs() as $pair) {
+            if ($pair[0]->type !== Type::BOOL && $pair[0]->type !== Type::NULL) {
+                yield $pair;
+            }
+        }
+    }
+
+    /**
+     * @return \Generator<array{
+     *     0: BinarySymbol,
+     *     1: LiteralNode,
+     *     2: LiteralNode,
+     * }>
+     */
+    public static function unfoldableBinaryOpLiteralPairs(): \Generator
+    {
+        yield [
+            BinarySymbol::LESS,
+            LiteralNode::createNull(),
+            LiteralNode::createInt(-1),
+        ];
+
+        yield [
+            BinarySymbol::LESS,
+            LiteralNode::createBool(true),
+            LiteralNode::createInt(5),
+        ];
+
+        yield [
+            BinarySymbol::GREATER,
+            LiteralNode::createInt(5),
+            LiteralNode::createBool(false),
+        ];
+
+        yield [
+            BinarySymbol::GREATER_EQUAL,
+            LiteralNode::createString('1'),
+            LiteralNode::createNull(),
+        ];
+
+        yield [
+            BinarySymbol::LESS_EQUAL,
+            LiteralNode::createBool(false),
+            LiteralNode::createBool(true),
+        ];
+
+        yield [
+            BinarySymbol::BITWISE_AND,
+            LiteralNode::createString('12'),
+            LiteralNode::createString('10'),
+        ];
+
+        yield [
+            BinarySymbol::BITWISE_OR,
+            LiteralNode::createString('12'),
+            LiteralNode::createString('10'),
+        ];
+
+        yield [
+            BinarySymbol::BITWISE_XOR,
+            LiteralNode::createString('12'),
+            LiteralNode::createString('10'),
+        ];
+    }
+
+    /**
+     * @return \Generator<array{
+     *     0: LiteralNode,
+     *     1: LiteralNode,
      * }>
      */
     public static function nonNumericLiteralPairs(): \Generator
@@ -3204,7 +3279,7 @@ class EvaluatorTest extends TestCase
         self::assertSame('true', $result->operand);
     }
 
-    #[DataProvider('numericLiteralPairs')]
+    #[DataProvider('orderedLiteralPairs')]
     public function testReduceGreaterComputesNumericComparison(
         LiteralNode $left,
         LiteralNode $right,
@@ -3310,7 +3385,7 @@ class EvaluatorTest extends TestCase
         self::assertSame('true', $result->operand);
     }
 
-    #[DataProvider('numericLiteralPairs')]
+    #[DataProvider('orderedLiteralPairs')]
     public function testReduceLessComputesNumericComparison(
         LiteralNode $left,
         LiteralNode $right,
@@ -3416,7 +3491,7 @@ class EvaluatorTest extends TestCase
         self::assertSame('true', $result->operand);
     }
 
-    #[DataProvider('numericLiteralPairs')]
+    #[DataProvider('orderedLiteralPairs')]
     public function testReduceGreaterEqualComputesNumericComparison(
         LiteralNode $left,
         LiteralNode $right,
@@ -3535,7 +3610,7 @@ class EvaluatorTest extends TestCase
         self::assertSame('true', $result->operand);
     }
 
-    #[DataProvider('numericLiteralPairs')]
+    #[DataProvider('orderedLiteralPairs')]
     public function testReduceLessEqualComputesNumericComparison(
         LiteralNode $left,
         LiteralNode $right,
@@ -5128,28 +5203,13 @@ class EvaluatorTest extends TestCase
         ];
 
         yield [
-            LiteralNode::createString('10'),
-            -11,
-        ];
-
-        yield [
-            LiteralNode::createBool(true),
+            LiteralNode::createFloat(1.5),
             -2,
-        ];
-
-        yield [
-            LiteralNode::createBool(false),
-            -1,
-        ];
-
-        yield [
-            LiteralNode::createNull(),
-            -1,
         ];
     }
 
     #[DataProvider('bitwiseNotLiterals')]
-    public function testReduceBitwiseNotInvertsBitsOfLiteralCastToInt(
+    public function testReduceBitwiseNotInvertsBitsOfNumericLiteral(
         LiteralNode $expression,
         int $expected,
     ): void {
@@ -5161,6 +5221,56 @@ class EvaluatorTest extends TestCase
         self::assertInstanceOf(LiteralNode::class, $result);
         self::assertSame(Type::INT, $result->type);
         self::assertSame((string) $expected, $result->operand);
+    }
+
+    /**
+     * @return \Generator<array{
+     *     0: LiteralNode,
+     * }>
+     */
+    public static function nonNumericBitwiseNotLiterals(): \Generator
+    {
+        yield [
+            LiteralNode::createString('10'),
+        ];
+
+        yield [
+            LiteralNode::createBool(true),
+        ];
+
+        yield [
+            LiteralNode::createNull(),
+        ];
+    }
+
+    #[DataProvider('nonNumericBitwiseNotLiterals')]
+    public function testReduceBitwiseNotReturnsNullForNonNumericLiteral(
+        LiteralNode $expression,
+    ): void {
+        self::assertNull(
+            $this->evaluator->reduceBitwiseNot(
+                scope: $this->scope,
+                expression: $expression,
+            ),
+        );
+    }
+
+    #[DataProvider('unfoldableBinaryOpLiteralPairs')]
+    public function testBinaryOpLeavesPhpSpecificComparisonsUnfolded(
+        BinarySymbol $operator,
+        LiteralNode $left,
+        LiteralNode $right,
+    ): void {
+        self::assertNull(
+            $this->evaluator->binaryOp(
+                scope: $this->scope,
+                node: new BinaryOpNode(
+                    left: $left,
+                    right: $right,
+                    operator: $operator,
+                ),
+            ),
+        );
     }
 
     public function testReduceBitwiseNotResolvesIdentifierWithComputedValue(): void
