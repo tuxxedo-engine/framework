@@ -146,6 +146,54 @@ class ExpressionLexerTest extends TestCase
         );
     }
 
+    /**
+     * @return \Generator<array{
+     *     0: string,
+     *     1: string,
+     * }>
+     */
+    public static function leadingZeroIntegerDataProvider(): \Generator
+    {
+        yield [
+            '010',
+            '10',
+        ];
+
+        yield [
+            '09',
+            '9',
+        ];
+
+        yield [
+            '-007',
+            '-7',
+        ];
+
+        yield [
+            '000',
+            '0',
+        ];
+    }
+
+    #[DataProvider('leadingZeroIntegerDataProvider')]
+    public function testLexIntegerDropsLeadingZeros(
+        string $operand,
+        string $expected,
+    ): void {
+        $tokens = $this->lexer->lex(
+            startingLine: 1,
+            operand: $operand,
+        );
+
+        self::assertCount(1, $tokens);
+
+        $this->assertLiteralToken(
+            token: $tokens[0],
+            expectedOp1: $expected,
+            expectedOp2: Type::INT->name,
+        );
+    }
+
     public function testLexNegativeInteger(): void
     {
         $tokens = $this->lexer->lex(

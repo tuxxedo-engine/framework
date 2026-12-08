@@ -155,7 +155,7 @@ class ExpressionLexer implements ExpressionLexerInterface
                 if ($this->isValidInteger($buffer)) {
                     $tokens[] = new LiteralToken(
                         line: $line,
-                        op1: $buffer,
+                        op1: \preg_replace('/^(-?)0+(?=\d)/', '$1', $buffer) ?? $buffer,
                         op2: Type::INT->name,
                     );
                 } elseif ($this->isValidFloat($buffer)) {
