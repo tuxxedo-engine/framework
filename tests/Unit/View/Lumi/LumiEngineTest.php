@@ -26,7 +26,6 @@ use Tuxxedo\View\Lumi\Parser\NodeStreamInterface;
 use Tuxxedo\View\Lumi\Parser\Parser;
 use Tuxxedo\View\Lumi\Runtime\Introspector\RuntimeIntrospector;
 use Tuxxedo\View\Lumi\Runtime\Introspector\RuntimeIntrospectorInterface;
-use Tuxxedo\View\ViewException;
 
 class LumiEngineTest extends TestCase
 {
@@ -48,9 +47,10 @@ class LumiEngineTest extends TestCase
 
     private function writeLumiFile(
         string $contents,
+        string $extension = '.lumi',
     ): string {
         $base = \str_replace('\\', '/', \sys_get_temp_dir());
-        $file = $base . '/tuxxedo_lumi_engine_' . \uniqid('', true) . '.lumi';
+        $file = $base . '/tuxxedo_lumi_engine_' . \uniqid('', true) . $extension;
 
         \file_put_contents($file, $contents);
 
@@ -208,7 +208,7 @@ class LumiEngineTest extends TestCase
         self::assertStringContainsString('hello world', $output);
     }
 
-    public function testCompileFileReturnsCompiledFileWithSourceFileWithoutLumiExtension(): void
+    public function testCompileFileReturnsCompiledFileWithSourceFile(): void
     {
         $engine = LumiEngine::createDefault();
         $file = $this->writeLumiFile('hello');
@@ -216,17 +216,19 @@ class LumiEngineTest extends TestCase
         $compiled = $engine->compileFile($file);
 
         self::assertInstanceOf(CompiledFile::class, $compiled);
-        self::assertSame(\substr($file, 0, -5), $compiled->sourceFile);
+        self::assertSame($file, $compiled->sourceFile);
         self::assertStringContainsString('hello', $compiled->sourceCode);
     }
 
-    public function testCompileFileThrowsWhenFilenameIsMissingLumiExtension(): void
+    public function testCompileFileAcceptsOtherExtensions(): void
     {
         $engine = LumiEngine::createDefault();
+        $file = $this->writeLumiFile('hello', '.tpl');
 
-        self::expectException(ViewException::class);
+        $compiled = $engine->compileFile($file);
 
-        $engine->compileFile('not-a-lumi-file.txt');
+        self::assertSame($file, $compiled->sourceFile);
+        self::assertStringContainsString('hello', $compiled->sourceCode);
     }
 
     public function testCompileStringRunsOptimizersAtLeastOnce(): void

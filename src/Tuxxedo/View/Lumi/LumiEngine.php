@@ -31,7 +31,6 @@ use Tuxxedo\View\Lumi\Parser\Parser;
 use Tuxxedo\View\Lumi\Parser\ParserInterface;
 use Tuxxedo\View\Lumi\Runtime\Introspector\RuntimeIntrospector;
 use Tuxxedo\View\Lumi\Runtime\Introspector\RuntimeIntrospectorInterface;
-use Tuxxedo\View\ViewException;
 
 readonly class LumiEngine implements LumiEngineInterface
 {
@@ -139,16 +138,8 @@ readonly class LumiEngine implements LumiEngineInterface
     public function compileFile(
         string $file,
     ): CompiledFileInterface {
-        $viewName = \strstr($file, '.lumi', true);
-
-        if ($viewName === false) {
-            throw ViewException::fromUnableToDetermineViewName(
-                view: $file,
-            );
-        }
-
         return new CompiledFile(
-            sourceFile: $viewName,
+            sourceFile: $file,
             sourceCode: $this->compiler->compile(
                 stream: $this->parseByFile($file),
             ),

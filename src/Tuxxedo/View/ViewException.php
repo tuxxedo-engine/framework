@@ -42,15 +42,4 @@ class ViewException extends Exception
             previous: $exception,
         );
     }
-
-    public static function fromUnableToDetermineViewName(
-        string $view,
-    ): self {
-        return new self(
-            message: \sprintf(
-                'Unable to determine view name for "%s"',
-                $view,
-            ),
-        );
-    }
 }
