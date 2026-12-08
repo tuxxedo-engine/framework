@@ -493,15 +493,151 @@ class TextCompilerProviderTest extends TestCase
         );
     }
 
-    public function testCompilesEchoNodeWithUnaryOpBypassesAutoescape(): void
+    /**
+     * @return \Generator<array{
+     *     0: UnaryOpNode,
+     * }>
+     */
+    public static function unescapedUnaryOpDataProvider(): \Generator
     {
-        $node = new EchoNode(
-            operand: new UnaryOpNode(
+        yield [
+            new UnaryOpNode(
                 operand: new IdentifierNode(
                     name: 'flag',
                 ),
                 operator: UnarySymbol::NOT,
             ),
+        ];
+
+        yield [
+            new UnaryOpNode(
+                operand: new IdentifierNode(
+                    name: 'amount',
+                ),
+                operator: UnarySymbol::NEGATE,
+            ),
+        ];
+
+        yield [
+            new UnaryOpNode(
+                operand: new LiteralNode(
+                    operand: '5',
+                    type: Type::INT,
+                ),
+                operator: UnarySymbol::BITWISE_NOT,
+            ),
+        ];
+
+        yield [
+            new UnaryOpNode(
+                operand: new UnaryOpNode(
+                    operand: new IdentifierNode(
+                        name: 'amount',
+                    ),
+                    operator: UnarySymbol::NEGATE,
+                ),
+                operator: UnarySymbol::BITWISE_NOT,
+            ),
+        ];
+    }
+
+    /**
+     * @return \Generator<array{
+     *     0: UnarySymbol,
+     * }>
+     */
+    public static function escapedUnarySymbolDataProvider(): \Generator
+    {
+        yield [
+            UnarySymbol::BITWISE_NOT,
+        ];
+
+        yield [
+            UnarySymbol::INCREMENT_PRE,
+        ];
+
+        yield [
+            UnarySymbol::INCREMENT_POST,
+        ];
+
+        yield [
+            UnarySymbol::DECREMENT_PRE,
+        ];
+
+        yield [
+            UnarySymbol::DECREMENT_POST,
+        ];
+    }
+
+    #[DataProvider('escapedUnarySymbolDataProvider')]
+    public function testCompilesEchoNodeWithUnaryOpOnIdentifierKeepsAutoescape(
+        UnarySymbol $operator,
+    ): void {
+        $node = new EchoNode(
+            operand: new UnaryOpNode(
+                operand: new IdentifierNode(
+                    name: 'bio',
+                ),
+                operator: $operator,
+            ),
+        );
+
+        $output = $this->compiler->compileNode(
+            node: $node,
+            stream: new NodeStream(
+                nodes: [
+                    $node,
+                ],
+            ),
+        );
+
+        self::assertSame(
+            "<?= \$this->filter(/* expr */, 'escape_html'); ?>",
+            $output,
+        );
+    }
+
+    public function testCompilesEchoNodeWithBinaryOpOfUnsafeUnaryOpsKeepsAutoescape(): void
+    {
+        $node = new EchoNode(
+            operand: new BinaryOpNode(
+                left: new UnaryOpNode(
+                    operand: new IdentifierNode(
+                        name: 'a',
+                    ),
+                    operator: UnarySymbol::INCREMENT_POST,
+                ),
+                right: new UnaryOpNode(
+                    operand: new IdentifierNode(
+                        name: 'b',
+                    ),
+                    operator: UnarySymbol::INCREMENT_POST,
+                ),
+                operator: BinarySymbol::CONCAT,
+            ),
+        );
+
+        $output = $this->compiler->compileNode(
+            node: $node,
+            stream: new NodeStream(
+                nodes: [
+                    $node,
+                ],
+            ),
+        );
+
+        self::assertSame(
+            "<?= \$this->filter(/* expr */, 'escape_html'); ?>",
+            $output,
+        );
+    }
+
+    #[DataProvider('unescapedUnaryOpDataProvider')]
+    public function testCompilesEchoNodeWithUnaryOpBypassesAutoescape(
+        UnaryOpNode $operand,
+    ): void {
+        $node = new EchoNode(
+            operand: $operand,
         );
 
         $output = $this->compiler->compileNode(

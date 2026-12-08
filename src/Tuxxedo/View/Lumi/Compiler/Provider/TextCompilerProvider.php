@@ -32,6 +32,7 @@ use Tuxxedo\View\Lumi\Syntax\Node\TernaryNode;
 use Tuxxedo\View\Lumi\Syntax\Node\TextNode;
 use Tuxxedo\View\Lumi\Syntax\Node\UnaryOpNode;
 use Tuxxedo\View\Lumi\Syntax\Node\YieldNode;
+use Tuxxedo\View\Lumi\Syntax\Operator\UnarySymbol;
 use Tuxxedo\View\Lumi\Syntax\TextContext;
 use Tuxxedo\View\Lumi\Syntax\Type;
 
@@ -271,7 +272,9 @@ class TextCompilerProvider implements CompilerProviderInterface
         ExpressionNodeInterface $node,
     ): bool {
         if ($node instanceof UnaryOpNode) {
-            return true;
+            return $node->operator === UnarySymbol::NOT ||
+                $node->operator === UnarySymbol::NEGATE ||
+                $this->canDisableAutoEscapeFor($node->operand);
         }
 
         if (
