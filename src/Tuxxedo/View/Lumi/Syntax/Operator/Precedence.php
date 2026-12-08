@@ -21,6 +21,7 @@ enum Precedence: int
     case TIGHT = 60;
     case ADDITIVE = 50;
     case SHIFT = 45;
+    case CONCAT = 42;
     case BITWISE_AND = 40;
     case BITWISE_XOR = 35;
     case RANGE = 32;

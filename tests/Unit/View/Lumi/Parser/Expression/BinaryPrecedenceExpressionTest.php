@@ -69,6 +69,63 @@ class BinaryPrecedenceExpressionTest extends TestCase
         );
     }
 
+    public function testAdditionBindsTighterThanConcatenation(): void
+    {
+        $node = $this->helper->parse('\'Total: \' ~ 1 + 2');
+
+        $this->assertBinaryOpNode(
+            node: $node,
+            expectedOperator: BinarySymbol::CONCAT,
+        );
+
+        self::assertInstanceOf(BinaryOpNode::class, $node);
+
+        $this->assertLiteralNode(
+            node: $node->left,
+            expectedOperand: 'Total: ',
+            expectedType: Type::STRING,
+        );
+
+        $this->assertBinaryOpNode(
+            node: $node->right,
+            expectedOperator: BinarySymbol::ADD,
+        );
+    }
+
+    public function testShiftBindsTighterThanConcatenation(): void
+    {
+        $node = $this->helper->parse('\'a\' ~ 1 << 2');
+
+        $this->assertBinaryOpNode(
+            node: $node,
+            expectedOperator: BinarySymbol::CONCAT,
+        );
+
+        self::assertInstanceOf(BinaryOpNode::class, $node);
+
+        $this->assertBinaryOpNode(
+            node: $node->right,
+            expectedOperator: BinarySymbol::BITWISE_SHIFT_LEFT,
+        );
+    }
+
+    public function testConcatenationBindsTighterThanComparison(): void
+    {
+        $node = $this->helper->parse('\'a\' ~ \'b\' == \'ab\'');
+
+        $this->assertBinaryOpNode(
+            node: $node,
+            expectedOperator: BinarySymbol::STRICT_EQUAL_IMPLICIT,
+        );
+
+        self::assertInstanceOf(BinaryOpNode::class, $node);
+
+        $this->assertBinaryOpNode(
+            node: $node->left,
+            expectedOperator: BinarySymbol::CONCAT,
+        );
+    }
+
     public function testParenthesesOverridePrecedence(): void
     {
         $node = $this->helper->parse('(1 + 2) * 3');

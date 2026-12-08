@@ -373,7 +373,7 @@ class BinarySymbolTest extends TestCase
 
         yield [
             BinarySymbol::CONCAT,
-            Precedence::ADDITIVE,
+            Precedence::CONCAT,
         ];
 
         yield [
