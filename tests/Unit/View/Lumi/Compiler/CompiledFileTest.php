@@ -118,6 +118,54 @@ class CompiledFileTest extends TestCase
         self::assertFileExists($target);
     }
 
+    public function testSaveToLeavesNoTemporaryFiles(): void
+    {
+        $directory = \sys_get_temp_dir() . \DIRECTORY_SEPARATOR . \uniqid('tuxxedo_compiled_dir_', true);
+        $target = $this->reservePath(
+            $directory . \DIRECTORY_SEPARATOR . 'view.php',
+        );
+
+        $compiledFile = new CompiledFile(
+            sourceFile: 'views/home.lumi',
+            sourceCode: '<?php echo "atomic";',
+        );
+
+        self::assertTrue(
+            $compiledFile->saveTo(
+                file: $target,
+            ),
+        );
+
+        self::assertSame(
+            [
+                '.',
+                '..',
+                'view.php',
+            ],
+            \scandir($directory),
+        );
+    }
+
+    public function testSaveToReplacesExistingFile(): void
+    {
+        $target = $this->uniqueTempPath('.php');
+
+        \file_put_contents($target, 'old');
+
+        $compiledFile = new CompiledFile(
+            sourceFile: 'views/home.lumi',
+            sourceCode: '<?php echo "new";',
+        );
+
+        self::assertTrue(
+            $compiledFile->saveTo(
+                file: $target,
+            ),
+        );
+
+        self::assertSame('<?php echo "new";', \file_get_contents($target));
+    }
+
     public function testSaveWritesSourceCodeWithoutThrowing(): void
     {
         $target = $this->uniqueTempPath('.php');

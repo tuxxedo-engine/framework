@@ -40,14 +40,23 @@ readonly class CompiledFile implements CompiledFileInterface
 
         if (
             !\is_dir($directory) &&
-            !\mkdir($directory, permissions: 0755, recursive: true)
+            !@\mkdir($directory, permissions: 0755, recursive: true) &&
+            !\is_dir($directory)
         ) {
             return false; // @codeCoverageIgnore
         }
 
-        return @\file_put_contents(
-            filename: $file,
-            data: $this->sourceCode,
-        ) !== false;
+        $temporary = $directory . \DIRECTORY_SEPARATOR . '.' . \basename($file) . '.' . \bin2hex(\random_bytes(8)) . '.tmp';
+
+        if (
+            @\file_put_contents($temporary, $this->sourceCode) === false ||
+            !@\rename($temporary, $file)
+        ) {
+            @\unlink($temporary);
+
+            return false;
+        }
+
+        return true;
     }
 }
