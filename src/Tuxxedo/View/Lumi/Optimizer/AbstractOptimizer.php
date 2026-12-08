@@ -39,6 +39,7 @@ use Tuxxedo\View\Lumi\Syntax\Node\PropertyAccessNode;
 use Tuxxedo\View\Lumi\Syntax\Node\TextNode;
 use Tuxxedo\View\Lumi\Syntax\Node\UnaryOpNode;
 use Tuxxedo\View\Lumi\Syntax\Node\WhileNode;
+use Tuxxedo\View\Lumi\Syntax\Node\YieldNode;
 use Tuxxedo\View\Lumi\Syntax\Operator\UnarySymbol;
 use Tuxxedo\View\Lumi\Syntax\TextContext;
 use Tuxxedo\View\Lumi\Syntax\Type;
@@ -108,6 +109,10 @@ abstract class AbstractOptimizer implements OptimizerInterface
                 ],
                 assignments: false,
             );
+
+            if ($node instanceof YieldNode) {
+                $this->markAllAsVarying();
+            }
 
             $optimizedNodes = $this->optimizeNode($stream, $node);
 
@@ -430,11 +435,19 @@ abstract class AbstractOptimizer implements OptimizerInterface
         );
 
         $this->popScope();
+        $this->markAllAsVarying();
 
         return new BlockNode(
             name: $node->name,
             body: $nodes,
         );
+    }
+
+    protected function markAllAsVarying(): void
+    {
+        foreach ($this->scope->variables as $variable) {
+            $this->scope->create($variable->name);
+        }
     }
 
     /**

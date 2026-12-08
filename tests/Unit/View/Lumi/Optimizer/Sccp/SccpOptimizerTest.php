@@ -42,6 +42,7 @@ use Tuxxedo\View\Lumi\Syntax\Node\TernaryNode;
 use Tuxxedo\View\Lumi\Syntax\Node\TextNode;
 use Tuxxedo\View\Lumi\Syntax\Node\UnaryOpNode;
 use Tuxxedo\View\Lumi\Syntax\Node\WhileNode;
+use Tuxxedo\View\Lumi\Syntax\Node\YieldNode;
 use Tuxxedo\View\Lumi\Syntax\Operator\AssignmentSymbol;
 use Tuxxedo\View\Lumi\Syntax\Operator\BinarySymbol;
 use Tuxxedo\View\Lumi\Syntax\Operator\UnarySymbol;
@@ -1343,6 +1344,69 @@ class SccpOptimizerTest extends TestCase
         self::assertInstanceOf(LiteralNode::class, $result->stream->nodes[0]->body[0]);
         self::assertSame('5', $result->stream->nodes[0]->body[0]->operand);
         self::assertTrue($result->changed);
+    }
+
+    public function testAssignmentInsideBlockInvalidatesConstantAfterBlock(): void
+    {
+        $result = $this->optimize(
+            nodes: [
+                new AssignmentNode(
+                    name: new IdentifierNode(
+                        name: 'x',
+                    ),
+                    value: LiteralNode::createInt(1),
+                    operator: AssignmentSymbol::ASSIGN,
+                ),
+                new BlockNode(
+                    name: 'main',
+                    body: [
+                        new AssignmentNode(
+                            name: new IdentifierNode(
+                                name: 'x',
+                            ),
+                            value: LiteralNode::createInt(2),
+                            operator: AssignmentSymbol::ASSIGN,
+                        ),
+                    ],
+                ),
+                new EchoNode(
+                    operand: new IdentifierNode(
+                        name: 'x',
+                    ),
+                ),
+            ],
+        );
+
+        self::assertCount(3, $result->stream->nodes);
+        self::assertInstanceOf(EchoNode::class, $result->stream->nodes[2]);
+        self::assertInstanceOf(IdentifierNode::class, $result->stream->nodes[2]->operand);
+    }
+
+    public function testYieldInvalidatesConstantAfterIt(): void
+    {
+        $result = $this->optimize(
+            nodes: [
+                new AssignmentNode(
+                    name: new IdentifierNode(
+                        name: 'x',
+                    ),
+                    value: LiteralNode::createInt(1),
+                    operator: AssignmentSymbol::ASSIGN,
+                ),
+                new YieldNode(
+                    name: 'main',
+                ),
+                new EchoNode(
+                    operand: new IdentifierNode(
+                        name: 'x',
+                    ),
+                ),
+            ],
+        );
+
+        self::assertCount(3, $result->stream->nodes);
+        self::assertInstanceOf(EchoNode::class, $result->stream->nodes[2]);
+        self::assertInstanceOf(IdentifierNode::class, $result->stream->nodes[2]->operand);
     }
 
     public function testDoWhileBodyIsOptimizedRecursively(): void
