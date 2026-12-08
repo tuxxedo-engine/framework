@@ -136,10 +136,7 @@ class Lexer implements LexerInterface
 
             if (!\array_key_exists($buffer, $this->sequences)) {
                 continue;
-            } elseif (
-                $stream->position > 0 &&
-                $stream->input[$stream->position - 1] === '\\'
-            ) {
+            } elseif (self::countPrecedingBackslashes($stream) % 2 === 1) {
                 $stream->consumeSequence($buffer);
 
                 return [
@@ -209,6 +206,22 @@ class Lexer implements LexerInterface
         return null;
     }
 
+    private static function countPrecedingBackslashes(
+        ByteStreamInterface $stream,
+    ): int {
+        $count = 0;
+
+        for ($position = $stream->position - 1; $position >= 0; $position--) {
+            if ($stream->input[$position] !== '\\') {
+                break;
+            }
+
+            $count++;
+        }
+
+        return $count;
+    }
+
     private function consumeTextUntilNextToken(
         ByteStreamInterface $stream,
     ): ?TokenInterface {
@@ -242,9 +255,11 @@ class Lexer implements LexerInterface
                         continue;
                     }
 
+                    $backslashes = \strlen($buffer) - \strlen(\rtrim($buffer, '\\'));
+
                     return new TextToken(
                         line: $line,
-                        op1: $buffer,
+                        op1: \substr($buffer, 0, \strlen($buffer) - $backslashes) . \str_repeat('\\', \intdiv($backslashes, 2)),
                     );
                 }
             }
@@ -324,17 +339,9 @@ class Lexer implements LexerInterface
                     continue;
                 }
 
-                $buffered = $buffer->op1;
-
-                if (\array_key_exists($token->op1, $this->sequences)) {
-                    if (\str_ends_with($buffered, '\\')) {
-                        $buffered = \substr($buffered, 0, -1);
-                    }
-                }
-
                 $buffer = new TextToken(
                     line: $buffer->line,
-                    op1: $buffered . $token->op1,
+                    op1: $buffer->op1 . $token->op1,
                     op2: $buffer->op2,
                 );
 

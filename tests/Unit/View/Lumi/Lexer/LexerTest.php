@@ -260,6 +260,52 @@ class LexerTest extends TestCase
         self::assertSame('{if x}', $stream->tokens[0]->op1);
     }
 
+    public function testEscapedBackslashBeforeStartingSequenceKeepsTag(): void
+    {
+        $lexer = Lexer::createWithoutDefaultHandlers(
+            handlers: [
+                new IfOpenHandler(),
+            ],
+        );
+
+        $stream = $lexer->tokenizeByString('C:\\Users\\\\{if x}');
+
+        self::assertCount(2, $stream->tokens);
+        self::assertInstanceOf(TextToken::class, $stream->tokens[0]);
+        self::assertSame('C:\\Users\\', $stream->tokens[0]->op1);
+        self::assertInstanceOf(IfOpenToken::class, $stream->tokens[1]);
+    }
+
+    public function testOddBackslashesBeforeStartingSequenceEscapeTagAndKeepPairs(): void
+    {
+        $lexer = Lexer::createWithoutDefaultHandlers(
+            handlers: [
+                new IfOpenHandler(),
+            ],
+        );
+
+        $stream = $lexer->tokenizeByString('\\\\\\{if x}');
+
+        self::assertCount(1, $stream->tokens);
+        self::assertInstanceOf(TextToken::class, $stream->tokens[0]);
+        self::assertSame('\\{if x}', $stream->tokens[0]->op1);
+    }
+
+    public function testBackslashesNotBeforeStartingSequenceAreKept(): void
+    {
+        $lexer = Lexer::createWithoutDefaultHandlers(
+            handlers: [
+                new IfOpenHandler(),
+            ],
+        );
+
+        $stream = $lexer->tokenizeByString('a\\\\b {if x}');
+
+        self::assertCount(2, $stream->tokens);
+        self::assertInstanceOf(TextToken::class, $stream->tokens[0]);
+        self::assertSame('a\\\\b ', $stream->tokens[0]->op1);
+    }
+
     public function testUnclosedTagThrowsLexerException(): void
     {
         $lexer = Lexer::createWithoutDefaultHandlers(
