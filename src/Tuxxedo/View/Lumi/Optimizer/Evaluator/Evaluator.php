@@ -40,7 +40,12 @@ class Evaluator implements EvaluatorInterface
         return match ($type) { // @codeCoverageIgnore
             Type::STRING => $value,
             Type::INT => \intval($value),
-            Type::FLOAT => \floatval($value),
+            Type::FLOAT => match ($value) {
+                'INF' => \INF,
+                '-INF' => -\INF,
+                'NAN' => \NAN,
+                default => \floatval($value),
+            },
             Type::BOOL => \strtolower($value) === 'true',
             Type::NULL => null,
         };

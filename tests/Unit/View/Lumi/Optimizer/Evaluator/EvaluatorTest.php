@@ -108,6 +108,57 @@ class EvaluatorTest extends TestCase
         );
     }
 
+    public function testCastValueWithFloatReadsBackInfinity(): void
+    {
+        self::assertSame(
+            \INF,
+            $this->evaluator->castValue(
+                type: Type::FLOAT,
+                value: 'INF',
+            ),
+        );
+
+        self::assertSame(
+            -\INF,
+            $this->evaluator->castValue(
+                type: Type::FLOAT,
+                value: '-INF',
+            ),
+        );
+    }
+
+    public function testCastValueWithFloatReadsBackNan(): void
+    {
+        $value = $this->evaluator->castValue(
+            type: Type::FLOAT,
+            value: 'NAN',
+        );
+
+        self::assertIsFloat($value);
+        self::assertNan($value);
+    }
+
+    public function testReduceMultiplyOverflowKeepsInfinityThroughFurtherFolds(): void
+    {
+        $product = $this->evaluator->reduceMultiply(
+            scope: $this->scope,
+            left: LiteralNode::createFloat(1e308),
+            right: LiteralNode::createInt(10),
+        );
+
+        self::assertInstanceOf(LiteralNode::class, $product);
+        self::assertSame('INF', $product->operand);
+
+        $result = $this->evaluator->reduceGreater(
+            scope: $this->scope,
+            left: $product,
+            right: LiteralNode::createInt(1),
+        );
+
+        self::assertInstanceOf(LiteralNode::class, $result);
+        self::assertSame('true', $result->operand);
+    }
+
     public function testCastValueWithBoolTrueLiteralReturnsTrue(): void
     {
         self::assertTrue(
