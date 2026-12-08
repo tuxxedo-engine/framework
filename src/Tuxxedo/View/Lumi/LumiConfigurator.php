@@ -391,12 +391,16 @@ class LumiConfigurator implements LumiConfiguratorInterface
     public function build(): LumiViewRenderInterface
     {
         if ($this->withStandardLibrary) {
+            $functionPolicy = $this->functionPolicy;
+
             foreach (StandardLibrary::classes() as $className) {
                 $this->withLibraryClass($className);
             }
 
             StandardLibrary::registerPhpFunctions($this);
             StandardLibrary::registerPhpFilters($this);
+
+            $this->functionPolicy = $functionPolicy;
         }
 
         $compiler = null;

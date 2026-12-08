@@ -478,6 +478,25 @@ class LumiConfiguratorTest extends TestCase
         );
     }
 
+    public function testBuildKeepsDisallowAllPolicyWithStandardLibrary(): void
+    {
+        $configurator = $this->makeConfigurator();
+
+        $configurator->disallowAllFunctions();
+        $configurator->build();
+
+        self::assertSame(RuntimeFunctionPolicy::DISALLOW_ALL, $configurator->functionPolicy);
+    }
+
+    public function testBuildKeepsCustomOnlyPolicyWithStandardLibrary(): void
+    {
+        $configurator = $this->makeConfigurator();
+
+        $configurator->build();
+
+        self::assertSame(RuntimeFunctionPolicy::CUSTOM_ONLY, $configurator->functionPolicy);
+    }
+
     public function testAddFunctionResetsDisallowAllToCustomOnly(): void
     {
         $configurator = $this->makeConfigurator();
