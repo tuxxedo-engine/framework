@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Integration\Database\Query\Statement;
 
 use Tuxxedo\Database\DatabaseException;
+use Tuxxedo\Database\Query\Statement\InsertBulkStatement;
 use Tuxxedo\Database\SqlException;
 
 abstract class AbstractInsertBulkBuilderIntegrationTestCase extends AbstractBuilderIntegrationTestCase
@@ -321,6 +322,17 @@ abstract class AbstractInsertBulkBuilderIntegrationTestCase extends AbstractBuil
                 native: true,
             )->fetchAssoc()['c'],
         );
+    }
+
+    public function testInsertBulkExecuteWithoutConnectionThrows(): void
+    {
+        $statement = new InsertBulkStatement(
+            table: 'users',
+        );
+
+        $this->expectException(DatabaseException::class);
+
+        $statement->execute();
     }
 
     public function testInsertBulkChunkSizeBelowOneThrows(): void

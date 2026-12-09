@@ -70,10 +70,10 @@ abstract class AbstractQueryable implements QueryableInterface
     }
 
     /**
-     * @param (\Closure(list<\Closure(WhereStatementInterface): void>, list<array{column: string|SelectStatementInterface|FullTextRelevanceInterface, direction: OrderDirection}>, ?int, ?int): iterable<int, TModel>)|null $loaderBuilder
+     * @param (\Closure(list<\Closure(WhereStatementInterface): void>, list<array{column: string|SubqueryRenderableInterface|FullTextRelevanceInterface, direction: OrderDirection}>, ?int, ?int): iterable<int, TModel>)|null $loaderBuilder
      * @param (\Closure(list<\Closure(WhereStatementInterface): void>): int)|null $countBuilder
      * @param list<\Closure(WhereStatementInterface): void> $criteriaStack
-     * @param list<array{column: string|SelectStatementInterface|FullTextRelevanceInterface, direction: OrderDirection}> $orderBy
+     * @param list<array{column: string|SubqueryRenderableInterface|FullTextRelevanceInterface, direction: OrderDirection}> $orderBy
      * @param ?class-string<TModel> $modelClass
      * @param (\Closure(list<\Closure(WhereStatementInterface): void>): SelectStatementInterface)|null $statementBuilder
      */
@@ -92,7 +92,7 @@ abstract class AbstractQueryable implements QueryableInterface
 
     /**
      * @param list<\Closure(WhereStatementInterface): void> $criteriaStack
-     * @param list<array{column: string|SelectStatementInterface|FullTextRelevanceInterface, direction: OrderDirection}> $orderBy
+     * @param list<array{column: string|SubqueryRenderableInterface|FullTextRelevanceInterface, direction: OrderDirection}> $orderBy
      */
     abstract protected function cloneWith(
         array $criteriaStack,
@@ -447,6 +447,32 @@ abstract class AbstractQueryable implements QueryableInterface
         );
     }
 
+    #[\NoDiscard]
+    public function whereSubquery(
+        SubqueryRenderableInterface $subquery,
+        string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static {
+        return $this->extend(
+            criterion: static function (WhereStatementInterface $statement) use ($subquery, $value, $operator): void {
+                $statement->whereSubquery($subquery, $value, $operator);
+            },
+        );
+    }
+
+    #[\NoDiscard]
+    public function orWhereSubquery(
+        SubqueryRenderableInterface $subquery,
+        string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static {
+        return $this->extend(
+            criterion: static function (WhereStatementInterface $statement) use ($subquery, $value, $operator): void {
+                $statement->orWhereSubquery($subquery, $value, $operator);
+            },
+        );
+    }
+
     /**
      * @param (\Closure(JoinConditionInterface): void)|null $on
      */
@@ -647,12 +673,35 @@ abstract class AbstractQueryable implements QueryableInterface
         OrderDirection|string $direction = OrderDirection::ASC,
     ): static {
         if (\is_string($direction)) {
-            $direction = OrderDirection::from($direction);
+            $direction = OrderDirection::fromInput($direction);
         }
 
         $orderBy = $this->orderBy;
         $orderBy[] = [
             'column' => $column,
+            'direction' => $direction,
+        ];
+
+        return $this->cloneWith(
+            criteriaStack: $this->criteriaStack,
+            orderBy: $orderBy,
+            limit: $this->limit,
+            offset: $this->offset,
+        );
+    }
+
+    #[\NoDiscard]
+    public function orderBySubquery(
+        SubqueryRenderableInterface $subquery,
+        OrderDirection|string $direction = OrderDirection::ASC,
+    ): static {
+        if (\is_string($direction)) {
+            $direction = OrderDirection::fromInput($direction);
+        }
+
+        $orderBy = $this->orderBy;
+        $orderBy[] = [
+            'column' => $subquery,
             'direction' => $direction,
         ];
 
@@ -670,7 +719,7 @@ abstract class AbstractQueryable implements QueryableInterface
         OrderDirection|string $direction = OrderDirection::DESC,
     ): static {
         if (\is_string($direction)) {
-            $direction = OrderDirection::from($direction);
+            $direction = OrderDirection::fromInput($direction);
         }
 
         $orderBy = $this->orderBy;
@@ -1079,7 +1128,7 @@ abstract class AbstractQueryable implements QueryableInterface
             methodName: 'orderByAggregate',
         );
 
-        return $this->orderByAggregateSubquery(
+        return $this->orderBySubquery(
             subquery: $this->buildAggregateSubquery(
                 function: $aggregate->function,
                 relationName: $aggregate->relation,
@@ -1170,7 +1219,7 @@ abstract class AbstractQueryable implements QueryableInterface
         OrderDirection|string $direction,
         ?\Closure $callback,
     ): static {
-        return $this->orderByAggregateSubquery(
+        return $this->orderBySubquery(
             subquery: $this->buildAggregateSubquery(
                 function: $function,
                 relationName: $relationName,
@@ -1197,28 +1246,6 @@ abstract class AbstractQueryable implements QueryableInterface
                     alias: $alias,
                 );
             },
-        );
-    }
-
-    private function orderByAggregateSubquery(
-        SelectStatementInterface $subquery,
-        OrderDirection|string $direction,
-    ): static {
-        if (\is_string($direction)) {
-            $direction = OrderDirection::from($direction);
-        }
-
-        $orderBy = $this->orderBy;
-        $orderBy[] = [
-            'column' => $subquery,
-            'direction' => $direction,
-        ];
-
-        return $this->cloneWith(
-            criteriaStack: $this->criteriaStack,
-            orderBy: $orderBy,
-            limit: $this->limit,
-            offset: $this->offset,
         );
     }
 

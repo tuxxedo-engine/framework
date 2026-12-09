@@ -155,15 +155,8 @@ class StatementParser implements StatementParserInterface
             }
 
             if (
-                (
-                    $byte === '-' &&
-                    $position + 1 < $length &&
-                    $sql[$position + 1] === '-'
-                ) ||
-                (
-                    $byte === '#' &&
-                    $this->dialect->hashComments
-                )
+                ($byte === '-' && $position + 1 < $length && $sql[$position + 1] === '-') ||
+                ($byte === '#' && $this->dialect->hashComments)
             ) {
                 while ($position < $length) {
                     $current = $sql[$position];

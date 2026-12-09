@@ -22,6 +22,7 @@ use Tuxxedo\Database\Query\FullText\FullTextRelevanceInterface;
 use Tuxxedo\Database\Query\Statement\CountStatementInterface;
 use Tuxxedo\Database\Query\Statement\ExistsStatementInterface;
 use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
+use Tuxxedo\Database\Query\Statement\SubqueryRenderableInterface;
 use Tuxxedo\Database\Query\Statement\Table\CreateTableStatementInterface;
 use Tuxxedo\Database\Query\Statement\WhereStatementInterface;
 use Tuxxedo\Model\Aggregate\AggregateEntityCollector;
@@ -2778,7 +2779,7 @@ class ModelsManager implements ModelsManagerInterface
                 $statement = $manager->selectFor($metaData, $criteria, $includeDeleted);
 
                 foreach ($orderBy as $spec) {
-                    if ($spec['column'] instanceof SelectStatementInterface) {
+                    if ($spec['column'] instanceof SubqueryRenderableInterface) {
                         $statement->orderBySubquery($spec['column'], $spec['direction']);
                     } elseif ($spec['column'] instanceof FullTextRelevanceInterface) {
                         $statement->orderByFullTextRelevance($spec['column']->column, $spec['column']->search, $spec['direction']);

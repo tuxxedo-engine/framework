@@ -5326,6 +5326,49 @@ class EvaluatorTest extends TestCase
         );
     }
 
+    /**
+     * @return \Generator<array{
+     *     0: BinarySymbol,
+     *     1: int,
+     * }>
+     */
+    public static function bitwiseNumericStringAndIntPairs(): \Generator
+    {
+        yield [
+            BinarySymbol::BITWISE_AND,
+            8,
+        ];
+
+        yield [
+            BinarySymbol::BITWISE_OR,
+            14,
+        ];
+
+        yield [
+            BinarySymbol::BITWISE_XOR,
+            6,
+        ];
+    }
+
+    #[DataProvider('bitwiseNumericStringAndIntPairs')]
+    public function testBinaryOpFoldsBitwiseOfNumericStringAndInt(
+        BinarySymbol $operator,
+        int $expected,
+    ): void {
+        $result = $this->evaluator->binaryOp(
+            scope: $this->scope,
+            node: new BinaryOpNode(
+                left: LiteralNode::createString('12'),
+                right: LiteralNode::createInt(10),
+                operator: $operator,
+            ),
+        );
+
+        self::assertInstanceOf(LiteralNode::class, $result);
+        self::assertSame(Type::INT, $result->type);
+        self::assertSame((string) $expected, $result->operand);
+    }
+
     #[DataProvider('unfoldableBinaryOpLiteralPairs')]
     public function testBinaryOpLeavesPhpSpecificComparisonsUnfolded(
         BinarySymbol $operator,

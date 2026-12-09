@@ -186,6 +186,49 @@ abstract class AbstractSearchTextIntegrationTestCase extends AbstractModelIntegr
         );
     }
 
+    public function testOrderByFullTextRelevanceAcceptsLowercaseDirection(): void
+    {
+        $this->saveArticle(
+            title: 'Cool Minty',
+        );
+
+        $this->saveArticle(
+            title: 'Ice Mint',
+        );
+
+        $this->saveArticle(
+            title: 'Mint Tea',
+        );
+
+        $titles = [];
+
+        foreach (
+            $this->modelsManager->query(Article::class)
+                ->whereFullText(
+                    columns: [
+                        'search_text',
+                    ],
+                    search: 'mint',
+                )
+                ->orderByFullTextRelevance(
+                    column: 'search_text',
+                    search: 'mint',
+                    direction: 'desc',
+                ) as $article
+        ) {
+            $titles[] = $article->title;
+        }
+
+        self::assertSame(
+            [
+                'Mint Tea',
+                'Ice Mint',
+                'Cool Minty',
+            ],
+            $titles,
+        );
+    }
+
     public function testOrderByFullTextRelevanceOnRelation(): void
     {
         $this->createUsersTable();

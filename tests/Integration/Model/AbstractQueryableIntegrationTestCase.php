@@ -20,6 +20,7 @@ use Fixture\Model\Post;
 use Fixture\Model\User;
 use Tuxxedo\Database\Query\Statement\Aggregate\AggregateFunction;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
 use Tuxxedo\Database\Query\Statement\WhereStatementInterface;
 use Tuxxedo\Model\ModelException;
@@ -251,6 +252,34 @@ abstract class AbstractQueryableIntegrationTestCase extends AbstractModelIntegra
         }
 
         return $names;
+    }
+
+    /**
+     * @param iterable<Post> $posts
+     * @return list<int|null>
+     */
+    private function postIds(
+        iterable $posts,
+    ): array {
+        $ids = [];
+
+        foreach ($posts as $post) {
+            $ids[] = $post->id;
+        }
+
+        return $ids;
+    }
+
+    private function commentCount(): SelectStatementInterface
+    {
+        return $this->connection->select(
+            table: 'comments',
+        )
+            ->selectCount()
+            ->whereColumn(
+                column: 'comments.post_id',
+                other: 'posts.id',
+            );
     }
 
     /**
@@ -1568,6 +1597,115 @@ abstract class AbstractQueryableIntegrationTestCase extends AbstractModelIntegra
 
         (void) $orphan->whereHas(
             relationName: 'anything',
+        );
+    }
+
+    public function testWhereSubqueryComparesWithSubqueryResult(): void
+    {
+        self::assertSame(
+            [
+                10,
+            ],
+            $this->postIds(
+                $this->alicePosts()
+                    ->whereSubquery(
+                        subquery: $this->commentCount(),
+                        value: 1,
+                        operator: ConditionOperator::GREATER_THAN_OR_EQUAL,
+                    )
+                    ->fetchAll(),
+            ),
+        );
+    }
+
+    public function testOrWhereSubqueryAsAlternate(): void
+    {
+        self::assertSame(
+            [
+                10,
+                12,
+            ],
+            $this->postIds(
+                $this->alicePosts()
+                    ->where(
+                        column: 'id',
+                        value: 12,
+                    )
+                    ->orWhereSubquery(
+                        subquery: $this->commentCount(),
+                        value: 1,
+                    )
+                    ->orderBy(
+                        column: 'id',
+                    )
+                    ->fetchAll(),
+            ),
+        );
+    }
+
+    public function testOrderBySubqueryOrdersRelation(): void
+    {
+        self::assertSame(
+            [
+                10,
+                11,
+                12,
+                13,
+            ],
+            $this->postIds(
+                $this->alicePosts()
+                    ->orderBySubquery(
+                        subquery: $this->commentCount(),
+                        direction: OrderDirection::DESC,
+                    )
+                    ->orderBy(
+                        column: 'id',
+                    )
+                    ->fetchAll(),
+            ),
+        );
+    }
+
+    public function testOrderByAcceptsLowercaseDirection(): void
+    {
+        self::assertSame(
+            [
+                13,
+                12,
+                11,
+                10,
+            ],
+            $this->postIds(
+                $this->alicePosts()
+                    ->orderBy(
+                        column: 'id',
+                        direction: 'desc',
+                    )
+                    ->fetchAll(),
+            ),
+        );
+    }
+
+    public function testOrderBySubqueryOrdersQuery(): void
+    {
+        self::assertSame(
+            [
+                10,
+                11,
+                12,
+                13,
+            ],
+            $this->postIds(
+                $this->modelsManager->query(Post::class)
+                    ->orderBySubquery(
+                        subquery: $this->commentCount(),
+                        direction: 'desc',
+                    )
+                    ->orderBy(
+                        column: 'id',
+                    )
+                    ->fetchAll(),
+            ),
         );
     }
 }

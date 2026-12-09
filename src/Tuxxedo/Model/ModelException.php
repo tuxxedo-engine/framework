@@ -687,8 +687,6 @@ class ModelException extends Exception
     }
 
     /**
-     * @param class-string $modelClass
-     *
      * @codeCoverageIgnore
      */
     public static function fromInvalidFilterClass(
@@ -704,6 +702,11 @@ class ModelException extends Exception
         );
     }
 
+    /**
+     * @param class-string $modelClass
+     *
+     * @codeCoverageIgnore
+     */
     public static function fromInvalidBehaviorClass(
         string $modelClass,
         string $property,

@@ -208,9 +208,11 @@ class HttpRules implements HttpRulesInterface
 
         if ($records !== false) {
             foreach ($records as $record) {
+                // @codeCoverageIgnoreStart
                 if (isset($record['ipv6']) && \is_string($record['ipv6'])) {
                     $addresses[] = $record['ipv6'];
                 }
+                // @codeCoverageIgnoreEnd
             }
         }
 

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Database\Query\Parser;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Support\Database\StubDialect;
 use Tuxxedo\Database\Query\Dialect\Mysql\MysqlDialect;
@@ -897,6 +898,55 @@ class StatementParserTest extends TestCase
                 '{a,b}',
             ],
             $result->parameters,
+        );
+    }
+
+    /**
+     * @return \Generator<array{
+     *     0: MysqlDialect|SqliteDialect,
+     * }>
+     */
+    public static function questionMarkLiteralDialectProvider(): \Generator
+    {
+        yield [
+            new MysqlDialect(),
+        ];
+
+        yield [
+            new SqliteDialect(),
+        ];
+    }
+
+    #[DataProvider('questionMarkLiteralDialectProvider')]
+    public function testQuestionMarkIsWrittenAsMysqlAndSqliteLiteral(
+        MysqlDialect|SqliteDialect $dialect,
+    ): void {
+        $parser = new StatementParser(
+            dialect: $dialect,
+        );
+
+        $result = $parser->parse(
+            sql: 'SELECT a ? b FROM t',
+        );
+
+        self::assertSame(
+            'SELECT a ? b FROM t',
+            $result->sql,
+        );
+    }
+
+    public function testSingleMinusIsNotALineComment(): void
+    {
+        $result = $this->makeParser()->parse(
+            sql: 'SELECT a - :b FROM t WHERE c > -1 AND d = 1 -',
+            parameters: [
+                'b' => 2,
+            ],
+        );
+
+        self::assertSame(
+            'SELECT a - $1 FROM t WHERE c > -1 AND d = 1 -',
+            $result->sql,
         );
     }
 

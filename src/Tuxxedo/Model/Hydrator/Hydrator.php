@@ -18,6 +18,7 @@ use Tuxxedo\Database\Query\FullText\FullTextRelevanceInterface;
 use Tuxxedo\Database\Query\Statement\CountStatementInterface;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
+use Tuxxedo\Database\Query\Statement\SubqueryRenderableInterface;
 use Tuxxedo\Database\Query\Statement\WhereStatementInterface;
 use Tuxxedo\Model\Attribute\Relation\BelongsTo;
 use Tuxxedo\Model\Attribute\Relation\BelongsToMany;
@@ -3235,14 +3236,14 @@ class Hydrator implements HydratorInterface
     }
 
     /**
-     * @param list<array{column: string|SelectStatementInterface|FullTextRelevanceInterface, direction: OrderDirection}> $orderBy
+     * @param list<array{column: string|SubqueryRenderableInterface|FullTextRelevanceInterface, direction: OrderDirection}> $orderBy
      */
     private static function applyOrderBy(
         SelectStatementInterface $statement,
         array $orderBy,
     ): void {
         foreach ($orderBy as $spec) {
-            if ($spec['column'] instanceof SelectStatementInterface) {
+            if ($spec['column'] instanceof SubqueryRenderableInterface) {
                 $statement->orderBySubquery($spec['column'], $spec['direction']);
             } elseif ($spec['column'] instanceof FullTextRelevanceInterface) {
                 $statement->orderByFullTextRelevance($spec['column']->column, $spec['column']->search, $spec['direction']);

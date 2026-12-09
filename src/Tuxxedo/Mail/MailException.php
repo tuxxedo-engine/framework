@@ -230,9 +230,6 @@ class MailException extends Exception
         );
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public static function fromInvalidSmtpTimeout(
         string $option,
         int $value,
@@ -268,6 +265,9 @@ class MailException extends Exception
         );
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     public static function fromSmtpConnectionFailure(
         string $host,
         int $port,

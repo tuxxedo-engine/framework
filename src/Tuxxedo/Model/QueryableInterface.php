@@ -225,6 +225,20 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
         string $search,
     ): static;
 
+    #[\NoDiscard]
+    public function whereSubquery(
+        SubqueryRenderableInterface $subquery,
+        string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static;
+
+    #[\NoDiscard]
+    public function orWhereSubquery(
+        SubqueryRenderableInterface $subquery,
+        string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static;
+
     /**
      * @param (\Closure(JoinConditionInterface): void)|null $on
      */
@@ -329,6 +343,12 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     #[\NoDiscard]
     public function orderBy(
         string $column,
+        OrderDirection|string $direction = OrderDirection::ASC,
+    ): static;
+
+    #[\NoDiscard]
+    public function orderBySubquery(
+        SubqueryRenderableInterface $subquery,
         OrderDirection|string $direction = OrderDirection::ASC,
     ): static;
 

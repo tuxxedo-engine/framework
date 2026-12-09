@@ -182,6 +182,11 @@ class HttpRulesTest extends TestCase
         self::assertTrue(new HttpRules()->denyPrivateNetworks()->allowsAddress($address));
     }
 
+    public function testDenyPrivateNetworksAllowsPublicIpv6Address(): void
+    {
+        self::assertTrue(new HttpRules()->denyPrivateNetworks()->allowsAddress('2606:4700::1111'));
+    }
+
     public function testProxiedTargetResolvingToPrivateAddressIsDenied(): void
     {
         $this->expectException(HttpClientException::class);

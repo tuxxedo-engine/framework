@@ -967,22 +967,7 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
-            (
-                $this->resolvesToType(
-                    $scope,
-                    $left,
-                    [
-                        Type::STRING,
-                    ],
-                ) &&
-                $this->resolvesToType(
-                    $scope,
-                    $right,
-                    [
-                        Type::STRING,
-                    ],
-                )
-            ) ||
+            ($this->resolvesToType($scope, $left, [Type::STRING]) && $this->resolvesToType($scope, $right, [Type::STRING])) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
@@ -1001,22 +986,7 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
-            (
-                $this->resolvesToType(
-                    $scope,
-                    $left,
-                    [
-                        Type::STRING,
-                    ],
-                ) &&
-                $this->resolvesToType(
-                    $scope,
-                    $right,
-                    [
-                        Type::STRING,
-                    ],
-                )
-            ) ||
+            ($this->resolvesToType($scope, $left, [Type::STRING]) && $this->resolvesToType($scope, $right, [Type::STRING])) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
@@ -1035,22 +1005,7 @@ class Evaluator implements EvaluatorInterface
         $rightValue = 0;
 
         if (
-            (
-                $this->resolvesToType(
-                    $scope,
-                    $left,
-                    [
-                        Type::STRING,
-                    ],
-                ) &&
-                $this->resolvesToType(
-                    $scope,
-                    $right,
-                    [
-                        Type::STRING,
-                    ],
-                )
-            ) ||
+            ($this->resolvesToType($scope, $left, [Type::STRING]) && $this->resolvesToType($scope, $right, [Type::STRING])) ||
             !$this->resolveNumber($scope, $left, $leftValue) ||
             !$this->resolveNumber($scope, $right, $rightValue)
         ) {
