@@ -1628,9 +1628,7 @@ abstract class AbstractQueryable implements QueryableInterface
                 );
             }
 
-            if (!$includeDeleted) {
-                $this->applyLinkSoftDeletes($manager, $subquery, $link, $targetQualifier, $throughQualifier);
-            }
+            $this->applyLinkFilters($manager, $subquery, $link, $targetQualifier, $throughQualifier, $includeDeleted);
 
             if ($innermost === null) {
                 $root = $subquery;
@@ -1783,10 +1781,8 @@ abstract class AbstractQueryable implements QueryableInterface
             }
         }
 
-        if (!$includeDeleted) {
-            foreach ($steps as $step) {
-                $this->applyLinkSoftDeletes($manager, $subquery, $step['link'], $step['targetQualifier'], $step['throughQualifier']);
-            }
+        foreach ($steps as $step) {
+            $this->applyLinkFilters($manager, $subquery, $step['link'], $step['targetQualifier'], $step['throughQualifier'], $includeDeleted);
         }
 
         if ($callback !== null) {
@@ -1874,20 +1870,21 @@ abstract class AbstractQueryable implements QueryableInterface
         );
     }
 
-    private function applyLinkSoftDeletes(
+    private function applyLinkFilters(
         ModelsManagerInterface $manager,
         WhereStatementInterface $subquery,
         ModelRelationLinkInterface $link,
         string $targetQualifier,
         ?string $throughQualifier,
+        bool $includeDeleted,
     ): void {
         $throughMetaData = $link->throughMetaData;
 
         if ($throughMetaData !== null && $throughQualifier !== null) {
-            $manager->applySoftDeleteFilter($subquery, $throughMetaData, $throughQualifier);
+            $manager->applyFilters($subquery, $throughMetaData, $throughQualifier, $includeDeleted);
         }
 
-        $manager->applySoftDeleteFilter($subquery, $link->target, $targetQualifier);
+        $manager->applyFilters($subquery, $link->target, $targetQualifier, $includeDeleted);
     }
 
     private function relationLink(

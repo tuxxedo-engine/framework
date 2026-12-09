@@ -243,10 +243,11 @@ class StubModelsManager implements ModelsManagerInterface
         throw new \LogicException('Not implemented in stub');
     }
 
-    public function applySoftDeleteFilter(
+    public function applyFilters(
         WhereStatementInterface $query,
         ModelMetaDataInterface $metaData,
         ?string $alias = null,
+        bool $includeDeleted = false,
     ): void {
         throw new \LogicException('Not implemented in stub');
     }

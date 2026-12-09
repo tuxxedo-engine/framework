@@ -97,6 +97,13 @@ interface ModelMetaDataInterface
     }
 
     /**
+     * @var list<ModelFilterInterface>
+     */
+    public array $filters {
+        get;
+    }
+
+    /**
      * @template TBehavior of BehaviorInterface
      *
      * @param class-string<TBehavior> $behavior

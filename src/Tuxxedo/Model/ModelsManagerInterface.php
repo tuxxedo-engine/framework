@@ -314,9 +314,10 @@ interface ModelsManagerInterface
         object $model,
     ): void;
 
-    public function applySoftDeleteFilter(
+    public function applyFilters(
         WhereStatementInterface $query,
         ModelMetaDataInterface $metaData,
         ?string $alias = null,
+        bool $includeDeleted = false,
     ): void;
 }

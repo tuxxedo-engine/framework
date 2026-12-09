@@ -16,6 +16,7 @@ namespace Tuxxedo\Model\MetaData\Adapter;
 use Tuxxedo\Model\Attribute\Aggregate\RelationAggregate;
 use Tuxxedo\Model\Attribute\ColumnInterface;
 use Tuxxedo\Model\Attribute\CompositeKey;
+use Tuxxedo\Model\Attribute\Filter;
 use Tuxxedo\Model\Attribute\Identifier;
 use Tuxxedo\Model\Attribute\Index;
 use Tuxxedo\Model\Attribute\OnConnection;
@@ -40,11 +41,14 @@ use Tuxxedo\Model\Behavior\BeforeDeleteBehaviorInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Behavior\SoftDeleteBehaviorInterface;
 use Tuxxedo\Model\CascadeAction;
+use Tuxxedo\Model\Filter\FilterInterface;
 use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
 use Tuxxedo\Model\MetaData\ModelColumn;
 use Tuxxedo\Model\MetaData\ModelColumnInterface;
 use Tuxxedo\Model\MetaData\ModelCompositeKey;
 use Tuxxedo\Model\MetaData\ModelCompositeKeyInterface;
+use Tuxxedo\Model\MetaData\ModelFilter;
+use Tuxxedo\Model\MetaData\ModelFilterInterface;
 use Tuxxedo\Model\MetaData\ModelIdentifier;
 use Tuxxedo\Model\MetaData\ModelIdentifierInterface;
 use Tuxxedo\Model\MetaData\ModelMetaData;
@@ -162,6 +166,7 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
             uniques: $this->getUniques($class),
             indexes: $this->getIndexes($class),
             connection: $this->getConnection($class),
+            filters: $this->getFilters($class),
         );
     }
 
@@ -2308,6 +2313,38 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
         }
 
         return $uniques;
+    }
+
+    /**
+     * @return list<ModelFilterInterface>
+     *
+     * @throws ModelException
+     */
+    private function getFilters(
+        ClassReflector $class,
+    ): array {
+        $filters = [];
+
+        foreach ($class->reflector->getAttributes(Filter::class) as $attribute) {
+            $instance = $attribute->newInstance();
+
+            if (
+                !\class_exists($instance->filter) ||
+                !\is_a($instance->filter, FilterInterface::class, true)
+            ) {
+                throw ModelException::fromInvalidFilterClass(
+                    modelClass: $class->name,
+                    filterClass: $instance->filter,
+                );
+            }
+
+            $filters[] = new ModelFilter(
+                filter: $instance->filter,
+                arguments: $instance->arguments,
+            );
+        }
+
+        return $filters;
     }
 
     /**

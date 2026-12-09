@@ -45,11 +45,13 @@ use Tuxxedo\Model\Behavior\BeforeInsertBehaviorInterface;
 use Tuxxedo\Model\Behavior\BeforeUpdateBehaviorInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Behavior\SoftDeleteBehaviorInterface;
+use Tuxxedo\Model\Filter\FilterInterface;
 use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
 use Tuxxedo\Model\Hydrator\Hydrator;
 use Tuxxedo\Model\Hydrator\HydratorInterface;
 use Tuxxedo\Model\MetaData\MetaDataInterface;
 use Tuxxedo\Model\MetaData\ModelCompositeKeyInterface;
+use Tuxxedo\Model\MetaData\ModelFilterInterface;
 use Tuxxedo\Model\MetaData\ModelMetaDataInterface;
 use Tuxxedo\Model\MetaData\ModelPrimaryKeyInterface;
 use Tuxxedo\Model\MetaData\ModelRelationInterface;
@@ -89,6 +91,11 @@ class ModelsManager implements ModelsManagerInterface
     private \WeakMap $coercerCache;
 
     /**
+     * @var \WeakMap<ModelFilterInterface, FilterInterface>
+     */
+    private \WeakMap $filterCache;
+
+    /**
      * @var array<class-string<BehaviorInterface>, BehaviorInterface>
      */
     private array $behaviorCache = [];
@@ -106,6 +113,7 @@ class ModelsManager implements ModelsManagerInterface
         $this->saveInProgress = new \WeakMap();
         $this->deleteInProgress = new \WeakMap();
         $this->coercerCache = new \WeakMap();
+        $this->filterCache = new \WeakMap();
     }
 
     /**
@@ -2354,9 +2362,7 @@ class ModelsManager implements ModelsManagerInterface
             );
         }
 
-        if (!$includeDeleted) {
-            $this->applySoftDeleteFilter($query, $metaData);
-        }
+        $this->applyFilters($query, $metaData, includeDeleted: $includeDeleted);
 
         $result = $query->limit(1)->fetch($class, $this->hydrator);
 
@@ -2573,9 +2579,7 @@ class ModelsManager implements ModelsManagerInterface
             );
         }
 
-        if (!$includeDeleted) {
-            $this->applySoftDeleteFilter($query, $metaData);
-        }
+        $this->applyFilters($query, $metaData, includeDeleted: $includeDeleted);
 
         $effectiveWith = $this->mergeAutoEagerWith($metaData, $with);
 
@@ -2679,9 +2683,7 @@ class ModelsManager implements ModelsManagerInterface
             },
         );
 
-        if (!$includeDeleted) {
-            $this->applySoftDeleteFilter($query, $metaData);
-        }
+        $this->applyFilters($query, $metaData, includeDeleted: $includeDeleted);
 
         return $query->exists();
     }
@@ -2750,9 +2752,7 @@ class ModelsManager implements ModelsManagerInterface
             },
         );
 
-        if (!$includeDeleted) {
-            $this->applySoftDeleteFilter($query, $metaData);
-        }
+        $this->applyFilters($query, $metaData, includeDeleted: $includeDeleted);
 
         return $query->count();
     }
@@ -2804,9 +2804,7 @@ class ModelsManager implements ModelsManagerInterface
                     },
                 );
 
-                if (!$includeDeleted) {
-                    $manager->applySoftDeleteFilter($statement, $metaData);
-                }
+                $manager->applyFilters($statement, $metaData, includeDeleted: $includeDeleted);
 
                 return $statement->count();
             },
@@ -2841,9 +2839,7 @@ class ModelsManager implements ModelsManagerInterface
             },
         );
 
-        if (!$includeDeleted) {
-            $this->applySoftDeleteFilter($statement, $metaData);
-        }
+        $this->applyFilters($statement, $metaData, includeDeleted: $includeDeleted);
 
         return $statement;
     }
@@ -3031,10 +3027,33 @@ class ModelsManager implements ModelsManagerInterface
         }
     }
 
-    public function applySoftDeleteFilter(
+    public function applyFilters(
         WhereStatementInterface $query,
         ModelMetaDataInterface $metaData,
         ?string $alias = null,
+        bool $includeDeleted = false,
+    ): void {
+        $qualifier = $alias ?? $metaData->table;
+
+        if (!$includeDeleted) {
+            $this->applySoftDeleteFilter($query, $metaData, $qualifier);
+        }
+
+        foreach ($metaData->filters as $filter) {
+            $instance = $this->getFilterFor($filter);
+
+            $query->whereGroup(
+                static function (WhereStatementInterface $group) use ($instance, $metaData, $qualifier): void {
+                    $instance->apply($group, $metaData, $qualifier);
+                },
+            );
+        }
+    }
+
+    private function applySoftDeleteFilter(
+        WhereStatementInterface $query,
+        ModelMetaDataInterface $metaData,
+        string $qualifier,
     ): void {
         $softDeleteBehaviors = $metaData->behaviorsOf(SoftDeleteBehaviorInterface::class);
 
@@ -3049,7 +3068,21 @@ class ModelsManager implements ModelsManagerInterface
             return; // @codeCoverageIgnore
         }
 
-        $query->whereNull(($alias ?? $metaData->table) . '.' . $column->column);
+        $query->whereNull($qualifier . '.' . $column->column);
+    }
+
+    private function getFilterFor(
+        ModelFilterInterface $filter,
+    ): FilterInterface {
+        if (isset($this->filterCache[$filter])) {
+            return $this->filterCache[$filter];
+        }
+
+        $instance = $this->container->resolve($filter->filter, $filter->arguments);
+
+        $this->filterCache[$filter] = $instance;
+
+        return $instance;
     }
 
     #[\NoDiscard]

@@ -27,6 +27,7 @@ readonly class ModelMetaData implements ModelMetaDataInterface
      * @param array<string, class-string<BehaviorInterface>> $behaviors
      * @param list<list<string>> $uniques
      * @param list<list<string>> $indexes
+     * @param list<ModelFilterInterface> $filters
      */
     public function __construct(
         public string $model,
@@ -42,6 +43,7 @@ readonly class ModelMetaData implements ModelMetaDataInterface
         public array $uniques = [],
         public array $indexes = [],
         public ?string $connection = null,
+        public array $filters = [],
     ) {
     }
 

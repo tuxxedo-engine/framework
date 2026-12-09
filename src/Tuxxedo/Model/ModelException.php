@@ -691,6 +691,19 @@ class ModelException extends Exception
      *
      * @codeCoverageIgnore
      */
+    public static function fromInvalidFilterClass(
+        string $modelClass,
+        string $filterClass,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%s": filter "%s" does not exist or does not implement FilterInterface',
+                $modelClass,
+                $filterClass,
+            ),
+        );
+    }
+
     public static function fromInvalidBehaviorClass(
         string $modelClass,
         string $property,

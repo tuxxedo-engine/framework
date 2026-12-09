@@ -1230,6 +1230,7 @@ class Hydrator implements HydratorInterface
 
             $shaped = $this->shapeConstraint($constraint, $targetClass);
             $this->applyConstraintToBatch($targetQuery, $shaped);
+            $manager->applyFilters($targetQuery, $targetMetaData);
 
             $rows = $targetQuery->fetchAll($targetClass, $manager->hydrator);
 
@@ -1400,9 +1401,13 @@ class Hydrator implements HydratorInterface
             return;
         }
 
-        foreach ($shaped->criteriaStack as $criterion) {
-            $criterion($statement);
-        }
+        $statement->whereGroup(
+            static function () use ($shaped, $statement): void {
+                foreach ($shaped->criteriaStack as $criterion) {
+                    $criterion($statement);
+                }
+            },
+        );
     }
 
     /**
@@ -1499,6 +1504,7 @@ class Hydrator implements HydratorInterface
 
             $this->applyCompositeTuplesFilter($batchQuery, $sourceColumns, $targetColumns, $tuplesByHash);
             $this->applyConstraintToBatch($batchQuery, $shaped);
+            $manager->applyFilters($batchQuery, $targetMetaData);
 
             $batchRows = $batchQuery->fetchAll($relatedClass, $manager->hydrator);
 
@@ -1708,6 +1714,7 @@ class Hydrator implements HydratorInterface
 
                 $this->applyCompositeTuplesFilter($targetQuery, $targetPkColumns, $targetPkColumns, $targetTuplesByHash);
                 $this->applyConstraintToBatch($targetQuery, $shaped);
+                $manager->applyFilters($targetQuery, $targetMetaData);
 
                 $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
 
@@ -2029,6 +2036,7 @@ class Hydrator implements HydratorInterface
 
         $this->applyCompositeTuplesFilter($targetQuery, $secondLocalKeyColumns, $secondKeyColumns, $targetTuples);
         $this->applyConstraintToBatch($targetQuery, $shaped);
+        $manager->applyFilters($targetQuery, $targetMetaData);
 
         foreach ($targetQuery->fetchAll($relatedClass, $manager->hydrator) as $targetRow) {
             $targetTuple = $this->readTupleFromModelByColumnMap($targetRow, $targetPropertyNames, $secondLocalKeyColumns, $secondKeyColumns);
@@ -2130,6 +2138,7 @@ class Hydrator implements HydratorInterface
 
             $this->applyCompositeTuplesFilter($targetQuery, $sourceColumns, $targetColumns, $tuplesByHash);
             $this->applyConstraintToBatch($targetQuery, $shaped);
+            $manager->applyFilters($targetQuery, $targetMetaData);
 
             $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
 
@@ -2220,6 +2229,7 @@ class Hydrator implements HydratorInterface
 
             $this->applyCompositeTuplesFilter($targetQuery, $sourceColumns, $targetColumns, $tuplesByHash);
             $this->applyConstraintToBatch($targetQuery, $shaped);
+            $manager->applyFilters($targetQuery, $targetMetaData);
 
             $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
 
@@ -2375,6 +2385,7 @@ class Hydrator implements HydratorInterface
 
             $this->applyCompositeTuplesFilter($targetQuery, $sourceColumns, $idColumns, $tuplesByHash);
             $this->applyConstraintToBatch($targetQuery, $shaped);
+            $manager->applyFilters($targetQuery, $targetMetaData);
 
             $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
 
@@ -2482,6 +2493,7 @@ class Hydrator implements HydratorInterface
 
             $this->applyCompositeTuplesFilter($batchQuery, $sourceColumns, $idColumns, $tuplesByHash);
             $this->applyConstraintToBatch($batchQuery, $shaped);
+            $manager->applyFilters($batchQuery, $targetMetaData);
 
             $batchRows = $batchQuery->fetchAll($relatedClass, $manager->hydrator);
 
@@ -2701,6 +2713,7 @@ class Hydrator implements HydratorInterface
 
                 $this->applyCompositeTuplesFilter($targetQuery, $targetPkColumns, $targetPkColumns, $targetTuplesByHash);
                 $this->applyConstraintToBatch($targetQuery, $shaped);
+                $manager->applyFilters($targetQuery, $targetMetaData);
 
                 $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
 
@@ -3012,7 +3025,7 @@ class Hydrator implements HydratorInterface
                 },
             );
 
-            $manager->applySoftDeleteFilter($statement, $targetMetaData);
+            $manager->applyFilters($statement, $targetMetaData);
 
             return $statement;
         };
