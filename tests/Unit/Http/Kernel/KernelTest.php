@@ -20,6 +20,7 @@ use Support\Http\Request\Context\StubBodyContext;
 use Support\Http\Request\Context\StubHeaderContext;
 use Support\Http\Request\Context\StubInputContext;
 use Support\Http\Request\Context\StubUploadedFilesContext;
+use Support\Http\Request\Middleware\RecordingMiddleware;
 use Support\Http\Response\StubResponseEmitter;
 use Support\Serializer\SerializerManagerFactory;
 use Tuxxedo\Config\Config;
@@ -311,6 +312,134 @@ class KernelTest extends TestCase
 
         self::assertTrue($middleware->called);
         self::assertSame('ok', $emitter->lastResponse?->body);
+    }
+
+    public function testRunExecutesGlobalMiddlewareWhenRouteNotFound(): void
+    {
+        $emitter = new StubResponseEmitter();
+
+        $middleware = new class () implements MiddlewareInterface {
+            public bool $called = false;
+
+            public function handle(
+                RequestInterface $request,
+                MiddlewareInterface $next,
+            ): ResponseInterface {
+                $this->called = true;
+
+                return $next->handle($request, $next);
+            }
+        };
+
+        $kernel = $this->makeKernel(
+            emitter: $emitter,
+            middleware: [
+                $middleware,
+            ],
+        );
+
+        $kernel->run($this->makeRequest());
+
+        self::assertTrue($middleware->called);
+        self::assertNotNull($emitter->lastResponse);
+        self::assertSame(ResponseCode::NOT_FOUND, $emitter->lastResponse->responseCode);
+    }
+
+    public function testRunLetsGlobalMiddlewareAnswerBeforeRouting(): void
+    {
+        $emitter = new StubResponseEmitter();
+        $middleware = new RecordingMiddleware(
+            new Response(
+                body: 'maintenance',
+            ),
+        );
+
+        $kernel = $this->makeKernel(
+            emitter: $emitter,
+            middleware: [
+                $middleware,
+            ],
+        );
+
+        $kernel->run($this->makeRequest());
+
+        self::assertSame(1, $middleware->callCount);
+        self::assertSame('maintenance', $emitter->lastResponse?->body);
+    }
+
+    public function testRunExecutesGlobalMiddlewareBeforeRouteMiddleware(): void
+    {
+        $log = new \ArrayObject();
+        $global = new class ($log) implements MiddlewareInterface {
+            /**
+             * @param \ArrayObject<int, string> $log
+             */
+            public function __construct(
+                private readonly \ArrayObject $log,
+            ) {
+            }
+
+            public function handle(
+                RequestInterface $request,
+                MiddlewareInterface $next,
+            ): ResponseInterface {
+                $this->log->append('global');
+
+                return $next->handle($request, $next);
+            }
+        };
+
+        $routeMiddleware = new class ($log) implements MiddlewareInterface {
+            /**
+             * @param \ArrayObject<int, string> $log
+             */
+            public function __construct(
+                private readonly \ArrayObject $log,
+            ) {
+            }
+
+            public function handle(
+                RequestInterface $request,
+                MiddlewareInterface $next,
+            ): ResponseInterface {
+                $this->log->append(
+                    $request->hasRoute()
+                        ? 'route:routed'
+                        : 'route:unrouted',
+                );
+
+                return $next->handle($request, $next);
+            }
+        };
+
+        $kernel = $this->makeKernel(
+            router: new StaticRouter(
+                routes: [
+                    new Route(
+                        method: Method::GET,
+                        path: '/test',
+                        controller: self::class,
+                        action: 'index',
+                        middleware: [
+                            static fn (): MiddlewareInterface => $routeMiddleware,
+                        ],
+                    ),
+                ],
+            ),
+            middleware: [
+                $global,
+            ],
+        );
+
+        $kernel->run($this->makeRequest());
+
+        self::assertSame(
+            [
+                'global',
+                'route:routed',
+            ],
+            $log->getArrayCopy(),
+        );
     }
 
     public function testRunResolvesClosureMiddlewareThroughContainer(): void

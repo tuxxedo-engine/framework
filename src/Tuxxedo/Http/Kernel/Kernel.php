@@ -27,7 +27,6 @@ use Tuxxedo\Http\Response\ResponseExceptionInterface;
 use Tuxxedo\Http\Response\ResponseInterface;
 use Tuxxedo\Http\Url\Url;
 use Tuxxedo\Http\Url\UrlInterface;
-use Tuxxedo\Router\DispatchableRouteInterface;
 use Tuxxedo\Router\RouterInterface;
 
 class Kernel implements KernelInterface
@@ -129,27 +128,8 @@ class Kernel implements KernelInterface
         }
 
         try {
-            $dispatchableRoute = $this->router->findByRequest(
-                request: $request,
-            );
-
-            if ($dispatchableRoute === null) {
-                throw HttpException::fromNotFound();
-            }
-
-            $request = $request->withRoute($dispatchableRoute);
-
-            $this->container->singleton($request);
-
             $this->emitter->emit(
                 response: $this->pipeline(
-                    middlewares: \array_reverse(
-                        \array_merge(
-                            $this->middleware,
-                            $dispatchableRoute->route->middleware,
-                        ),
-                    ),
-                    dispatchableRoute: $dispatchableRoute,
                     request: $request,
                 ),
             );
@@ -158,21 +138,16 @@ class Kernel implements KernelInterface
         }
     }
 
-    /**
-     * @param array<(\Closure(): MiddlewareInterface)|MiddlewareInterface> $middlewares
-     */
     private function pipeline(
-        array $middlewares,
-        DispatchableRouteInterface $dispatchableRoute,
         RequestInterface $request,
     ): ResponseInterface {
-        $next = new DispatchNode(
-            dispatchableRoute: $dispatchableRoute,
+        $next = new RouteNode(
+            router: $this->router,
             dispatcher: $this->dispatcher,
             container: $this->container,
         );
 
-        foreach ($middlewares as $middleware) {
+        foreach (\array_reverse($this->middleware) as $middleware) {
             $next = new MiddlewareNode(
                 container: $this->container,
                 current: $middleware,
