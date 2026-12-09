@@ -23,6 +23,9 @@ use PHPUnit\Framework\TestCase;
 use Tuxxedo\Container\Container;
 use Tuxxedo\Container\ContainerInterface;
 use Tuxxedo\Http\Method;
+use Tuxxedo\Http\Request\Middleware\CacheControl;
+use Tuxxedo\Http\Request\Middleware\HttpsRequired;
+use Tuxxedo\Http\Request\Middleware\OutputCapture;
 use Tuxxedo\Router\ArgumentKind;
 use Tuxxedo\Router\Pattern\TypePatternRegistry;
 use Tuxxedo\Router\RouteDiscoverer;
@@ -1076,5 +1079,25 @@ class RouteDiscovererTest extends TestCase
         self::assertCount(1, $routes);
         self::assertCount(1, $routes[0]->middleware);
         self::assertInstanceOf(TestMiddleware::class, ($routes[0]->middleware[0])());
+    }
+
+    public function testDirectMiddlewareAttributesAreCollectedInDeclarationOrder(): void
+    {
+        $routes = $this->discoverAll(
+            $this->createDiscoverer('DirectMiddleware'),
+        );
+
+        self::assertCount(1, $routes);
+        self::assertCount(5, $routes[0]->middleware);
+        self::assertInstanceOf(TestMiddleware::class, ($routes[0]->middleware[0])());
+        self::assertInstanceOf(OutputCapture::class, ($routes[0]->middleware[1])());
+        self::assertInstanceOf(HttpsRequired::class, ($routes[0]->middleware[2])());
+        self::assertInstanceOf(AnotherMiddleware::class, ($routes[0]->middleware[3])());
+
+        $cacheControl = ($routes[0]->middleware[4])();
+
+        self::assertInstanceOf(CacheControl::class, $cacheControl);
+        self::assertSame(60, $cacheControl->maxAge);
+        self::assertNotSame($cacheControl, ($routes[0]->middleware[4])());
     }
 }

@@ -30,8 +30,24 @@ class RouteMiddlewareResolver implements RouteMiddlewareResolverInterface
         $middleware = [];
         $container = $this->container;
 
-        foreach ($reflector->getAttributes(Middleware::class, \ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-            $entry = $attribute->newInstance()->middleware;
+        foreach ($reflector->getAttributes() as $attribute) {
+            $name = $attribute->getName();
+
+            if (\is_a($name, MiddlewareInterface::class, true)) {
+                /** @var \ReflectionAttribute<MiddlewareInterface> $direct */
+                $direct = $attribute;
+                $middleware[] = static fn (): MiddlewareInterface => $direct->newInstance();
+
+                continue;
+            }
+
+            if (!\is_a($name, Middleware::class, true)) {
+                continue;
+            }
+
+            /** @var \ReflectionAttribute<Middleware> $wrapper */
+            $wrapper = $attribute;
+            $entry = $wrapper->newInstance()->middleware;
 
             if (\is_string($entry)) {
                 $middleware[] = static fn (): MiddlewareInterface => /** @var MiddlewareInterface */ $container->resolve($entry);
