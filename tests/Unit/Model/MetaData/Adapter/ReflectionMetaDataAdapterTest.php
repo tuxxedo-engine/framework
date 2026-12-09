@@ -21,6 +21,8 @@ use Fixture\Model\ColumnLevelUnique;
 use Fixture\Model\Comment;
 use Fixture\Model\Country;
 use Fixture\Model\EnumKeyedRecord;
+use Fixture\Model\Filter\FilteredPost;
+use Fixture\Model\Filter\PostStatusFilter;
 use Fixture\Model\Post;
 use Fixture\Model\PostStatus;
 use Fixture\Model\Profile;
@@ -634,6 +636,28 @@ class ReflectionMetaDataAdapterTest extends TestCase
         self::assertFalse(
             $columnsByProperty['id']->unique,
         );
+    }
+
+    public function testClassLevelFilterAttributesPopulateFiltersList(): void
+    {
+        $meta = $this->adapter->getModel(FilteredPost::class);
+
+        self::assertCount(1, $meta->filters);
+        self::assertSame(PostStatusFilter::class, $meta->filters[0]->filter);
+
+        self::assertSame(
+            [
+                'status' => PostStatus::PUBLISHED,
+            ],
+            $meta->filters[0]->arguments,
+        );
+    }
+
+    public function testModelWithoutFilterAttributesHasNoFilters(): void
+    {
+        $meta = $this->adapter->getModel(ClassLevelUnique::class);
+
+        self::assertSame([], $meta->filters);
     }
 
     public function testClassLevelUniqueAttributesPopulateUniquesList(): void

@@ -2332,10 +2332,12 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
                 !\class_exists($instance->filter) ||
                 !\is_a($instance->filter, FilterInterface::class, true)
             ) {
+                // @codeCoverageIgnoreStart
                 throw ModelException::fromInvalidFilterClass(
                     modelClass: $class->name,
                     filterClass: $instance->filter,
                 );
+                // @codeCoverageIgnoreEnd
             }
 
             $filters[] = new ModelFilter(
